@@ -294,3 +294,20 @@ __bridge_retained IS THE POINT OF IT. The view crosses to the caller as a void *
 see nothing at all, so the +1 has to be handed over explicitly; the wrapper's __bridge_transfer
 takes it back. Returning an autoreleased object through a void * would have it freed out from
 under the host at the end of the run loop's next pass.
+
+## 26. `-setFrameSize:`
+Drawn at once, inside the resize, as SynthLib's panel view does (its notes §6): with only `-setNeedsDisplay:` the
+picture arrived on the next display pass and visibly trailed the window edge while the host moved it. Ported
+2026-12-03 from the Alikes' resize fixes of 2026-11-16, which had reached only the shared panel view.
+
+## 27. The meter timer during a resize
+Stands down while the view is in a live resize: `-setFrameSize:` is drawing already, and an extra frame asks the
+layer for a drawable it has not got - `-nextDrawable` then blocks inside AppKit's drag loop for up to a refresh and
+the window judders (SynthLib panel view notes §7). `-viewDidEndLiveResize` asks for one frame after.
+
+## 28. One transaction
+The layer's new size and the frame drawn for it go out in one Core Animation transaction, with implicit animations
+off; as two, the layer showed its old contents stretched to the new size for a commit, a jump on every step of a
+resize. The backend presents with `presentsWithTransaction` for a hosted view, which is what makes this meaningful
+(SynthLib panel view notes §9).
+

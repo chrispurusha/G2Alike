@@ -195,6 +195,20 @@ static void frame_stats_record(double start, double drawn, double presented) {
 }
 
 
+// notes §26
+- (void)setFrameSize:(NSSize)newSize {
+    [super setFrameSize:newSize];
+
+    if (([self window] != nil) && (newSize.width >= 1.0) && (newSize.height >= 1.0)) {
+        [self display];
+    }
+}
+
+- (void)viewDidEndLiveResize {
+    [super viewDidEndLiveResize];
+    [self setNeedsDisplay:YES];    // the meter timer stood down for the drag
+}
+
 // notes §9
 - (void)removeFromSuperview {
     cursor_release();        // an editor closed mid-drag must not leave the host without a pointer
@@ -325,6 +339,10 @@ static void frame_stats_record(double start, double drawn, double presented) {
         if (strongSelf == nil) {
             [t invalidate];
             return;
+        }
+
+        if ([strongSelf inLiveResize]) {
+            return;    // notes §27: -setFrameSize: is drawing already
         }
         [strongSelf enter];    // the meters asked about below are this instance's engine's
 
@@ -517,11 +535,15 @@ static void frame_stats_record(double start, double drawn, double presented) {
     @autoreleasepool {
         double started = gFrameStats ? CACurrentMediaTime() : 0.0;
 
+        [CATransaction begin];    // notes §28: the new size and its pixels in one commit
+        [CATransaction setDisableActions:YES];
+
         g2_draw_frame((int)backing.size.width, (int)backing.size.height, scale);
 
         double drawn = gFrameStats ? CACurrentMediaTime() : 0.0;
 
         gfx_present();
+        [CATransaction commit];
 
         if (gFrameStats) {
             frame_stats_record(started, drawn, CACurrentMediaTime());
