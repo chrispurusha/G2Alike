@@ -30,6 +30,11 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		83E2A0012FE0B00100DD4947 /* G2AlikeMaths/engine */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ../G2AlikeMaths/engine;
+			sourceTree = "<group>";
+		};
 		79A07D7F3CD94F70B77FE0B7 /* SynthLib/src */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = ../SynthLib/src;
@@ -72,6 +77,7 @@
 				834E4EEA2FCE334E00468BB7 /* src */,
 				83F1C0012FD5A00100DD4947 /* Resources */,
 				79A07D7F3CD94F70B77FE0B7 /* SynthLib/src */,
+				83E2A0012FE0B00100DD4947 /* G2AlikeMaths/engine */,
 				83C1453C2CFF7104004E572A /* Frameworks */,
 				83C145332CFF6E5F004E572A /* Products */,
 			);
@@ -118,6 +124,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				834E4EEA2FCE334E00468BB7 /* src */,
+				83E2A0012FE0B00100DD4947 /* G2AlikeMaths/engine */,
 				83F1C0012FD5A00100DD4947 /* Resources */,
 			);
 			name = G2Alike;
@@ -231,7 +238,7 @@
 				ENABLE_RESOURCE_ACCESS_USB = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
-				"HEADER_SEARCH_PATHS[arch=*]" = "$(PROJECT_DIR)/../SynthLib/src";
+				"HEADER_SEARCH_PATHS[arch=*]" = "$(PROJECT_DIR)/../SynthLib/src $(PROJECT_DIR)/../G2AlikeMaths/engine $(PROJECT_DIR)/src";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
 				INFOPLIST_KEY_NSDesktopFolderUsageDescription = "G2Alike opens and saves patches, performances and bank backups in the folders you browse to.";
 				INFOPLIST_KEY_NSDocumentsFolderUsageDescription = "G2Alike opens and saves patches, performances and bank backups in the folders you browse to.";
@@ -296,7 +303,7 @@
 				ENABLE_RESOURCE_ACCESS_USB = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
-				"HEADER_SEARCH_PATHS[arch=*]" = "$(PROJECT_DIR)/../SynthLib/src";
+				"HEADER_SEARCH_PATHS[arch=*]" = "$(PROJECT_DIR)/../SynthLib/src $(PROJECT_DIR)/../G2AlikeMaths/engine $(PROJECT_DIR)/src";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
 				INFOPLIST_KEY_NSDesktopFolderUsageDescription = "G2Alike opens and saves patches, performances and bank backups in the folders you browse to.";
 				INFOPLIST_KEY_NSDocumentsFolderUsageDescription = "G2Alike opens and saves patches, performances and bank backups in the folders you browse to.";

@@ -22,20 +22,21 @@ set -u
 set -o pipefail
 
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
+G2AM="${G2AM_DIR:-$HERE/../G2AlikeMaths}"
 OUT="${1:-$HERE/tools/morphcheck}"
 
 SOURCES=(
     "$HERE/tools/morphcheck.c"
-    "$HERE/src/soundEngine.c"
-    "$HERE/src/paramCurves.c"
-    "$HERE/src/waveModels.c"
-    "$HERE/src/nordSample.c"
+    "$G2AM/engine/soundEngine.c"
+    "$G2AM/engine/paramCurves.c"
+    "$G2AM/engine/waveModels.c"
+    "$G2AM/engine/nordSample.c"
     "$HERE/src/dataBase.c"
     "$HERE/src/globalVars.c"
-    "$HERE/src/cableChain.c"
+    "$G2AM/engine/cableChain.c"
     "$HERE/src/moduleResourcesAccess.c"
     "$HERE/src/patchParamsResources.c"
-    "$HERE/src/noteStack.c"
+    "$G2AM/engine/noteStack.c"
     "$HERE/src/protocol.c"
     "$HERE/src/slotSets.c"
     # write_database_to_file() - --write saves the patch a sweep would have played
@@ -51,7 +52,7 @@ SOURCES=(
 "$HERE/../SynthLib/do-build"
 
 cc -O2 -std=gnu11 -Wall -Wextra -Werror -Wno-unused-parameter -Wno-sign-compare \
-   -I"$HERE/src" -I"$HERE/../SynthLib/src" -I"$HERE/plugin" \
+   -I"$HERE/src" -I"$G2AM/engine" -I"$HERE/../SynthLib/src" -I"$HERE/plugin" \
    -o "$OUT" "${SOURCES[@]}" -lm
 
 echo "built $OUT"

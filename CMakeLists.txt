@@ -26,7 +26,7 @@ option(G2_WERROR "warnings are errors, as in the Xcode project" ON)
 
 set(SYNTHLIB_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../SynthLib" CACHE PATH "shared SynthLib checkout")
 
-# The synchronized folders SynthLib/src, src, Resources, every source file in them.
+# The synchronized folders SynthLib/src, src, G2AlikeMaths/engine, Resources, every source file in them.
 set(G2_SOURCES
     "${SYNTHLIB_DIR}/src/alertDialog.c"
     "${SYNTHLIB_DIR}/src/bankBrowser.cpp"
@@ -61,7 +61,6 @@ set(G2_SOURCES
     src/appMenuBar.c
     src/audioOutput.c
     src/backdoor.c
-    src/cableChain.c
     src/canvasCoords.c
     src/canvasDrag.c
     src/dataBase.c
@@ -86,10 +85,7 @@ set(G2_SOURCES
     src/mutator.c
     src/mutatorUI.c
     src/nameCache.c
-    src/nordSample.c
-    src/noteStack.c
     src/palette.c
-    src/paramCurves.c
     src/paramOverlay.c
     src/paramOverview.c
     src/paramPages.c
@@ -103,7 +99,6 @@ set(G2_SOURCES
     src/selection.c
     src/settingsPanels.c
     src/slotSets.c
-    src/soundEngine.c
     src/splitView.c
     src/synthSettingsResources.c
     src/textEdit.c
@@ -113,7 +108,12 @@ set(G2_SOURCES
     src/usbComms.c
     src/usbLog.c
     src/virtualKeyboard.c
-    src/waveModels.c
+    ../G2AlikeMaths/engine/cableChain.c
+    ../G2AlikeMaths/engine/nordSample.c
+    ../G2AlikeMaths/engine/noteStack.c
+    ../G2AlikeMaths/engine/paramCurves.c
+    ../G2AlikeMaths/engine/soundEngine.c
+    ../G2AlikeMaths/engine/waveModels.c
 )
 
 # Objective-C: Apple only
@@ -143,6 +143,8 @@ endif()
 
 target_include_directories(G2Alike PRIVATE
     "${SYNTHLIB_DIR}/src"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../G2AlikeMaths/engine"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src"
     ${G2_PLATFORM_INCLUDES}
 )
 

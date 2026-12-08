@@ -16,21 +16,22 @@ set -u
 set -o pipefail
 
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
+G2AM="${G2AM_DIR:-$HERE/../G2AlikeMaths}"
 OUT="${1:-$HERE/tools/render}"
 
 SOURCES=(
     "$HERE/tools/render.c"
-    "$HERE/src/soundEngine.c"
-    "$HERE/src/paramCurves.c"
+    "$G2AM/engine/soundEngine.c"
+    "$G2AM/engine/paramCurves.c"
     # The measured wave laws, shared by the renderer and the sound engine — see waveModels.h.
-    "$HERE/src/waveModels.c"
-    "$HERE/src/nordSample.c"
+    "$G2AM/engine/waveModels.c"
+    "$G2AM/engine/nordSample.c"
     "$HERE/src/dataBase.c"
     "$HERE/src/globalVars.c"
-    "$HERE/src/cableChain.c"
+    "$G2AM/engine/cableChain.c"
     "$HERE/src/moduleResourcesAccess.c"
     "$HERE/src/patchParamsResources.c"
-    "$HERE/src/noteStack.c"
+    "$G2AM/engine/noteStack.c"
     "$HERE/plugin/g2HostIo.c"
 )
 
@@ -46,7 +47,7 @@ SOURCES=(
 #                            edit it to suit — that belongs with the progressive warnings work in
 #                            todo.md, where the same change gets made once for every target.
 cc -O2 -std=gnu11 -Wall -Wextra -Werror -Wno-unused-parameter -Wno-sign-compare \
-   -I"$HERE/src" -I"$HERE/../SynthLib/src" \
+   -I"$HERE/src" -I"$G2AM/engine" -I"$HERE/../SynthLib/src" \
    -o "$OUT" "${SOURCES[@]}" -lm
 
 echo "built $OUT"

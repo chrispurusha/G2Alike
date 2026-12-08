@@ -24,16 +24,21 @@ Xcode and its command line tools are also required:
 xcode-select --install
 ```
 
-### 1. Clone beside SynthLib
+### 1. Clone beside SynthLib and G2AlikeMaths
 
-SynthLib is a shared checkout beside this project, not part of it:
+SynthLib (the shared library) and G2AlikeMaths (the sound engine, since 2026-12-08) are checkouts beside this
+project, not part of it:
 
 ```
 git clone --recurse-submodules https://github.com/chrispurusha/SynthLib.git
+git clone https://github.com/chrispurusha/G2AlikeMaths.git
 git clone https://github.com/chrispurusha/G2Alike.git
 ```
 
-A project builds against whatever SynthLib is checked out, so keep it up to date with `git -C ../SynthLib pull`.
+G2Alike builds against whatever is checked out in both, so keep them up to date with `git -C ../SynthLib pull`
+and `git -C ../G2AlikeMaths pull`. The engine's sources (`G2AlikeMaths/engine/`) are compiled straight into the
+application, the plug-ins and the tools, like G2Alike's own; nothing in G2AlikeMaths needs building first.
+`$G2AM_DIR` points the scripts at another checkout.
 
 ### 2. Build SynthLib
 

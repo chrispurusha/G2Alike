@@ -1,6 +1,6 @@
 # Sound engine implementation notes
 
-The longer comments from `soundEngine.c`, moved here 2026-09-12 so the code reads cleanly. The code points at each as `// notes §k`. Verbatim and in file order; each is titled by what it documents.
+The longer comments from `soundEngine.c`, moved here 2026-09-12 so the code reads cleanly. The code itself lives in `G2AlikeMaths/engine/` since 2026-12-08, with `paramCurves`, `waveModels`, `nordSample`, `cableChain` and `noteStack`, whose notes stay in `code-notes/` here. The code points at each as `// notes §k`. Verbatim and in file order; each is titled by what it documents.
 
 ## 1. `tFilterParams`
 

@@ -42,7 +42,8 @@ NAME="G2Alike"
 [[ -d $SDK/pluginterfaces ]]        || { echo "error: VST3 SDK not found at $SDK" >&2; exit 1; }
 [[ -f $DEPS/lib/libfreetype.a ]]    || { echo "error: run tools/do-windows ${ARCH/aarch64/arm64} first (FreeType)" >&2; exit 1; }
 
-# do-plugin's SOURCES and CXX_SOURCES, with HERE pointing at the project as they expect
+# do-plugin's SOURCES and CXX_SOURCES, with HERE pointing at the project as they expect, G2AM at the engine
+G2AM=${G2AM_DIR:-$ROOT/../G2AlikeMaths}
 eval "$(sed -n '/^SOURCES=(/,/^)/p; /^CXX_SOURCES=(/,/^)/p' $ROOT/do-plugin | sed "s|\$HERE|$ROOT|g")"
 
 # SynthLib itself: the Mac links libSynthLib.a, so do-plugin no longer names these; Windows compiles them.
@@ -90,7 +91,7 @@ VST3_CXX=(
 VERSION_STRING=${G2_WIN_VERSION:-$(git -C $ROOT describe --tags --always --dirty 2>/dev/null || echo 'development build')}
 DEFS=(-DSYNTHLIB_VERSION_STRING="\"$VERSION_STRING\"" -DSYNTHLIB_PLUGIN_BUILD=1
       -D_USE_MATH_DEFINES -D_POSIX_THREAD_SAFE_FUNCTIONS=200112L)
-INCLUDES=(-I$ROOT/src -I$ROOT/../SynthLib/src -I$ROOT/../SynthLib/plugin -I$ROOT/plugin
+INCLUDES=(-I$ROOT/src -I$G2AM/engine -I$ROOT/../SynthLib/src -I$ROOT/../SynthLib/plugin -I$ROOT/plugin
           -I$ROOT/../SynthLib/ThirdParty/glfw/include -I$DEPS/include/freetype2 -isystem $SDK)
 # Not -Werror yet: the Windows application has four warnings to fix first (Docs/windows-port-plan.md)
 FLAGS=(-O2 -include $ROOT/platform/windows/winCompat.h)

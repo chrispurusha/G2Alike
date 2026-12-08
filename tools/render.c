@@ -26,7 +26,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "../src/soundEngine.h"
+#include "soundEngine.h"
 
 #define RENDER_DEVICE_RATE    (48000.0)   // engine runs at twice this; see sound_engine_render_reverb_ir
 #define RENDER_CHANNELS       (4)

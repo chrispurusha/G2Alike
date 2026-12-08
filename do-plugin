@@ -30,6 +30,8 @@ set -e
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SL="${SYNTHLIB_DIR:-$HERE/../SynthLib}"
+G2AM="${G2AM_DIR:-$HERE/../G2AlikeMaths}"   # the sound engine lives there (CLAUDE.md)
+[[ -f "$G2AM/engine/soundEngine.c" ]] || { print -u2 "error: G2AlikeMaths not found at $G2AM - clone it beside G2Alike, or set G2AM_DIR"; exit 1; }
 SDK="${VST3_SDK:-$HOME/Documents/vst3sdk}"
 
 # Which formats to build. No argument means both.
@@ -101,15 +103,15 @@ fi
 # or anything else with a window in it - if this list ever needs one of those, something that should
 # have stayed platform-free has grown a dependency on the GUI.
 SOURCES=(
-    "$HERE/src/soundEngine.c"
-    "$HERE/src/paramCurves.c"
+    "$G2AM/engine/soundEngine.c"
+    "$G2AM/engine/paramCurves.c"
     # The measured wave laws, shared by the renderer and the sound engine — see waveModels.h.
-    "$HERE/src/waveModels.c"
-    "$HERE/src/nordSample.c"
+    "$G2AM/engine/waveModels.c"
+    "$G2AM/engine/nordSample.c"
     "$HERE/src/dataBase.c"
     "$HERE/src/globalVars.c"
     "$HERE/src/slotSets.c"
-    "$HERE/src/cableChain.c"
+    "$G2AM/engine/cableChain.c"
     "$HERE/src/moduleResourcesAccess.c"
     "$HERE/src/protocol.c"
     # The .pch2/.prf2 writer, split out of graphics.c on 2026-09-09 — graphics.c is the
@@ -165,7 +167,7 @@ SOURCES=(
     "$HERE/src/virtualKeyboard.c"
     "$HERE/src/patchAdjuster.c"
     "$HERE/src/canvasCoords.c"
-    "$HERE/src/noteStack.c"
+    "$G2AM/engine/noteStack.c"
     "$HERE/src/canvasDrag.c"
     "$HERE/src/splitView.c"
     "$HERE/src/topbarRender.c"
@@ -226,7 +228,7 @@ if [ -n "$G2_VERSION_STRING" ]; then
     DEFS+=(-DSYNTHLIB_RELEASE_BUILD=1)
 fi
 
-INCLUDES=(-I"$HERE/src" -I"$SL/src" -I"$SL/plugin" -I"$HERE/plugin"
+INCLUDES=(-I"$HERE/src" -I"$G2AM/engine" -I"$SL/src" -I"$SL/plugin" -I"$HERE/plugin"
           # Headers only: SynthLib's name GLFW's constants and freetype's types.
           -I"$SL/ThirdParty/glfw/include"
           -I"$SL/ThirdParty/freetype/include")

@@ -1,6 +1,6 @@
 # Sound engine reference
 
-How the local sound engine (`src/soundEngine.c`) models each module, and the measurements behind it.
+How the local sound engine (`soundEngine.c`, in `G2AlikeMaths/engine/` since 2026-12-08) models each module, and the measurements behind it.
 Code comments refer here by section number (`// §3.2`).
 
 Measured on the instrument unless marked **(from the reference model)**; those are to be confirmed on the

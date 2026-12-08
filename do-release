@@ -544,6 +544,10 @@ echo "==> creating $DMG"
 SYNTHLIB_COMMIT="$(git -C ../SynthLib describe --always --dirty --abbrev=12)"
 print "\nBuilt with SynthLib $SYNTHLIB_COMMIT" >> "$STAGE/Read Me First.txt"
 print "==> SynthLib $SYNTHLIB_COMMIT"
+# The sound engine is G2AlikeMaths', compiled in from the checkout beside this one, so the release names it too.
+G2AM_COMMIT="$(git -C ../G2AlikeMaths describe --always --dirty --abbrev=12)"
+print "Built with G2AlikeMaths $G2AM_COMMIT (the sound engine)" >> "$STAGE/Read Me First.txt"
+print "==> G2AlikeMaths $G2AM_COMMIT"
 
 # macOS 27 deprecates `hdiutil create` in favour of `diskutil image create from`. That makes an APFS
 # volume where hdiutil made HFS+ - readable on macOS 10.13 and later, below every minimum here - and the
