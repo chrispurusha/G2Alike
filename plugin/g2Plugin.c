@@ -73,7 +73,12 @@ static const uint8_t gControllerUid[16] = {
 #define G2_AU_TYPE            FOUR_CC('a', 'u', 'm', 'u')
 #define G2_AU_SUBTYPE         FOUR_CC('G', '2', 'a', 'l')
 #define G2_AU_MANUFACTURER    FOUR_CC('C', 'P', 'u', 'r')
+#ifndef G2_AU_VERSION                         // do-plugin passes both, from the release
 #define G2_AU_VERSION         (0x00000100)     // 0.1.0, as 0xMMMMmmbb
+#endif
+#ifndef G2_BUNDLE_VERSION
+#define G2_BUNDLE_VERSION     "0.1.0"
+#endif
 
 // MUST MATCH CFBundleIdentifier IN THE .component's Info.plist. The Audio Unit wrapper looks its own
 // bundle up by this string to tell a host where the editor's view class lives; a mismatch is a
@@ -987,7 +992,7 @@ static const tSynthLibPluginDesc gDescriptor = {
     .vendor            = "Chris Purusha",
     .url               = "https://github.com/chrispurusha",
     .email             = "",
-    .version           = "0.1.0",
+    .version           = G2_BUNDLE_VERSION,
 
     .isInstrument      = true,
     .vst3SubCategory   = NULL,          // "Instrument|Synth", from isInstrument

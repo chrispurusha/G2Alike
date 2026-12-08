@@ -73,7 +73,6 @@ PLUGIN_NAME="G2Alike"
 AU_TYPE="aumu"          # kAudioUnitType_MusicDevice - an instrument
 AU_SUBTYPE="G2al"
 AU_MANUFACTURER="CPur"
-AU_VERSION=256          # 0x00000100, i.e. 0.1.0 as 0xMMMMmmbb - G2_AU_VERSION in g2Plugin.c
 AU_BUNDLE_ID="com.chrispurusha.g2alike.au"
 VST3_BUNDLE_ID="com.chrispurusha.g2alike.vst3"
 
@@ -217,12 +216,27 @@ else
     VERSION_STRING="$(git describe --tags --always --dirty 2>/dev/null || echo 'development build')"
 fi
 
-echo "Version: $VERSION_STRING"
+# THE VERSION THE BUNDLES AND THE HOST BOTH REPORT: the release's own (1.0.13, 0.6.4-beta.6), or a
+# development build's last tag without the commits since. The Audio Unit wants it as a number,
+# 0xMMMMmmbb, worked out here and passed to the compiler too, so the plist and the component agree.
+if [ -n "$G2_VERSION_STRING" ]; then
+    BUNDLE_VERSION="${G2_VERSION_STRING#[Vv]}"
+elif [[ $VERSION_STRING =~ '^[Vv]?([0-9]+\.[0-9]+\.[0-9]+)' ]]; then
+    BUNDLE_VERSION="$match[1]"
+else
+    BUNDLE_VERSION="0.0.0"
+fi
+VERSION_CORE="${BUNDLE_VERSION%%-*}"
+VERSION_PARTS=(${(s:.:)VERSION_CORE})
+AU_VERSION=$(( (${VERSION_PARTS[1]:-0} << 16) | (${VERSION_PARTS[2]:-0} << 8) | ${VERSION_PARTS[3]:-0} ))
+
+echo "Version: $VERSION_STRING (bundles $BUNDLE_VERSION)"
 echo "Formats: ${FORMATS}"
 
 # SYNTHLIB_PLUGIN_BUILD selects the plug-in's side of this project's own sources; SynthLib does not use it
 # on macOS.
-DEFS=(-DSYNTHLIB_VERSION_STRING="\"$VERSION_STRING\"" -DSYNTHLIB_PLUGIN_BUILD=1)
+DEFS=(-DSYNTHLIB_VERSION_STRING="\"$VERSION_STRING\"" -DSYNTHLIB_PLUGIN_BUILD=1
+      -DG2_BUNDLE_VERSION="\"$BUNDLE_VERSION\"" -DG2_AU_VERSION=$AU_VERSION)
 # A release build (do-release sets G2_VERSION_STRING) checks weekly for a newer release - SynthLib synthlibUpdate notes §2
 if [ -n "$G2_VERSION_STRING" ]; then
     DEFS+=(-DSYNTHLIB_RELEASE_BUILD=1)
@@ -359,8 +373,8 @@ build_vst3() {
     <key>CFBundleName</key><string>$PLUGIN_NAME</string>
     <key>CFBundlePackageType</key><string>BNDL</string>
     <key>CFBundleSignature</key><string>????</string>
-    <key>CFBundleShortVersionString</key><string>0.1.0</string>
-    <key>CFBundleVersion</key><string>0.1.0</string>
+    <key>CFBundleShortVersionString</key><string>$BUNDLE_VERSION</string>
+    <key>CFBundleVersion</key><string>$BUNDLE_VERSION</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
     <key>LSMinimumSystemVersion</key><string>12.0</string>
 </dict>
@@ -415,8 +429,8 @@ build_au() {
     <key>CFBundleName</key><string>$PLUGIN_NAME</string>
     <key>CFBundlePackageType</key><string>BNDL</string>
     <key>CFBundleSignature</key><string>????</string>
-    <key>CFBundleShortVersionString</key><string>0.1.0</string>
-    <key>CFBundleVersion</key><string>0.1.0</string>
+    <key>CFBundleShortVersionString</key><string>$BUNDLE_VERSION</string>
+    <key>CFBundleVersion</key><string>$BUNDLE_VERSION</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
     <key>LSMinimumSystemVersion</key><string>12.0</string>
     <key>AudioComponents</key>
