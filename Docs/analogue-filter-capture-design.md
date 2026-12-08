@@ -11,13 +11,13 @@ it may move to a project of its own once there is code.
 
 ## 1. Why this is within reach
 
-**1.1 Control.** SynthEdit already drives the Voyager's filter over MIDI (its `voyager.txt` layout), and
+**1.1 Control.** SynthPatchLibEdit already drives the Voyager's filter over MIDI (its `voyager.txt` layout), and
 has a backdoor for scripted sweeps - the same shape as G2Alike's backdoor that the G2 measurements ran on.
 
 **1.2 Resolution.** The Voyager's filter controls are finer than a standard 7-bit MIDI controller: Cutoff and
 Resonance are 14-bit MSB/LSB pairs (CC 19/51 and CC 21/53, 0..16383), as are its other continuous controls,
 and the Panel Dump carries the same value shifted left 2. Hardware-confirmed 2026-07 and already how
-SynthEdit sends them. So a sweep can step the cutoff law finely enough to fit it - unlike the G2's 128 steps.
+SynthPatchLibEdit sends them. So a sweep can step the cutoff law finely enough to fit it - unlike the G2's 128 steps.
 A physical pot does not quite reach either end of its range; set values over MIDI, never by hand.
 
 **1.3 Capture and analysis.** `tools/capture.c` (AUHAL, chosen channels, a comment in the file), windows
@@ -208,7 +208,7 @@ compression curve, self-oscillation.
 1. Scan the QU-24 channels with a note held; confirm unfiltered on 15 and filtered on 23 (0-indexed), and
    the Cirklon port's CoreMIDI name ("Cirklon2+Mirror MIDI 1"). Done 2026-09-17, with the saw sweep (§3.1). Then the §2.4 check: noise, cutoff 16383, resonance 0, filtered
    against unfiltered.
-2. A capture script driving SynthEdit's backdoor (cutoff, resonance, mixer levels) and sending the note,
+2. A capture script driving SynthPatchLibEdit's backdoor (cutoff, resonance, mixer levels) and sending the note,
    the way `tools/`'s G2 scripts drive G2Alike's.
 3. Small-signal grid (§5.2) on noise, cross-checked on a sawtooth, and the model's linear part.
 4. Large-signal (§5.3) by raising the mixer level, and self-oscillation (§5.4).

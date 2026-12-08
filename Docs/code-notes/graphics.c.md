@@ -44,13 +44,13 @@ unpin it. Set once: it holds for every browser this app opens, all of which use 
 ## 5. in `init_graphics()`
 
 THE WINDOW, ITS SCALE AND ITS INPUT WIRING ARE SYNTHLIB'S NOW — see synthlibWindow.h. What
-used to be ~60 lines here, and the same ~60 lines in SynthEdit and EmuUtility, is a config and
+used to be ~60 lines here, and the same ~60 lines in SynthPatchLibEdit and EmuUtility, is a config and
 a callback table. The six callbacks that only ever called back into SynthLib (error,
 framebuffer size, content scale, window size, window position, window close) went with it;
 the ones below are the ones that reach into this app's own domain.
 
 The dial mode is set through the config rather than left to default, because this app is the
-odd one out: SynthLib defaults to eDialModeVertical to match EmuUtility/SynthEdit, and this
+odd one out: SynthLib defaults to eDialModeVertical to match EmuUtility/SynthPatchLibEdit, and this
 one wants rotary. It is applied before setup_main_menu()'s load_saved_settings() (misc.mm)
 runs, so a real saved value still wins.
 The popup coordinator needs to know this app's own panels and its menu bar before the first

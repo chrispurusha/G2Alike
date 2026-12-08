@@ -11,7 +11,7 @@ and that takes EIGHT SECONDS — measured 2026-08-29 at 8,012 ms against 116 ms 
 itself, so it is 98% of the wait before the editor considers itself ready. The names feed the
 Load/Store/Delete pickers and nothing else. Remembering them means only the first run pays.
 
-The same idea SynthEdit already uses for the Voyager and Z1, and the same store: SynthLib's
+The same idea SynthPatchLibEdit already uses for the Voyager and Z1, and the same store: SynthLib's
 prefs.cpp keeps cache.txt beside prefs.txt precisely so that regenerable data never sits in the
 file holding real settings.
 

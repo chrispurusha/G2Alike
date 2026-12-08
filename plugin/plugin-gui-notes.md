@@ -160,7 +160,7 @@ management) that would otherwise have to be rewritten in Cocoa for no gain.
 make the renderer headlessly testable the way the sound engine now is. Given the connector-array bug
 turned entirely on "the app draws, so it worked", that is not a small side benefit.
 
-**A cost:** the boundary lands in SynthLib, shared by G2Alike, SynthEdit and EmuUtility. That is
+**A cost:** the boundary lands in SynthLib, shared by G2Alike, SynthPatchLibEdit and EmuUtility. That is
 leverage, but the change gets reviewed and committed in that repo rather than this one.
 
 ---
@@ -314,7 +314,7 @@ almost nothing: `wake_glfw()` turned out to be the application's own one-line wr
 `synthlib_request_redraw()` (all 16 call sites resolve from one line here), and `glfwGetTime()` in
 `contextMenu.c` — its ONLY real GLFW reference, a submenu hover delay — became
 `clock_gettime(CLOCK_MONOTONIC)`. **That is a SynthLib change**, internal with no API impact, and it
-removes a GLFW dependency, so SynthEdit and EmuUtility only gain by it.
+removes a GLFW dependency, so SynthPatchLibEdit and EmuUtility only gain by it.
 
 `vst3/g2Menu.c` is a SMALLER menu than `appMenuBar.c`, deliberately. Five of the application's eight
 menus (Settings, Backup, Restore, Controls, Experimental) exist to talk to a G2 over USB; porting
@@ -677,7 +677,7 @@ Remaining, in order:
    need SynthLib's menu stack, which needs an event loop.
 4. Split the two GLFW-calling functions out of `synthlibScale.c` (`synthlib_scale_query_initial`,
    `synthlib_scale_set_content_scale`) so the real `synthlib_scale_update()` can be called instead
-   of repeating its four lines. Lands in the SynthLib repo and affects SynthEdit and EmuUtility when
+   of repeating its four lines. Lands in the SynthLib repo and affects SynthPatchLibEdit and EmuUtility when
    they next advance their pin — which is why it has been deferred rather than done in passing.
 
 The language split in this folder is deliberate: `g2Draw.c` is plain C because pixels need no

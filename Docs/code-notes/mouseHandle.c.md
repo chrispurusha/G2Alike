@@ -6,7 +6,7 @@ The longer comments from `mouseHandle.c`, moved here 2026-09-12 so the code read
 
 THE MODIFIER SEAM'S APPLICATION END IS ONE CALL PER EVENT, and both the translation and the
 predicates are SynthLib's — set_modifier_state_from_glfw() in inputStateGlfw.c, shared with
-SynthEdit, and shift_modifier_held() and friends in inputState.c, shared with the plug-in, which
+SynthPatchLibEdit, and shift_modifier_held() and friends in inputState.c, shared with the plug-in, which
 pushes the same bits from an NSEvent.
 
 GLFW ALREADY HANDED US THIS ON EVERY EVENT and nobody read it. Both key_callback() and

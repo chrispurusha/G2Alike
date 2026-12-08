@@ -447,7 +447,7 @@ Shape mod input, which the engine ignores.
   the darkest shades especially - LABEL_BAND_LIGHTEN (0.28) is one number for all of them and may want
   to be more on a dark colour.
 - ***AN OPEN MENU CLOSES WHEN THE POINTER LEAVES THE WINDOW (2026-09-18)*** - SynthLib
-  synthlibWindow.c notes §7. IN SYNTHLIB, so SynthEdit and EmuUtility get it too once the pin moves.
+  synthlibWindow.c notes §7. IN SYNTHLIB, so SynthPatchLibEdit and EmuUtility get it too once the pin moves.
   Tested end to end with a real pointer (cliclick) and the new MENUOPEN/MENUSTATE backdoor commands:
   opens, closes on leaving, and a move WITHIN the window leaves it alone. STILL TO CHECK by hand: a
   flyout open two levels deep, a right-click context menu (not just the menu bar), that nothing closes

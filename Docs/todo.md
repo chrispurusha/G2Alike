@@ -5,8 +5,6 @@ Measurements, reasoning and completed-work narrative do NOT go here.
 Built-but-unchecked work goes in to-test.md.
 
 General (priority order)
-- Update check on Windows: the fetch is a stub there (SynthLib synthlibUpdate notes §3); write it with WinHTTP, then the Windows app and VST3 check too
-- Auto-install updates (CT 2026-11-14): investigate whether it is possible - download the .dmg/.zip, verify it, replace the app or the installed plug-ins; unsigned builds mean quarantine to clear, /Library plug-in folders may need admin, a plug-in cannot be replaced while a host has it loaded, and a public repo must never fetch and run anything unverified
 - Tails (CT 2026-12-03): on a patch/performance change, let the old sound's voices release and its delays/reverbs ring out instead of cutting; one global on/off, on by default; drop the tail once silent. As the AllAlike synths do (e.g. TiAlike `tiPlugin.md` §19: a second engine copy rendering beside the new sound); here an engine per slot, so the old slot engine's state would need copying
 - MPC plug-in (CT 2026-11-14): see AllAlike's todo - the G2Alike plug-in is the heaviest candidate (engines per slot, the canvas editor); consider it only after an Alike works there
 - Patch Mutator: a genome goes as one SET_PARAM per parameter, unacked, and bursts lose values - send it as one acked variation dump; consider auditioning in the hidden variation 9 (2026-11-13)
@@ -203,7 +201,7 @@ ARCHITECTURE AND SHARED CODE
 - ***PRIORITY*** Migrate gParamRectangle[slot][location][index][param] onto the click-region registry
 - Popup lifecycle coordinator: two deliberate exclusions remain
 - Generalize mousePanels.c / mouseTopbar.c / selection.c into shared SynthLib components
-- Page-selection tabs: SynthEdit built its own; unify with G2Alike's
+- Page-selection tabs: SynthPatchLibEdit built its own; unify with G2Alike's
 - Design one shared control-descriptor schema (type, rect+anchor, range/default, string/colour maps)
 - Anchor-based layout resolver alongside the hit registry - depends on the schema above
 - Evaluate generalizing msgQueue.c + usbComms.c into a transport-agnostic SynthLib comms layer
@@ -293,10 +291,10 @@ DO NOT RE-TRY (conclusions from completed work — the reasoning is gone from th
   alone unless it is actually observed as a real cost.
 - The reverse-queue design deliberately keeps coalescing dirty-bits as flags, not messages
   (gotPatchChangeIndication[], gotPerfSettingsChangeIndication, gReDraw, EmuUtility's gNeedLcdFull/
-  gNeedLcdDelta/gLcd.refresh/gLeds, SynthEdit's gRescanNeeded/gReconnectRequested, and
+  gNeedLcdDelta/gLcd.refresh/gLeds, SynthPatchLibEdit's gRescanNeeded/gReconnectRequested, and
   gStateDumpDebounceTicks which is a debounce counter). gRescanNeeded is additionally a wait-break
   condition inside the connect loops' 100ms slices — a flag's job, not a message's.
-- EmuUtility's and SynthEdit's MIDI threads poll-drain with eRcvPoll and do NOT block on eRcvWait like
+- EmuUtility's and SynthPatchLibEdit's MIDI threads poll-drain with eRcvPoll and do NOT block on eRcvWait like
   G2Alike's USB thread. They are CFRunLoop-driven (CoreMIDI's notify callback is tied to that run loop)
   and have their own time-based cadences; blocking in msg_receive would stall both. Neither app has a
   gToGuiThread (MIDI->UI) — everything they report upward today is a coalescing dirty-bit, so an empty
@@ -311,5 +309,5 @@ DO NOT RE-TRY (conclusions from completed work — the reasoning is gone from th
   effective_connector_type(baseType, upRate) at the point of use instead.
 - menus.c is NOT a commonalise candidate. The underlying mechanism (tMenuItem, open_context_menu,
   contextMenu.c) is already fully shared via SynthLib. G2Alike's menus.c is still 2125 lines
-  (EmuUtility/SynthEdit's are 26/95), but what remains is legitimately G2-specific domain action logic
+  (EmuUtility/SynthPatchLibEdit's are 26/95), but what remains is legitimately G2-specific domain action logic
   operating on tModule/tParam/tCable, which do not exist in the other two apps.

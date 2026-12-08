@@ -7,14 +7,14 @@ The longer comments from `backdoor.c`, moved here 2026-09-12 so the code reads c
 ── Backdoor test-control channel ───────────────────────────────────────────
 A way to drive AND independently verify the running app — load a patch,
 select a slot, dump the module list, or capture a screenshot — without a
-real mouse click or a reliable headless paint event. Ported from SynthEdit's
-proven mechanism (SynthEdit/src/graphics.cpp), adapted to G2's domain.
+real mouse click or a reliable headless paint event. Ported from SynthPatchLibEdit's
+proven mechanism (SynthPatchLibEdit/src/graphics.cpp), adapted to G2's domain.
 
 GATED behind the G2ALIKE_BACKDOOR environment variable: unset (the owner's
 normal double-click launch) => backdoor completely inert AND the idle loop
 keeps glfwWaitEvents()'s full sleep. Set (a test launch from a shell) =>
 the idle loop polls at 10 Hz and a command file is honoured each tick. Unlike
-SynthEdit (sandboxed, needs its container tmp dir) G2Alike has no App Sandbox,
+SynthPatchLibEdit (sandboxed, needs its container tmp dir) G2Alike has no App Sandbox,
 so plain /tmp works. Command surface is deliberately narrow and does nothing a
 real mouse click couldn't already do.
 

@@ -106,7 +106,7 @@ every plain dial drag start writing the morph offset. Use the parameter.
 ## 9. in `canvas_param_drag_motion()`
 
 SHIFT SLOWS THE DRAG DOWN — dial_drag_pixels_for_full_range() (SynthLib) is the
-shared policy, the same one SynthEdit's dials use, so "finer" means the same
+shared policy, the same one SynthPatchLibEdit's dials use, so "finer" means the same
 thing in both editors. Modes are left out below: a 2-to-4 position selector
 gains nothing from a finer drag.
 
@@ -326,7 +326,7 @@ cocoa backend already restores the cursor to wherever it was when
 CURSOR_DISABLED was entered, as soon as we switch back to NORMAL (see
 updateCursorMode() in cocoa_window.m). An extra explicit warp on top
 of that was redundant, and two independent warps in a row can land a
-pixel or two off from each other — enough, in SynthEdit's tightly
+pixel or two off from each other — enough, in SynthPatchLibEdit's tightly
 packed filter dials, to spill onto a neighbouring control.
 
 ## 28. `tTempoDragTarget`
