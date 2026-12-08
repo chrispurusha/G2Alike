@@ -54,6 +54,7 @@ set(G2_SOURCES
     "${SYNTHLIB_DIR}/src/synthlibQueue.c"
     "${SYNTHLIB_DIR}/src/synthlibScale.c"
     "${SYNTHLIB_DIR}/src/synthlibUpdate.c"
+    "${SYNTHLIB_DIR}/src/synthlibUpdateWin.c"
     "${SYNTHLIB_DIR}/src/synthlibVersion.c"
     "${SYNTHLIB_DIR}/src/synthlibWindow.c"
     "${SYNTHLIB_DIR}/src/utils.c"

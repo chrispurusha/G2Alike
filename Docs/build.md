@@ -106,8 +106,9 @@ quit the host and open it again.
 
 Two ways: cross-built on the Mac, which is what a release does, or built on Windows itself. Both use
 [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) — clang for Windows with the UCRT runtime — and produce
-self-contained files that need only DLLs Windows ships. Clone `SynthLib` and `G2Alike` side by side as on the
-Mac, inside the Windows file system rather than a Parallels shared folder.
+self-contained files that need only DLLs Windows ships. Clone `SynthLib`, `G2AlikeMaths` and `G2Alike` side by
+side as on the Mac (`G2AM_DIR` for another engine checkout), inside the Windows file system rather than a Parallels
+shared folder.
 
 ### Cross-building on the Mac
 
@@ -166,6 +167,8 @@ powershell -ExecutionPolicy Bypass -File do-release-windows.ps1 0.6.1-beta.1   #
   version does not), builds both architectures from scratch, checks each exe is a GUI program carrying the
   version, and writes one `G2Alike-<version>-windows.zip` with an `x64\` and an `arm64\` folder to the Desktop
   (`-Dist` elsewhere, `-Arch arm64` for one). `G2_RELEASE_SKIP_PLUGINS=1` leaves the plug-in out. It never makes the tag.
+  It sets `G2_WIN_RELEASE=1`, which both build scripts (and the zsh ones, through CMake's `G2_RELEASE`) turn into
+  `SYNTHLIB_RELEASE_BUILD`, so the released editor and plug-in check weekly for updates, as the Mac's do.
 
 ### MSYS2 and CMake
 

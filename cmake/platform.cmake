@@ -79,4 +79,11 @@ if(WIN32)
     if(NOT G2_VERSION STREQUAL "")
         list(APPEND G2_PLATFORM_DEFINES SYNTHLIB_VERSION_STRING="${G2_VERSION}")
     endif()
+
+    # A release build checks weekly for updates (SynthLib synthlibUpdate notes §2); do-release-windows turns it on
+    option(G2_RELEASE "a release build, as do-release-windows makes" OFF)
+
+    if(G2_RELEASE)
+        list(APPEND G2_PLATFORM_DEFINES SYNTHLIB_RELEASE_BUILD=1)
+    endif()
 endif()

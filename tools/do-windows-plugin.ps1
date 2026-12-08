@@ -21,7 +21,7 @@ if (-not (Test-Path "$Sdk\pluginterfaces")) { throw "VST3 SDK not found at $Sdk 
 
 $ftLib = Build-FreeType $t
 
-$vars = [ordered]@{ SYNTHLIB_SRC = "$SynthLib\src"; HERE = $Root; ROOT = $Root; SDK = $Sdk }
+$vars = [ordered]@{ SYNTHLIB_SRC = "$SynthLib\src"; HERE = $Root; ROOT = $Root; SDK = $Sdk; G2AM = $G2AM }
 $cSources = @(Read-ZshArray "$Root\do-plugin" 'SOURCES' $vars) +
             @(Read-ZshArray "$Root\tools\do-windows-plugin" 'SOURCES+' $vars)
 $cxxSources = @(Read-ZshArray "$Root\tools\do-windows-plugin" 'CXX_SOURCES+' $vars) +
@@ -30,7 +30,8 @@ foreach ($s in $cSources + $cxxSources) { if (-not (Test-Path $s)) { throw "miss
 
 $defs = @((Quote "-DSYNTHLIB_VERSION_STRING=`"$(Get-VersionString)`""), '-DSYNTHLIB_PLUGIN_BUILD=1',
           '-D_USE_MATH_DEFINES', '-D_POSIX_THREAD_SAFE_FUNCTIONS=200112L')
-$incs = @("$Root\src", "$SynthLib\src", "$SynthLib\plugin", "$Root\plugin",
+if ($env:G2_WIN_RELEASE) { $defs += '-DSYNTHLIB_RELEASE_BUILD=1' }    # do-release-windows: checks weekly for updates
+$incs = @("$Root\src", "$G2AM\engine", "$SynthLib\src", "$SynthLib\plugin", "$Root\plugin",
           "$Third\glfw\include", "$Third\freetype\include") | ForEach-Object { Quote "-I$_" }
 $incs += '-isystem', (Quote $Sdk)
 $flags = @('-O2', '-include', (Quote "$Root\platform\windows\winCompat.h"))

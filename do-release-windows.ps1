@@ -53,6 +53,7 @@ $versionClean = $version -replace '^[Vv]', ''
 
 # --- build --------------------------------------------------------------------------------------
 $env:G2_WIN_VERSION = $version
+$env:G2_WIN_RELEASE = '1'    # SYNTHLIB_RELEASE_BUILD: the weekly update check (SynthLib synthlibUpdate notes §2)
 $withPlugin = -not $env:G2_RELEASE_SKIP_PLUGINS
 $stage = Join-Path ([IO.Path]::GetTempPath()) ("g2release-" + [guid]::NewGuid())
 $name = "G2Alike-$versionClean-windows"

@@ -153,10 +153,11 @@ for arch in x64 arm64; do
 
     echo "==> clean Release build, Windows $arch"
     rm -rf $out/app   # the app from scratch; the third-party libraries in $out/deps are kept
-    G2_WIN_CONFIG=Release G2_WIN_VERSION="$VERSION" ./tools/do-windows $arch | /usr/bin/grep -E '^(built|needs):'
+    # G2_WIN_RELEASE: SYNTHLIB_RELEASE_BUILD, the weekly update check (SynthLib synthlibUpdate notes §2)
+    G2_WIN_CONFIG=Release G2_WIN_VERSION="$VERSION" G2_WIN_RELEASE=1 ./tools/do-windows $arch | /usr/bin/grep -E '^(built|needs):'
 
     if [[ -z $G2_RELEASE_SKIP_PLUGINS ]]; then
-        G2_WIN_VERSION="$VERSION" ./tools/do-windows-plugin $arch | /usr/bin/grep -E '^(built|exports):'
+        G2_WIN_VERSION="$VERSION" G2_WIN_RELEASE=1 ./tools/do-windows-plugin $arch | /usr/bin/grep -E '^(built|exports):'
     fi
 
     # GUI subsystem, or the user gets a console window behind the editor

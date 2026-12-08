@@ -7,6 +7,8 @@ $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot    # this file's folder, tools\, wherever it is sourced from
 $SynthLib = Join-Path (Split-Path -Parent $Root) 'SynthLib'
 $Third = "$SynthLib\ThirdParty"
+# The sound engine, since 2026-12-08 (Docs/build.md); G2AM_DIR as the zsh scripts take it
+$G2AM = if ($env:G2AM_DIR) { $env:G2AM_DIR } else { Join-Path (Split-Path -Parent $Root) 'G2AlikeMaths' }
 
 function Get-Toolchain([string]$arch) {
     $llvm = $env:LLVM_MINGW
