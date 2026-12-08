@@ -112,16 +112,16 @@ case "$ARG_BUMP" in
         BETA=$match[5]
 
         case "$ARG_BUMP" in
-            major) (( MAJOR++ )); MINOR=0; PATCH=0; BETA=1 ;;
-            minor) (( MINOR++ ));          PATCH=0; BETA=1 ;;
-            patch) (( PATCH++ ));                   BETA=1 ;;
+            major) MAJOR=$(( MAJOR + 1 )); MINOR=0; PATCH=0; BETA=1 ;;
+            minor) MINOR=$(( MINOR + 1 ));          PATCH=0; BETA=1 ;;
+            patch) PATCH=$(( PATCH + 1 ));                   BETA=1 ;;
             beta)
                 if [[ -z $BETA ]]; then
                     echo "error: '$LATEST' has no -beta.n to bump." >&2
                     echo "       use 'patch' to start a new beta series." >&2
                     exit 1
                 fi
-                (( BETA++ ))
+                BETA=$(( BETA + 1 ))
                 ;;
             final) BETA="" ;;
         esac

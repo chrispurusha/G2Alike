@@ -30,6 +30,7 @@
 #include "contextMenu.h"
 #include "alertDialog.h"
 #include "synthlibVersion.h"
+#include "synthlibUpdate.h"
 #include "menuBar.h"
 #include "globalVars.h"
 #include "soundEngine.h"
@@ -55,15 +56,23 @@ static void action_about(int index) {
     show_alert("About", text);
 }
 
+static void action_check_for_updates(int index) {
+    (void)index;
+    synthlib_update_check_now();
+}
+
 // Named apart from the application's open_help_menu(), which appMenuBar.h declares and this
-// file can see — the plug-in's Help menu holds only About, the application's holds more.
+// file can see — the plug-in's has no Keyboard and Mouse page.
 static void open_plugin_help_menu(tCoord anchor) {
-    static tMenuItem items[2] = {0};
+    static tMenuItem items[3] = {0};
 
     items[0] = (tMenuItem){
-        "About G2Alike...", (tRgb)RGB_GREY_3, action_about, 0, NULL, 0, 0.0
+        "Check for Updates...", (tRgb)RGB_GREY_3, action_check_for_updates, 0, NULL, 0, 0.0
     };
     items[1] = (tMenuItem){
+        "About G2Alike...", (tRgb)RGB_GREY_3, action_about, 0, NULL, 0, 0.0
+    };
+    items[2] = (tMenuItem){
         NULL, (tRgb)RGB_BLACK, NULL, 0, NULL, 0, 0.0
     };
     open_context_menu(anchor, items, 0, 0.0);
