@@ -73,3 +73,9 @@ drum voice its own DAW channel. Whatever goes to the G2 - a parameter change, a 
 for them. One rule for all three, here, so they cannot disagree. A .pchx keeps the real value
 (patchWrite.c notes §2).
 
+
+## 8. `connector_location_range()`
+The rows of `connectorLocationList` belonging to one module type, as [first, end), worked out for every type in
+one pass. Callers still check each row's type inside the range, so the answer is the same whether or not a
+type's rows are contiguous. The sound engine's connector look-ups scanned the whole table (every type's rows)
+on every call during its per-frame rebuild (2026-12-08).

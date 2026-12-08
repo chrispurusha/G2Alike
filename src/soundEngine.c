@@ -5251,9 +5251,13 @@ static void lfo_phase_build(tEngineNode * node, tModule * module, uint32_t varia
 
 // §6.6 - the connector index of a module's Sync input, -1 when it has none
 static int sync_connector_index(tModuleType moduleType) {
-    uint32_t index = 0;
+    uint32_t index   = 0;
+    uint32_t first   = 0;
+    uint32_t listEnd = 0;
 
-    for (uint32_t entry = 0; entry < array_size_connector_location_list(); entry++) {
+    connector_location_range(moduleType, &first, &listEnd);
+
+    for (uint32_t entry = first; entry < listEnd; entry++) {
         const tConnectorLocation * loc = &connectorLocationList[entry];
 
         if (loc->moduleType != moduleType) {
@@ -5616,10 +5620,12 @@ static int connector_index_for_input(tModuleType moduleType, uint32_t nth, tConn
     uint32_t total   = module_connector_count(moduleType);
     uint32_t seen    = 0;
     uint32_t index   = 0;
-    uint32_t listLen = array_size_connector_location_list();
     uint32_t entry   = 0;
+    uint32_t listEnd = 0;
 
-    for (entry = 0; entry < listLen; entry++) {
+    connector_location_range(moduleType, &entry, &listEnd);
+
+    for ( ; entry < listEnd; entry++) {
         const tConnectorLocation * loc = &connectorLocationList[entry];
 
         if (loc->moduleType != moduleType) {
@@ -6090,8 +6096,12 @@ static bool node_runs_at_control_rate(const tModule * module, tNodeKind kind) {
     if ((module->upRate != 0u) || (node_kind_can_tick_slowly(kind) == false)) {
         return false;
     }
+    uint32_t first   = 0;
+    uint32_t listEnd = 0;
 
-    for (uint32_t i = 0; i < array_size_connector_location_list(); i++) {
+    connector_location_range(module->type, &first, &listEnd);
+
+    for (uint32_t i = first; i < listEnd; i++) {
         if ((connectorLocationList[i].moduleType != module->type) || (connectorLocationList[i].direction != connectorDirOut)) {
             continue;
         }
@@ -8376,6 +8386,7 @@ static void update_from_patch_one(void) {
     if (atomic_load(&gActive) == false) {
         return;
     }
+    cable_chain_index_begin();   // cableChain notes §5: one pass over the cables for all three builds
 
     // §26.2 - at each per-voice morph's full amount as well, so a changed range is seen even when
     // nothing else moved
@@ -8386,6 +8397,7 @@ static void update_from_patch_one(void) {
     }
 
     build_snapshot(&snapshot);
+    cable_chain_index_end();
 
     // How many voices the audio thread may allocate. Published separately as well as in the snapshot
     // because the note stack asks the same question from the MIDI thread, where reading the whole

@@ -31,8 +31,10 @@ set(G2_SOURCES
     "${SYNTHLIB_DIR}/src/alertDialog.c"
     "${SYNTHLIB_DIR}/src/bankBrowser.cpp"
     "${SYNTHLIB_DIR}/src/breakpointGraph.c"
+    "${SYNTHLIB_DIR}/src/buttonPress.c"
     "${SYNTHLIB_DIR}/src/clickRegion.c"
     "${SYNTHLIB_DIR}/src/contextMenu.c"
+    "${SYNTHLIB_DIR}/src/emuBank.c"
     "${SYNTHLIB_DIR}/src/fileBrowser.cpp"
     "${SYNTHLIB_DIR}/src/floatingPanel.c"
     "${SYNTHLIB_DIR}/src/geometry.c"
@@ -51,6 +53,7 @@ set(G2_SOURCES
     "${SYNTHLIB_DIR}/src/synthlibPopups.c"
     "${SYNTHLIB_DIR}/src/synthlibQueue.c"
     "${SYNTHLIB_DIR}/src/synthlibScale.c"
+    "${SYNTHLIB_DIR}/src/synthlibUpdate.c"
     "${SYNTHLIB_DIR}/src/synthlibVersion.c"
     "${SYNTHLIB_DIR}/src/synthlibWindow.c"
     "${SYNTHLIB_DIR}/src/utils.c"
@@ -116,6 +119,7 @@ set(G2_SOURCES
 # Objective-C: Apple only
 set(G2_APPLE_SOURCES
     "${SYNTHLIB_DIR}/src/renderBackendMetal.m"
+    "${SYNTHLIB_DIR}/src/synthlibUpdateMac.m"
     src/misc.mm
 )
 

@@ -63,6 +63,7 @@ SOURCES+=(
     "$SYNTHLIB_SRC/synthlibHost.c"
     "$SYNTHLIB_SRC/synthlibPersistence.c"
     "$SYNTHLIB_SRC/synthlibPopups.c"
+    "$SYNTHLIB_SRC/synthlibUpdate.c"
     "$SYNTHLIB_SRC/synthlibVersion.c"
     "$SYNTHLIB_SRC/utils.c"
     "$SYNTHLIB_SRC/utilsGraphics.c"

@@ -98,6 +98,7 @@ uint32_t module_mode_default(tModuleType moduleType, uint32_t modeIndex);
 // storage with their own wire message. For the patch-parse count check only; see the definition.
 uint32_t module_device_param_count(tModuleType moduleType);
 uint32_t module_connector_count(tModuleType moduleType);
+void connector_location_range(tModuleType moduleType, uint32_t * first, uint32_t * end);
 // Fills module->connector[].dir/.type from connectorLocationList. Must be called whenever a
 // module enters the database, because these fields are what every cable lookup reads and they
 // were previously a side effect of rendering — see the definition for what that broke.

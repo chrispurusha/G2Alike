@@ -22,6 +22,7 @@
 extern "C" {
 #endif
 
+#include <stdatomic.h>
 #include <string.h>
 #include "moduleResources.h"
 #include "moduleResourcesAccess.h"
@@ -242,6 +243,28 @@ uint32_t module_connector_count(tModuleType moduleType) {
         validCache[moduleType] = true;
     }
     return cache[moduleType];
+}
+
+// notes §8 - the rows of connectorLocationList holding one module type lie within [first, end)
+void connector_location_range(tModuleType moduleType, uint32_t * first, uint32_t * end) {
+    static uint32_t     firstRow[moduleTypeMax] = {0};
+    static uint32_t     endRow[moduleTypeMax]   = {0};
+    static _Atomic bool valid                   = false;
+
+    if (atomic_load_explicit(&valid, memory_order_acquire) == false) {
+        for (uint32_t i = 0; i < array_size_connector_location_list(); i++) {
+            tModuleType type = connectorLocationList[i].moduleType;
+
+            if (endRow[type] == 0) {
+                firstRow[type] = i;
+            }
+            endRow[type] = i + 1;
+        }
+
+        atomic_store_explicit(&valid, true, memory_order_release);
+    }
+    *first = firstRow[moduleType];
+    *end   = endRow[moduleType];
 }
 
 // notes §2
@@ -597,7 +620,11 @@ uint32_t param_value_for_g2(tModuleType moduleType, uint32_t param, uint32_t val
 }
 
 void init_module_resource_cache(void) {
-    tModuleType t = (tModuleType)0;
+    tModuleType t     = (tModuleType)0;
+    uint32_t    first = 0;
+    uint32_t    end   = 0;
+
+    connector_location_range(t, &first, &end);
 
     for (t = (tModuleType)0; t < moduleTypeMax; t++) {
         module_param_count(t);

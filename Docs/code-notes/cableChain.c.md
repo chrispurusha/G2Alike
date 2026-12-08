@@ -27,3 +27,21 @@ or is a link to another input.
 The parent walk is still run first and still decides the answer whenever it finds a source, so
 nothing that resolved before resolves differently. Its terminal node is also what a genuinely
 sourceless chain still returns, because Break sweeps the dead tree from there.
+
+## 4. One look-up of the cable list
+The scans take the slot's cable array once (`get_cable_slot(slot, location, 0)`) and walk it directly. Calling
+`get_cable_slot()` for each of the 512 entries cost a call and a thread-local read of the current document every
+time, and was a third of the sound engine's per-frame rebuild (2026-12-08).
+
+## 5. The cable index while the engine builds
+`sound_engine_update_from_patch()` builds each slot's graph three times a frame and resolves every input through
+`cable_chain_find_root()`, which scanned all 512 cables at each step, and scanned them again in
+`find_source_undirected()` for every unconnected input only to find nothing. Between `cable_chain_index_begin()`
+and `_end()` the first look-up of a cable list builds, in one pass, the lowest active cable ending at each input
+(the one the scan would have found first) and whether each input is either end of any active cable; an input
+that is not cannot reach a source, so the undirected search is skipped. Answers are the scan's own, by
+construction: an index whose cables do not fit its tables (module index 128 and up, 13 connectors and up) is
+not used. It is thread-local and lives only for one update, so nothing has to invalidate it; the cables must
+hold still in between, which a build already assumes. 412 real patches and the 32 test patches rendered
+byte-identical before and after; the rebuild fell from 0.56-0.77 ms to 0.24 ms for one heavy patch and from
+1.33 to 0.32 ms for four slots.

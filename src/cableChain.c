@@ -30,6 +30,85 @@ extern "C" {
 #include "globalVars.h"
 #include "cableChain.h"
 
+#include <string.h>
+
+// notes §5 - for one cable list: the lowest active cable ending at each input, and whether each input
+// is either end of any active cable
+typedef struct {
+    const tCable * cables;
+    bool           complete;   // every active cable's ends fit the tables
+    int16_t        feed[MAX_NUM_MODULES][MAX_NUM_CONNECTORS];
+    bool           touched[MAX_NUM_MODULES][MAX_NUM_CONNECTORS];
+} tCableIndex;
+
+static _Thread_local tCableIndex sCableIndex[MAX_SLOTS * locationMax];
+static _Thread_local uint32_t    sCableIndexCount = 0;
+static _Thread_local bool        sCableIndexOn    = false;
+
+void cable_chain_index_begin(void) {
+    sCableIndexOn    = true;
+    sCableIndexCount = 0;
+}
+
+void cable_chain_index_end(void) {
+    sCableIndexOn    = false;
+    sCableIndexCount = 0;
+}
+
+static bool node_fits_index(tCableNode node) {
+    return (node.moduleIndex < MAX_NUM_MODULES) && (node.ioCount < MAX_NUM_CONNECTORS);
+}
+
+// The index of `cables`, built on first use while one is open; NULL when none is open or it cannot hold them
+static const tCableIndex * cable_index_for(const tCable * cables) {
+    if (sCableIndexOn == false) {
+        return NULL;
+    }
+
+    for (uint32_t i = 0; i < sCableIndexCount; i++) {
+        if (sCableIndex[i].cables == cables) {
+            return sCableIndex[i].complete ? &sCableIndex[i] : NULL;
+        }
+    }
+
+    if (sCableIndexCount >= (sizeof(sCableIndex) / sizeof(sCableIndex[0]))) {
+        return NULL;
+    }
+    tCableIndex * index = &sCableIndex[sCableIndexCount++];
+
+    index->cables   = cables;
+    index->complete = true;
+    memset(index->feed, 0xFF, sizeof(index->feed));   // -1: nothing feeds it
+    memset(index->touched, 0, sizeof(index->touched));
+
+    for (uint32_t c = 0; c < MAX_NUM_CABLES; c++) {
+        if (!cables[c].active) {
+            continue;
+        }
+        tCableNode to   = {cables[c].key.moduleToIndex, cables[c].key.connectorToIoCount, false};
+        tCableNode from = {
+            cables[c].key.moduleFromIndex, cables[c].key.connectorFromIoCount,
+            cables[c].key.linkType == cableLinkTypeFromOutput
+        };
+
+        if (!node_fits_index(to) || (!from.isOutput && !node_fits_index(from))) {
+            index->complete = false;
+            return NULL;
+        }
+
+        if (index->feed[to.moduleIndex][to.ioCount] < 0) {
+            index->feed[to.moduleIndex][to.ioCount] = (int16_t)c;
+        }
+        index->touched[to.moduleIndex][to.ioCount] = true;
+
+        if (!from.isOutput) {
+            index->touched[from.moduleIndex][from.ioCount] = true;
+        }
+    }
+
+    return index;
+}
+
 void cable_send_message(uint32_t cmd, uint32_t slot, uint32_t location, tCableKey * key, uint32_t colour) {
     tMessageContent messageContent = {0};
 
@@ -113,11 +192,23 @@ tCable * cable_chain_feeding_cable(uint32_t slot, uint32_t location, tCableNode 
     if (node.isOutput) {
         return NULL;  // An output is a source; nothing can feed it
     }
+    tCable *            cables = get_cable_slot(slot, location, 0);   // notes §4: one look-up, not 512
+
+    if (cables == NULL) {
+        return NULL;
+    }
+    const tCableIndex * index  = cable_index_for(cables);
+
+    if ((index != NULL) && node_fits_index(node)) {
+        int16_t c = index->feed[node.moduleIndex][node.ioCount];
+
+        return (c < 0) ? NULL : &cables[c];
+    }
 
     for (uint32_t i = 0; i < MAX_NUM_CABLES; i++) {
-        tCable * cable = get_cable_slot(slot, location, i);
+        tCable * cable = &cables[i];
 
-        if ((cable == NULL) || !cable->active) {
+        if (!cable->active) {
             continue;
         }
 
@@ -136,6 +227,11 @@ static bool find_source_undirected(uint32_t slot, uint32_t location, tCableNode 
     uint32_t   head                   = 0;
     uint32_t   tail                   = 0;
 
+    tCable *   cables                 = get_cable_slot(slot, location, 0);   // notes §4
+
+    if (cables == NULL) {
+        return false;
+    }
     queue[tail++] = start;
 
     while (head < tail) {
@@ -147,9 +243,9 @@ static bool find_source_undirected(uint32_t slot, uint32_t location, tCableNode 
         }
 
         for (uint32_t i = 0; i < MAX_NUM_CABLES; i++) {
-            tCable *   cable = get_cable_slot(slot, location, i);
+            tCable *   cable = &cables[i];
 
-            if ((cable == NULL) || !cable->active || walked[i]) {
+            if (!cable->active || walked[i]) {
                 continue;
             }
             tCableNode from  = cable_chain_from_node(cable);
@@ -173,6 +269,14 @@ static bool find_source_undirected(uint32_t slot, uint32_t location, tCableNode 
     return false;
 }
 
+// notes §5 - an input no active cable touches has no source either way round
+static bool node_touches_no_cable(uint32_t slot, uint32_t location, tCableNode node) {
+    const tCable *      cables = get_cable_slot(slot, location, 0);
+    const tCableIndex * index  = (cables != NULL) ? cable_index_for(cables) : NULL;
+
+    return (index != NULL) && !node.isOutput && node_fits_index(node) && !index->touched[node.moduleIndex][node.ioCount];
+}
+
 bool cable_chain_find_root(uint32_t slot, uint32_t location, tCableNode node, tCableNode * root) {
     tCableNode terminal = node;
 
@@ -188,7 +292,7 @@ bool cable_chain_find_root(uint32_t slot, uint32_t location, tCableNode node, tC
         terminal = cable_chain_from_node(feed);
     }
 
-    if (!terminal.isOutput) {
+    if (!terminal.isOutput && !node_touches_no_cable(slot, location, node)) {
         tCableNode found = {0};
 
         if (find_source_undirected(slot, location, node, &found)) {

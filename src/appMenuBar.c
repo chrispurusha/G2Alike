@@ -56,6 +56,7 @@ extern "C" {
 #include "appMenuBar.h"
 #include "helpPanel.h"
 #include "synthlibPersistence.h"
+#include "synthlibUpdate.h"
 
 // notes §1
 static void action_open_patch(int index) {
@@ -709,8 +710,13 @@ static void action_about(int index) {
     show_alert("About", synthlib_about_text("G2Alike"));
 }
 
+static void action_check_for_updates(int index) {
+    (void)index;
+    synthlib_update_check_now();
+}
+
 void open_help_menu(tCoord anchor) {
-    static tMenuItem items[3] = {0};
+    static tMenuItem items[4] = {0};
 
     items[0] = (tMenuItem){
         "Keyboard and Mouse...", (tRgb)RGB_GREY_3, action_open_help, 0, NULL, 0, 0.0
@@ -722,6 +728,9 @@ void open_help_menu(tCoord anchor) {
         "About G2Alike...", (tRgb)RGB_GREY_3, action_about, 0, NULL, 0, 0.0
     };
     items[2] = (tMenuItem){
+        "Check for Updates...", (tRgb)RGB_GREY_3, action_check_for_updates, 0, NULL, 0, 0.0
+    };
+    items[3] = (tMenuItem){
         NULL, (tRgb)RGB_BLACK, NULL, 0, NULL, 0, 0.0
     };
     open_context_menu(anchor, items, 0, 0.0);

@@ -3,6 +3,7 @@ G2Alike - TO TEST
 Built, not yet checked against real hardware or a real user session.
 Confirmed -> delete the line. Check failed -> move it to todo.md.
 
+- ***UPDATE CHECK (2026-12-08)*** - SynthLib synthlibUpdate notes. In the app and in the plug-in: Help > Check for Updates... answers (a development build is judged by its build date against the newest release's); in a do-release build, the first start of the week offers a newer release, Stop Weekly Checks keeps it quiet, and Open Page opens the GitHub release.
 - ***PLUG-IN HALF RATE PER INSTANCE (2026-10-26)*** - soundEngine notes §205. CHECK IN A HOST: two G2Alike instances, Settings > Half Rate on one only; save, reopen - each keeps its own rate; a freshly added instance starts at 96 kHz whatever was chosen before.
 - ***WHEEL SCROLL AND ZOOM SPEED (2026-10-26)*** - Controls > Scroll Speed and Zoom Speed, 1 to 10 (10 the old speed, each level a tenth of it), kept in G2Alike's prefs.txt and shared with the plug-in. FEEL: pick a level for each with a mouse wheel and a trackpad; does it survive a restart, and is 1 slow enough?
 - ***DEVICE CONTROLS FILTERED (2026-10-25)*** - reference §70.13a. On the G2 and in the engine, a Device's Wheel into an OscB's pitch: flick the mod wheel and compare the glide (about 125 ms to 63%); the same for sustain, which is now a smoothed level, and the pitch stick (about 16 ms).

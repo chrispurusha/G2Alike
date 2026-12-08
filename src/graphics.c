@@ -96,6 +96,7 @@ extern "C" {
 #include "synthlibScale.h"
 #include "synthlibPersistence.h"
 #include "backdoor.h"
+#include "synthlibUpdate.h"
 
 static void register_app_popups(void);
 
@@ -166,6 +167,7 @@ void apply_top_bar_height(void) {
 }
 
 #if defined (_WIN32)
+
 // notes §46: Windows holds the loop in its own modal one while a window edge is dragged; draw from there
 static void window_refresh(void) {
     render_frame();
@@ -215,12 +217,12 @@ void init_graphics(void) {
         // notes §6
         .pointerCaptured = is_cursor_hidden_dragging,
         .handlers        = &(const tSynthLibInputHandlers){
-            .mouseButton = mouse_button,
-            .cursorPos   = cursor_pos,
-            .key         = key_callback,
-            .character   = char_event,
-            .scroll      = scroll_event,
-            .windowFocus = window_focus_callback,   // clears held modifiers — see inputState.h
+            .mouseButton   = mouse_button,
+            .cursorPos     = cursor_pos,
+            .key           = key_callback,
+            .character     = char_event,
+            .scroll        = scroll_event,
+            .windowFocus   = window_focus_callback, // clears held modifiers — see inputState.h
 #if defined (_WIN32)
             .windowRefresh = window_refresh,
 #endif
@@ -1137,6 +1139,7 @@ void do_graphics_loop(void) {
 
     while ((!synthlib_quit_requested()) && (!glfwWindowShouldClose((GLFWwindow *)synthlib_window()))) {
         check_action_flags();
+        SYNTHLIB_UPDATE_TICK("G2Alike", "chrispurusha/G2Alike");   // SynthLib synthlibUpdate notes §1
         // notes §41
         synthlib_popups_tick();
 

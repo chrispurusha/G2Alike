@@ -68,6 +68,7 @@
 #include "misc.h"         // recent_files_add()
 #include "alertDialog.h"       // show_alert() on a failed write
 #include "synthlibPopups.h"    // synthlib_popups_render() — draws the alert dialog and the browsers
+#include "synthlibUpdate.h"
 #include "floatingPanels.h"    // the panel coordinator this build registers, moved out of graphics.c
 #include "g2AppStubs.h"
 #include "g2Patch.h"
@@ -421,6 +422,8 @@ void g2_draw_frame(int pixelWidth, int pixelHeight, double backingScale) {
     render_morph_groups();
 
     render_menu_bar(gPluginMenuBar, g2_menu_bar_rect(pointWidth));
+
+    SYNTHLIB_UPDATE_TICK("G2Alike", "chrispurusha/G2Alike");   // SynthLib synthlibUpdate notes §1
 
     // notes §16
     synthlib_popups_render();

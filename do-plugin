@@ -221,6 +221,10 @@ echo "Formats: ${FORMATS}"
 # SYNTHLIB_PLUGIN_BUILD selects the plug-in's side of this project's own sources; SynthLib does not use it
 # on macOS.
 DEFS=(-DSYNTHLIB_VERSION_STRING="\"$VERSION_STRING\"" -DSYNTHLIB_PLUGIN_BUILD=1)
+# A release build (do-release sets G2_VERSION_STRING) checks weekly for a newer release - SynthLib synthlibUpdate notes §2
+if [ -n "$G2_VERSION_STRING" ]; then
+    DEFS+=(-DSYNTHLIB_RELEASE_BUILD=1)
+fi
 
 INCLUDES=(-I"$HERE/src" -I"$SL/src" -I"$SL/plugin" -I"$HERE/plugin"
           # Headers only: SynthLib's name GLFW's constants and freetype's types.

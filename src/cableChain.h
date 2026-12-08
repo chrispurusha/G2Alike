@@ -63,6 +63,8 @@ tCable * cable_chain_feeding_cable(uint32_t slot, uint32_t location, tCableNode 
 // true only if that node is an OUTPUT — i.e. the chain actually reaches a signal source.
 // A false return means the chain is dead, and *root is the topmost input it terminated at.
 bool cable_chain_find_root(uint32_t slot, uint32_t location, tCableNode node, tCableNode * root);
+void cable_chain_index_begin(void);   // notes §5: the cables hold still until _end(), on this thread
+void cable_chain_index_end(void);
 
 // The colour the whole chain containing `node` should carry, per the invariant established
 // every cable in a chain shares ONE colour — the source output's
