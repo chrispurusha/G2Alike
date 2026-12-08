@@ -725,10 +725,10 @@ void open_help_menu(tCoord anchor) {
     // because the backend is a preference now, and "it looks wrong" and "it looks wrong on Metal"
     // are different reports.
     items[1] = (tMenuItem){
-        "About G2Alike...", (tRgb)RGB_GREY_3, action_about, 0, NULL, 0, 0.0
+        "Check for Updates...", (tRgb)RGB_GREY_3, action_check_for_updates, 0, NULL, 0, 0.0
     };
     items[2] = (tMenuItem){
-        "Check for Updates...", (tRgb)RGB_GREY_3, action_check_for_updates, 0, NULL, 0, 0.0
+        "About G2Alike...", (tRgb)RGB_GREY_3, action_about, 0, NULL, 0, 0.0
     };
     items[3] = (tMenuItem){
         NULL, (tRgb)RGB_BLACK, NULL, 0, NULL, 0, 0.0
