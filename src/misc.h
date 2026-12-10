@@ -55,7 +55,7 @@ uint32_t wheel_zoom_speed(void);
 void save_wheel_scroll_speed(uint32_t level);
 void save_wheel_zoom_speed(uint32_t level);
 
-// Controls > Classic Knobs / Shaded Knobs: how every dial is drawn (SynthLib set_dial_style()). Applied
+// Controls > Classic Look / Shaded Look: how dials and buttons are drawn (SynthLib set_dial_style()). Applied
 // and kept in G2Alike's settings file, shared by the application and the plug-in, like the wheel speeds.
 void save_shaded_knobs(bool shaded);
 
