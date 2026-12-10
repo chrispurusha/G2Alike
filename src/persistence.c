@@ -141,6 +141,7 @@ void save_zoom_factor(double zoom) {
 #define G2ALIKE_PREFS_APP_NAME     "G2Alike"
 #define PREF_WHEEL_SCROLL_SPEED    "wheelScrollSpeed"
 #define PREF_WHEEL_ZOOM_SPEED      "wheelZoomSpeed"
+#define PREF_KNOB_STYLE            "knobStyle"
 
 // Read once and cached: the wheel asks on every notch
 static uint32_t wheel_speed(const char * key, uint32_t * cache) {
@@ -178,6 +179,17 @@ void save_wheel_scroll_speed(uint32_t level) {
 
 void save_wheel_zoom_speed(uint32_t level) {
     save_wheel_speed(PREF_WHEEL_ZOOM_SPEED, &sWheelZoomSpeed, level);
+}
+
+void save_shaded_knobs(bool shaded) {
+    set_dial_style(shaded ? eDialStyleShaded : eDialStyleClassic);
+    prefs_set_string_in(G2ALIKE_PREFS_APP_NAME, PREF_KNOB_STYLE, shaded ? "1" : "0");
+}
+
+static void load_knob_style(void) {
+    const char * saved = prefs_get_string_from(G2ALIKE_PREFS_APP_NAME, PREF_KNOB_STYLE, NULL);
+
+    set_dial_style(((saved != NULL) && (strcmp(saved, "0") == 0)) ? eDialStyleClassic : eDialStyleShaded);    // Shaded unless chosen
 }
 #define PREF_BROWSER_DIRECTORY    "fileBrowserLastDirectory"
 
@@ -225,6 +237,7 @@ void load_saved_settings(void) {
     if (savedZoom >= 0.24) {
         set_zoom_factor(savedZoom, (tCoord){0.0, 0.0});
     }
+    load_knob_style();
     set_file_browser_start_directory_provider(shared_file_browser_directory);
     set_file_browser_directory_changed_callback(save_file_browser_directory);
     recent_files_load();

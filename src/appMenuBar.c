@@ -591,6 +591,16 @@ static void action_dial_mode_horizontal(int index) {
     synthlib_save_dial_mode(synthlib_dial_mode());
 }
 
+static void action_knobs_classic(int index) {
+    (void)index;
+    save_shaded_knobs(false);
+}
+
+static void action_knobs_shaded(int index) {
+    (void)index;
+    save_shaded_knobs(true);
+}
+
 // virtualKeyboard notes §12 - in the plug-in, "notes" means the host's: A-D and V are left to it
 static void action_keys_play_notes(int index) {
     (void)index;
@@ -633,6 +643,8 @@ void open_controls_menu(tCoord anchor) {
         {"* Rotary",              (tRgb)RGB_GREY_3, action_dial_mode_rotary,     0, NULL,        0, 0.0},
         {"* Vertical",            (tRgb)RGB_GREY_3, action_dial_mode_vertical,   0, NULL,        0, 0.0},
         {"* Horizontal",          (tRgb)RGB_GREY_3, action_dial_mode_horizontal, 0, NULL,        0, 0.0},
+        {"Classic Knobs",         (tRgb)RGB_GREY_3, action_knobs_classic,        0, NULL,        0, 0.0},
+        {"Shaded Knobs",          (tRgb)RGB_GREY_3, action_knobs_shaded,         0, NULL,        0, 0.0},
         {"Keys Play Notes",       (tRgb)RGB_GREY_3, action_keys_play_notes,      0, NULL,        0, 0.0},
         {"Keys A-D Select Slots", (tRgb)RGB_GREY_3, action_keys_select_slots,    0, NULL,        0, 0.0},
         {"Scroll Speed",          (tRgb)RGB_GREY_3, NULL,                        0, scrollSpeed, 0, 0.0},
@@ -651,8 +663,12 @@ void open_controls_menu(tCoord anchor) {
 
     bool             notes        = note_entry_keys_play_notes();
 
-    items[3].label = notes ? "* Keys Play Notes" : "Keys Play Notes";
-    items[4].label = notes ? "Keys A-D Select Slots" : "* Keys A-D Select Slots";
+    bool             shaded       = (dial_style() == eDialStyleShaded);
+
+    items[3].label = shaded ? "Classic Knobs" : "* Classic Knobs";
+    items[4].label = shaded ? "* Shaded Knobs" : "Shaded Knobs";
+    items[5].label = notes ? "* Keys Play Notes" : "Keys Play Notes";
+    items[6].label = notes ? "Keys A-D Select Slots" : "* Keys A-D Select Slots";
     fill_wheel_speed_menu(scrollSpeed, action_scroll_speed, wheel_scroll_speed());
     fill_wheel_speed_menu(zoomSpeed, action_zoom_speed, wheel_zoom_speed());
 
