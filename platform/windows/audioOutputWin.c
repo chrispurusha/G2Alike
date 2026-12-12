@@ -70,6 +70,12 @@ static double           gSampleRate                        = 0.0;
 static uint32_t         gOpenChannels                      = 0;
 static char             gThreadText[96]                    = "no audio output";
 static float            gStereo[MAX_CALLBACK_FRAMES * 2];
+static tSynthLibLevels  gLevels;
+
+// audioOutput notes §8: the output as it goes to the device, for the top bar's oscilloscope and meters
+tSynthLibLevels * audio_output_levels(void) {
+    return &gLevels;
+}
 
 static bool context_ready(void) {
     ma_backend backends[] = { ma_backend_wasapi };
@@ -133,6 +139,7 @@ static void data_callback(ma_device * device, void * output, const void * input,
         uint32_t chunk = (frames > MAX_CALLBACK_FRAMES) ? MAX_CALLBACK_FRAMES : frames;
 
         sound_engine_render(gStereo, chunk, 2);
+        synthlib_tap_write_interleaved(&gLevels.tap, gStereo, chunk, 2, 0, 1);   // audioOutput notes §8
         memset(out, 0, (size_t)chunk * channels * sizeof(float));
 
         for (uint32_t f = 0; f < chunk; f++) {
@@ -180,6 +187,7 @@ bool audio_output_start(void) {
     gOpenChannels = gDevice.playback.channels;
     // the engine has to know the rate before the first callback, as on the Mac
     sound_engine_set_sample_rate(gSampleRate);
+    synthlib_tap_init(&gLevels.tap, gSampleRate);
 
     if (ma_device_start(&gDevice) != MA_SUCCESS) {
         LOG_ERROR("Sound engine: could not start the WASAPI output\n");

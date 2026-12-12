@@ -1112,9 +1112,7 @@ void render_frame(void) {
             }
         }
     }
-#ifdef __APPLE__
     top_bar_set_levels(audio_output_levels());   // topbarRender notes §7
-#endif
     render_top_bar();
     palette_render();
 
