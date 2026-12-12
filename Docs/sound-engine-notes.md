@@ -3454,6 +3454,14 @@ detach), and clearing a used one with madvise(MADV_FREE)-style release of the bi
 memset, would leave a fresh instance costing only the pages its patch actually touches. Check the reset's
 other work (seeds, start phases, ready flags) is not zero-dependent before skipping it.
 
+## 204b. The engine count is a whole number of G2s (2026-12-12)
+
+Engines go four to a G2, one per slot (§204), and the per-G2 banks (`gMasterPositionBank`) are sized
+`SOUND_ENGINE_MAX_ENGINES / MAX_SLOTS`. A count that is not a multiple of four would leave its last engines
+without a G2 to belong to, so a `_Static_assert` refuses it. G2AlikeMaths lets a build set the count (`make
+ENGINES=4` for one G2, saving the zero-fill that Windows charges against its commit limit); the check is what
+keeps that setting honest.
+
 ## 205. Economy: the graph at 48 kHz (`sound_engine_set_economy()`, `node_steps_at_96k()`, `rv_steps()`)
 
 OPTIONAL and OFF by default. Below 88.2 kHz the engine runs its graph at twice the device rate, so a 48 kHz
