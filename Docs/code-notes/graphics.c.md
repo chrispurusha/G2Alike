@@ -331,3 +331,5 @@ its own drew the scope once and then left it. Since SynthLib's tap stops filling
 unread, the next frame found a stale ring and the scope vanished. Now, while the engine runs, a frame is asked for
 whenever `synthlib_levels_moving()` says the output had sound or a meter has yet to fall to the floor; the 50 ms
 tick while the engine runs makes that 20 frames a second, and none once the meters are down.
+On Windows the audio layer (`platform/windows/audioOutputWin.c`) keeps no level tap, so there is no
+`audio_output_levels()` and the check is Mac only, as the top bar's meter is.
