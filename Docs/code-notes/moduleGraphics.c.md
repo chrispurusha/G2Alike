@@ -1370,8 +1370,9 @@ name it shows.
 ## 103. Jack-to-dial links (2026-12-12, CT)
 Under Shaded Look a jack whose label is "-" or "--" (it feeds the dial on its right - module-layout-rules.md rule 4)
 draws a short groove to that dial instead of the dash: dark, two points wide, with a lit line under it. The groove
-runs from the jack's edge to 1% inside the dial's box, 7% from the jack for "-" and 9% for "--". Classic Look keeps the
-dashes.
+runs from the jack's edge to one point short of the dial's box, which sits 7% from the jack for "-" and 9% for "--".
+It used to run 1% inside the box, over the dial's skirt, which reaches the box edge (CT 2026-12-12). Classic Look
+keeps the dashes.
 
 ## 104. Graph handles in the Shaded look (2026-12-12)
 The draggable points on the envelope and compressor graphs are small rounded raised buttons (`draw_button_face()`)
@@ -1383,3 +1384,8 @@ changed and the button looked untouched. `param_click_handler()` and `mode_click
 under the press (`sHeldButton`) and clear it on release; `held_button_mark()` calls `draw_button_next_pressed()`
 before that button is drawn, so it shows pressed for as long as it is held. A drag off the button and release
 elsewhere still ends it, because the click layer always delivers the release to the region that took the press.
+
+## 106. The Compressor's gain-reduction LEDs in the Shaded look (2026-12-12, CT)
+In Classic the ten LEDs sit inset in a black box, two units apart, which left more black than lamp. In the Shaded
+look they are drawn as the level bars are: each lamp the meter's full width and a tenth of its height, SynthLib's
+lens drawing its own rim, no box behind. The scale marks beside them already work from the same pitch.

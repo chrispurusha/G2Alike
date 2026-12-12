@@ -324,3 +324,10 @@ A frame asked for while the window is minimised, or covered by other windows, or
 drawing it once the window can be seen. The level meters and scope stop costing anything meanwhile (SynthLib's tap,
 synthlibTap notes §5). The backdoor's SCREENSHOT draws its own frame and is not affected. On Windows only minimising
 is caught.
+
+## 49. The top bar's scope asks for its own frames (2026-12-12, CT)
+The loop draws on events, meter changes and variation steps only, so a steady sound in a patch with no meters of
+its own drew the scope once and then left it. Since SynthLib's tap stops filling when it goes a quarter of a second
+unread, the next frame found a stale ring and the scope vanished. Now, while the engine runs, a frame is asked for
+whenever `synthlib_levels_moving()` says the output had sound or a meter has yet to fall to the floor; the 50 ms
+tick while the engine runs makes that 20 frames a second, and none once the meters are down.

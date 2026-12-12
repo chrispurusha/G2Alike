@@ -4228,7 +4228,7 @@ const tVolumeLocation    volumeLocationList[] = {
     {moduleTypeMix8to1A,  volumeTypeMono,      {{-10,  6}, { 3, 10}}, anchorTopRight   },
     {moduleTypeMix8to1B,  volumeTypeMono,      {{ -4, 13}, { 3, 24}}, anchorTopRight   },  // far-right column, below Chain / above Out
     {moduleTypeMixStereo, volumeTypeStereo,    {{-17,  0}, { 3, 15}}, anchorMiddleRight},
-    {moduleTypeMixFader,  volumeTypeMono,      {{ -4, 16}, { 3, 80}}, anchorTopRight   },
+    {moduleTypeMixFader,  volumeTypeMono,      {{ -4, 36}, { 3, 40}}, anchorTopRight   },   // half height, same centre (CT 2026-12-12)
     {moduleTypeEq2Band,   volumeTypeMono,      {{-11,  6}, { 3, 28}}, anchorTopRight   },
     {moduleTypeEq3band,   volumeTypeMono,      {{-11,  6}, { 3, 40}}, anchorTopRight   },
     {moduleTypeEqPeak,    volumeTypeMono,      {{-11, 20}, { 3, 22}}, anchorTopRight   },

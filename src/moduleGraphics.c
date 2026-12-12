@@ -491,6 +491,16 @@ void render_volume_meter(tRectangle rectangle, tVolumeType volumeType, uint32_t 
             double     space          = config->space;
             uint32_t   leds           = config->segments;
 
+            if (dial_style() == eDialStyleShaded) {   // notes §106 - lamps the full width, as the level bars
+                double row = rectangle.size.h / (double)leds;
+
+                for (uint32_t i = 0; i < leds; i++) {
+                    render_lamp((tRectangle){{rectangle.coord.x, rectangle.coord.y + (row * i)}, {rectangle.size.w, row}},
+                                (((value & 0x0ff) >> i) & 0x01) ? config->onColour : config->offColour, false);
+                }
+
+                break;
+            }
             smallRectangle.coord.y += space;
             smallRectangle.coord.x += space;
             smallRectangle.size.h   = (smallRectangle.size.h - (space * (double)(leds + 1))) / (double)leds;
@@ -1177,7 +1187,7 @@ void render_led_common(tRectangle rectangle, tModule * module, uint32_t ledRef, 
     }
 }
 
-#define DIAL_LINK_INSET    (1.0)   // percent: from the dial's box to its knob
+#define DIAL_LINK_GAP    (1.0)     // points short of the dial's box, whose edge the skirt reaches
 
 void render_connector_common(tRectangle rectangle, tModule * module, tConnectorDir dir, tConnectorType type, uint32_t connectorListIndex, uint32_t connectorIndex) {
     if (connectorIndex >= MAX_NUM_CONNECTORS) {
@@ -1195,7 +1205,7 @@ void render_connector_common(tRectangle rectangle, tModule * module, tConnectorD
         double gap = (strcmp(linkLabel, "--") == 0) ? 9.0 : 7.0; // module-layout-rules.md rule 4
         double y   = rectangle.coord.y + (rectangle.size.h / 2.0);
         double x0  = rectangle.coord.x + rectangle.size.w;
-        double x1  = rectangle.coord.x + scale_from_percent(gap) + scale_from_percent(DIAL_LINK_INSET);
+        double x1  = rectangle.coord.x + scale_from_percent(gap) - DIAL_LINK_GAP;
 
         set_rgba_colour((tRgba){0.0, 0.0, 0.0, 0.55});
         render_line(moduleArea, (tCoord){x0, y}, (tCoord){x1, y}, 2.0);

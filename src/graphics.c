@@ -1164,7 +1164,8 @@ void do_graphics_loop(void) {
         }
 
         // notes §43
-        if (sound_engine_meters_dirty() || sound_engine_variation_pending() || meter_display_take_settling()) {
+        if (  sound_engine_meters_dirty() || sound_engine_variation_pending() || meter_display_take_settling()
+           || (sound_engine_active() && synthlib_levels_moving(audio_output_levels()))) {    // notes §49
             synthlib_request_redraw();
         }
         reDraw = synthlib_consume_redraw();

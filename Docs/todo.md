@@ -97,6 +97,7 @@ MODULES AND GRAPHICS
 - Sequencer row-chain inputs: try a "Chain" label (value row and trigger row) and keep it only if it fits at zoom 0.59
 - Delay: decide whether it wants a bypass button - the instrument stores only 3 params for it
 - Graphs on EVERY module with a wave or shape where the face has room (CT 2026-09-13) - survey next
+- Filter graphs editable by dragging, as the envelope graphs' points are (CT 2026-12-12): a point at the cutoff moving Freq left-right and Res up-down, for FltClassic, FltLP/HP, FltMulti, FltNord, FltVoice, FltPhase, FltComb, the EQs and their kin
 - Re-lay out EnvADR, EnvAHD, ModADSR, ModAHD, EnvADDSR and EnvMulti on EnvADSR's pattern, then give their graphLocationList rows EnvADSR's box
 - Draw the waveform graphics from captured samples rather than by hand
 - Gate's type selector should be a SYMBOL picker, not two text dropdowns (six 90x26 line drawings)
