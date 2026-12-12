@@ -325,6 +325,16 @@ static void frame_stats_record(double start, double drawn, double presented) {
 }
 
 // notes §15
+// notes §29
+- (BOOL)editorOnScreen {
+    NSWindow * window = [self window];
+
+    if ((window == nil) || [self isHiddenOrHasHiddenAncestor] || [window isMiniaturized]) {
+        return NO;
+    }
+    return ([window occlusionState] & NSWindowOcclusionStateVisible) != 0;
+}
+
 - (void)startMeterTimer {
     __weak G2View * weakSelf = self;
 
@@ -343,6 +353,10 @@ static void frame_stats_record(double start, double drawn, double presented) {
 
         if ([strongSelf inLiveResize]) {
             return;    // notes §27: -setFrameSize: is drawing already
+        }
+
+        if (![strongSelf editorOnScreen]) {
+            return;    // notes §29: closed, hidden or covered - nothing to draw for
         }
         [strongSelf enter];    // the meters asked about below are this instance's engine's
 

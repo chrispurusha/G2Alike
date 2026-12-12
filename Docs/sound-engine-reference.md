@@ -2855,8 +2855,7 @@ Added 2026-09-27 from the reference model, each checked in a small patch built i
   other way round and the rows are swapped to match (revert record row 174).
 - **68.3 Mux8-1 / Mux1-8.** The step is Ctrl's word >> 17 (4 units a step), clamped to 0..7. Mux8-1
   passes the chosen input and Mux1-8 puts In on the chosen output, both at a gain of exactly one.
-  **Mux8-1X is not built**: the reference model shifts the crossfade weights in ways reading it does not
-  show, so it needs the reference model run rather than read.
+  Mux8-1X crossfades between neighbours: see §70.11 (built and confirmed on the G2 2026-10-25).
 - **68.4 T&H** follows In while Ctrl is above zero and holds the last value while it is not.
 - **68.5 WindSw** passes In, and sends Gate high, while From <= Ctrl <= To. From and To are v x 2^14,
   half a unit a step with 127 = 64 units. An unpatched In reads 0.

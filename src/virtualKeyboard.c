@@ -298,9 +298,12 @@ void render_virtual_keyboard_panel(void) {
         }
         tRectangle key  = {{x, keyY}, {whiteW, VKB_WHITE_H}};
 
-        set_rgb_colour(((int32_t)note == gVirtualKeyboard.noteOn) ? (tRgb)RGB_GREEN_ON : (tRgb)RGB_GREY_9);
-        render_rectangle_with_border(mainArea, key);
-
+        if (dial_style() == eDialStyleShaded) {   // square keys, shaded, no shadow
+            render_bar_shaded(mainArea, key, ((int32_t)note == gVirtualKeyboard.noteOn) ? (tRgb)RGB_GREEN_ON : (tRgb)RGB_GREY_9);
+        } else {
+            set_rgb_colour(((int32_t)note == gVirtualKeyboard.noteOn) ? (tRgb)RGB_GREEN_ON : (tRgb)RGB_GREY_9);
+            render_rectangle_with_border(mainArea, key);
+        }
         gVirtualKeyboard.whiteKey[gVirtualKeyboard.whiteCount]  = key;
         gVirtualKeyboard.whiteNote[gVirtualKeyboard.whiteCount] = note;
         gVirtualKeyboard.whiteCount++;

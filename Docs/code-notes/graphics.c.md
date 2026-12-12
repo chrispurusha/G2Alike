@@ -317,3 +317,10 @@ WM_PAINT inside that loop; this draws the frame there, at the size the framebuff
 The window was held to 16:9 (SynthLib locks a window to its target ratio). The canvas scales from the width and the
 module area fills whatever height there is, so G2Alike asks for `freeAspect`: the window can be any shape above its
 minimum, a taller one showing more of the patch. The plug-in's editor does the same (g2Plugin notes §19).
+
+## 48. No frames while the window cannot be seen (2026-12-12, CT)
+A frame asked for while the window is minimised, or covered by other windows, or on another Space
+(`platform_window_covered()`, misc.mm), is not drawn: it is remembered and the loop looks again four times a second,
+drawing it once the window can be seen. The level meters and scope stop costing anything meanwhile (SynthLib's tap,
+synthlibTap notes §5). The backdoor's SCREENSHOT draws its own frame and is not affected. On Windows only minimising
+is caught.

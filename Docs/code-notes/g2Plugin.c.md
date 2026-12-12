@@ -295,3 +295,8 @@ value, so a fast bend moved once a block - 3 to 10 ms apart in Live - as in the 
 The morphs are not taken per frame: a morph reaches the sound through a snapshot rebuild on another thread (§14),
 milliseconds long and behind a lock the editor shares, so no frame could time it; more points would only queue more
 rebuilds. Every other parameter settles at a block's last value, as before.
+
+## 21. The output levels (2026-12-12)
+
+Out 1/2, as handed to the host at the end of each block, go into the instance's SynthLib tap, which its editor's top
+bar draws as an oscilloscope and two meters (g2Draw notes §18, topbarRender notes §7).

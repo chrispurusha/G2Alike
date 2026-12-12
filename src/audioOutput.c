@@ -44,6 +44,7 @@ extern "C" {
 #include "prefs.h"
 #include "synthlibGlobals.h"  // synthlib_request_redraw() - the rate listener wakes the loop
 #include "audioOutput.h"
+#include "synthlibTap.h"
 #include <os/workgroup.h>
 #include "soundEngine.h"
 #include "misc.h"            // platform_begin_audio_activity() - misc.mm notes §2a
@@ -646,6 +647,13 @@ uint32_t audio_output_render_ahead_underruns(void) {
     return atomic_load(&gAheadUnderruns);
 }
 
+// notes §8: the output as it goes to the device, for the top bar's oscilloscope and meters
+static tSynthLibLevels gLevels;
+
+tSynthLibLevels * audio_output_levels(void) {
+    return &gLevels;
+}
+
 static OSStatus render_callback(void *                       inRefCon,
                                 AudioUnitRenderActionFlags * ioActionFlags,
                                 const AudioTimeStamp *       inTimeStamp,
@@ -674,6 +682,8 @@ static OSStatus render_callback(void *                       inRefCon,
                             (uint32_t)inNumberFrames,
                             (uint32_t)ioData->mBuffers[0].mNumberChannels);
     }
+    synthlib_tap_write_interleaved(&gLevels.tap, (const float *)ioData->mBuffers[0].mData, (uint32_t)inNumberFrames,
+                                   (uint32_t)ioData->mBuffers[0].mNumberChannels, gLeftChannel, gRightChannel);   // notes §8
     return noErr;
 }
 
@@ -934,6 +944,7 @@ bool audio_output_start(void) {
     // The engine has to know the rate before the first callback can arrive, so tell it before the
     // unit is initialised rather than after it is started.
     sound_engine_set_sample_rate(gSampleRate);
+    synthlib_tap_init(&gLevels.tap, gSampleRate);
 
     status   = AudioUnitInitialize(gOutputUnit);
 

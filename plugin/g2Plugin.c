@@ -39,6 +39,9 @@
 #include "globalVars.h"             // the document, and the names that are macros onto it
 #include "dataBase.h"               // init_patch(), slot_has_modules()
 #include "synthlibLog.h"
+#include "synthlibTap.h"
+#include "meterView.h"
+#include "g2Draw.h"
 #include "slotSets.h"
 #include "soundEngine.h"
 #include "noteStack.h"
@@ -166,6 +169,7 @@ typedef struct {
     // per channel, so it renders here and is de-interleaved out. Bounded by G2_MAX_BLOCK and looped,
     // so an unusually large host buffer cannot overrun it.
     float            scratch[G2_MAX_BLOCK * SOUND_ENGINE_OUT_CHANNELS];
+    tSynthLibLevels  levels;   // notes §21: Out 1/2 for the editor's oscilloscope and meters
 
     // The state record, built when a host asks its size and handed over by the call that follows -
     // so the two agree, and the performance is written once per save, not twice.
@@ -320,12 +324,15 @@ static void * g2_create(const tSynthLibPluginDesc * desc) {
         g2->params[i] = gParams[i].defaultNormalized;
     }
     g2->sampleRate = 44100.0;
+    synthlib_tap_init(&g2->levels.tap, g2->sampleRate);
+    g2_draw_set_levels(g2->doc, &g2->levels);   // notes §21
     return g2;
 }
 
 static void g2_destroy(void * inst) {
     tG2Plugin * g2 = enter(inst);
 
+    g2_draw_set_levels(g2->doc, NULL);
     rebuild_worker_stop(g2);
     sound_engine_stop_hosted();
     sound_engine_detach();
@@ -354,6 +361,7 @@ static void g2_set_sample_rate(void * inst, double sampleRate) {
 
     g2->sampleRate = sampleRate;
     sound_engine_set_sample_rate(sampleRate);
+    synthlib_tap_init(&g2->levels.tap, sampleRate);
 }
 
 static void g2_set_active(void * inst, bool active) {
@@ -484,6 +492,10 @@ static void g2_process(void * inst,
 
     if (pos < frames) {
         render_span(g2, in, numIn, out, numOut, pos, frames - pos);
+    }
+
+    if (out[0] != NULL) {   // notes §21
+        synthlib_tap_write(&g2->levels.tap, out[0], out[1], frames);
     }
 }
 

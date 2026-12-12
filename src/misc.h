@@ -32,6 +32,7 @@ extern "C" {
 
 // notes §1
 bool platform_any_mouse_button_down(void);
+bool platform_window_covered(void);   // graphics notes: true while every app window is covered or off screen
 
 // notes §2a - tell macOS this process is doing latency-critical work, so it is not napped and its
 // threads are not pushed onto the efficiency cores. Held while the audio output is open.

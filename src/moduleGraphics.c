@@ -150,6 +150,31 @@ static void reset_param_to_default(tModule * module, uint32_t variation, uint32_
 }
 
 // notes §2
+// notes §105 - the module button the mouse is holding down, drawn pressed until it is released
+typedef struct {
+    bool       valid;
+    bool       isMode;
+    tModuleKey key;
+    uint32_t   index;
+} tHeldButton;
+
+static tHeldButton sHeldButton;
+
+static void held_button_set(eClickPhase phase, bool isMode, tModuleKey key, uint32_t index) {
+    sHeldButton = (tHeldButton){
+        phase == eClickPress, isMode, key, index
+    };
+    synthlib_request_redraw();
+}
+
+static void held_button_mark(bool isMode, const tModule * module, uint32_t index) {
+    if (  sHeldButton.valid && (sHeldButton.isMode == isMode) && (sHeldButton.index == index)
+       && (sHeldButton.key.slot == module->key.slot) && (sHeldButton.key.location == module->key.location)
+       && (sHeldButton.key.index == module->key.index)) {
+        draw_button_next_pressed();
+    }
+}
+
 static void param_click_handler(tCoord coord, eClickPhase phase, void * userData) {
     tParamClickCtx * ctx       = (tParamClickCtx *)userData;
     tModule *        module    = clicked_module(ctx->key);
@@ -165,6 +190,11 @@ static void param_click_handler(tCoord coord, eClickPhase phase, void * userData
         return;
     }
     tParamType       paramType = paramLocationList[param->paramRef].type;
+
+    if (  (paramType == paramTypeToggle) || (paramType == paramTypeMenu) || (paramType == paramTypeBypass)
+       || (paramType == paramTypeEnable) || (paramType == paramTypePush) || (paramType == paramTypeCustomData)) {
+        held_button_set(phase, false, module->key, ctx->paramIndex);
+    }
 
     if (phase == eClickPress) {
         // notes §3
@@ -255,6 +285,10 @@ static void mode_click_handler(tCoord coord, eClickPhase phase, void * userData)
         return;
     }
     tParamType      modeType = modeLocationList[mode->modeRef].type;
+
+    if ((modeType == paramTypeToggle) || (modeType == paramTypeMenu)) {
+        held_button_set(phase, true, module->key, ctx->modeIndex);
+    }
 
     if (phase == eClickPress) {
         if ((modeType != paramTypeToggle) && (modeType != paramTypeMenu)) {
@@ -424,6 +458,25 @@ static void morph_param_click_handler(tCoord coord, eClickPhase phase, void * us
     }
 }
 
+// notes §99 - a graph's box: SynthLib's screen in the Shaded look, a flat dark box in Classic
+static tRectangle render_graph_box(tRectangle rectangle) {
+    if (dial_style() == eDialStyleShaded) {
+        return render_screen_shaded(moduleArea, rectangle);
+    }
+    set_rgb_colour((tRgb)RGB_GREY_2);
+    return render_rectangle(moduleArea, rectangle);
+}
+
+// notes §98 - one LED or meter segment: SynthLib's lens in the Shaded look, a plain square in Classic
+static void render_lamp(tRectangle rectangle, tRgb colour, bool glow) {
+    if (dial_style() == eDialStyleShaded) {
+        render_led_shaded(moduleArea, rectangle, colour, glow);
+    } else {
+        set_rgb_colour(colour);
+        render_rectangle(moduleArea, rectangle);
+    }
+}
+
 void render_volume_meter(tRectangle rectangle, tVolumeType volumeType, uint32_t value) { // TODO: move to utilsgraphics!?
     const tVolumeMeterConfig * config = find_volume_meter_config(volumeType);
 
@@ -449,12 +502,7 @@ void render_volume_meter(tRectangle rectangle, tVolumeType volumeType, uint32_t 
             value                  &= 0x0ff;                         // There's a value of 3 in the high nibble, which is unknown use. Might be an indication of this being individual bit per LED?
 
             for (int i = 0; i < leds; i++) {
-                if ((value >> i) & 0x01) {
-                    set_rgb_colour(config->onColour);
-                } else {
-                    set_rgb_colour(config->offColour);
-                }
-                render_rectangle(moduleArea, smallRectangle);
+                render_lamp(smallRectangle, ((value >> i) & 0x01) ? config->onColour : config->offColour, false);
                 smallRectangle.coord.y += smallRectangle.size.h + space;
             }
 
@@ -463,27 +511,24 @@ void render_volume_meter(tRectangle rectangle, tVolumeType volumeType, uint32_t 
 
         case volumeMeterStyleLevelBar:
         {
-            // notes §33 - twelve rows lit or dim: seven green, four yellow, and red three rows tall
+            // notes §33 - twelve equal rows lit or dim: seven green, four yellow, one red
             static const tRgb kYellowDim = {0.3, 0.3, 0.0};
             static const tRgb kRedDim    = {0.3, 0.0, 0.0};
             uint32_t          level      = value & 0x0f;
             bool              clip       = ((value >> 6) & 0x01) != 0;
-            double            row        = rectangle.size.h / (double)(config->segments + 2);   // red is three rows
+            double            row        = rectangle.size.h / (double)config->segments;   // red one row like the rest (CT 2026-12-12)
             double            y          = rectangle.coord.y;
 
-            set_rgb_colour((clip || (level > 11)) ? (tRgb)RGB_RED_7 : kRedDim);
-            render_rectangle(moduleArea, (tRectangle){{rectangle.coord.x, y}, {rectangle.size.w, row * 3.0}});
-            y += row * 3.0;
+            render_lamp((tRectangle){{rectangle.coord.x, y}, {rectangle.size.w, row}}, (clip || (level > 11)) ? (tRgb)RGB_RED_7 : kRedDim, false);
+            y += row;
 
             for (uint32_t k = 4; k >= 1; k--) {   // levels 11 down to 8; the top-of-scale hold is not drawn - notes §33
-                set_rgb_colour((level >= (k + 7)) ? (tRgb)RGB_YELLOW_7 : kYellowDim);
-                render_rectangle(moduleArea, (tRectangle){{rectangle.coord.x, y}, {rectangle.size.w, row}});
+                render_lamp((tRectangle){{rectangle.coord.x, y}, {rectangle.size.w, row}}, (level >= (k + 7)) ? (tRgb)RGB_YELLOW_7 : kYellowDim, false);
                 y += row;
             }
 
             for (uint32_t k = 7; k >= 1; k--) {   // levels 7 down to 1
-                set_rgb_colour((level >= k) ? (tRgb)RGB_GREEN_7 : (tRgb)RGB_GREEN_3);
-                render_rectangle(moduleArea, (tRectangle){{rectangle.coord.x, y}, {rectangle.size.w, row}});
+                render_lamp((tRectangle){{rectangle.coord.x, y}, {rectangle.size.w, row}}, (level >= k) ? (tRgb)RGB_GREEN_7 : (tRgb)RGB_GREEN_3, false);
                 y += row;
             }
 
@@ -507,12 +552,7 @@ void render_volume_meter(tRectangle rectangle, tVolumeType volumeType, uint32_t 
             value                  &= 0x0ff;                         // There's a value of 3 in the high nibble, which is unknown use. Might be an indication of this being individual bit per LED?
 
             for (int i = 0; i < leds; i++) {
-                if (i == value) {
-                    set_rgb_colour(config->onColour);
-                } else {
-                    set_rgb_colour(config->offColour);
-                }
-                render_rectangle(moduleArea, smallRectangle);
+                render_lamp(smallRectangle, (i == value) ? config->onColour : config->offColour, false);
                 smallRectangle.coord.x += smallRectangle.size.w + space;
             }
 
@@ -560,6 +600,8 @@ const char * render_param_last_value_text(void) {
 }
 
 tRectangle render_param_common(tRectangle rectangle, tModule * module, uint32_t paramRef, uint32_t paramIndex) {
+    held_button_mark(false, module, paramIndex);   // notes §105
+
     // notes §18
     tRectangle widgetRect                  = {0};
     char       buff[16]                    = {0};
@@ -891,6 +933,7 @@ void render_mode_common(tRectangle rectangle, tModule * module, uint32_t modeRef
             // notes §28
             bool isWaves = module_wave_picker_mode(module->type, modeIndex);
 
+            held_button_mark(true, module, modeIndex);   // notes §105
             module->mode[modeIndex].rectangle                                                   = draw_button(moduleArea, (tRectangle){{rectangle.coord.x, y}, {isWaves ? get_text_width(WAVE_MENU_CAPTION, textHeight, eNoCache) : largest_text_width(modeLocationList[modeRef].range, strMap, textHeight, eCache), textHeight}}, isWaves ? "" : strMap[modeValue], (tRgb)RGB_BACKGROUND_GREY);
 
             if (isWaves == true) {
@@ -1112,22 +1155,19 @@ void render_led_common(tRectangle rectangle, tModule * module, uint32_t ledRef, 
             bool     green  = ledVal & 1;
             bool     red    = (ledVal >> 1) & 1;
 
-            if (green && red) {
-                set_rgb_colour((tRgb)RGB_YELLOW_7);
-            } else if (green) {
-                set_rgb_colour((tRgb)RGB_GREEN_7);
-            } else if (red) {
-                set_rgb_colour((tRgb)RGB_RED_7);
-            } else {
-                set_rgb_colour((tRgb)RGB_BLACK);
+            tRgb     colour = (green && red) ? (tRgb)RGB_YELLOW_7 : (green ? (tRgb)RGB_GREEN_7 : (red ? (tRgb)RGB_RED_7 : (tRgb)RGB_BLACK));
+
+            if (!green && !red && (dial_style() == eDialStyleShaded)) {
+                colour = (tRgb){
+                    0.16, 0.15, 0.14
+                };                                   // an unlit lens, not a hole
             }
-            render_rectangle(moduleArea, rectangle);
+            render_lamp(rectangle, colour, green || red);
             break;
         }
         case ledTypePark:
         {
-            set_rgb_colour((tRgb)RGB_GREEN_3);
-            render_rectangle(moduleArea, rectangle);
+            render_lamp(rectangle, (tRgb)RGB_GREEN_3, false);
             break;
         }
         default:
@@ -1137,6 +1177,8 @@ void render_led_common(tRectangle rectangle, tModule * module, uint32_t ledRef, 
     }
 }
 
+#define DIAL_LINK_INSET    (1.0)   // percent: from the dial's box to its knob
+
 void render_connector_common(tRectangle rectangle, tModule * module, tConnectorDir dir, tConnectorType type, uint32_t connectorListIndex, uint32_t connectorIndex) {
     if (connectorIndex >= MAX_NUM_CONNECTORS) {
         LOG_ERROR("MAX_NUM_CONNECTORS needs increasing to >= %u\n", connectorIndex + 1);
@@ -1145,7 +1187,21 @@ void render_connector_common(tRectangle rectangle, tModule * module, tConnectorD
     module->connector[connectorIndex].coord = rectangle.coord;  // Register where we're rendering this connector, for cable connecting
     // notes §31
 
-    if (connectorLocationList[connectorListIndex].label != NULL) {
+    const char * linkLabel = connectorLocationList[connectorListIndex].label;
+    bool         dialLink  = (linkLabel != NULL) && (connectorLocationList[connectorListIndex].labelLoc == labelLocRight)
+                             && ((strcmp(linkLabel, "-") == 0) || (strcmp(linkLabel, "--") == 0));
+
+    if (dialLink && (dial_style() == eDialStyleShaded)) {        // notes §103 - a groove from the jack to the dial it feeds
+        double gap = (strcmp(linkLabel, "--") == 0) ? 9.0 : 7.0; // module-layout-rules.md rule 4
+        double y   = rectangle.coord.y + (rectangle.size.h / 2.0);
+        double x0  = rectangle.coord.x + rectangle.size.w;
+        double x1  = rectangle.coord.x + scale_from_percent(gap) + scale_from_percent(DIAL_LINK_INSET);
+
+        set_rgba_colour((tRgba){0.0, 0.0, 0.0, 0.55});
+        render_line(moduleArea, (tCoord){x0, y}, (tCoord){x1, y}, 2.0);
+        set_rgba_colour((tRgba){1.0, 1.0, 1.0, 0.45});
+        render_line(moduleArea, (tCoord){x0, y + 1.5}, (tCoord){x1, y + 1.5}, 1.0);
+    } else if (connectorLocationList[connectorListIndex].label != NULL) {
         tRectangle textRectangle = rectangle;
         textRectangle.size.w = BLANK_SIZE;
         textRectangle.size.h = STANDARD_TEXT_HEIGHT;
@@ -1177,7 +1233,12 @@ void render_connector_common(tRectangle rectangle, tModule * module, tConnectorD
     // The passed-in dir, not module->connector[].dir — they hold the same value from the same
     // connectorLocationList entry, and using the parameter keeps this drawing code independent of
     // when the array happens to have been filled.
-    if (dir == connectorDirIn) {
+    bool shaded = (dial_style() == eDialStyleShaded);
+
+    if (shaded) {   // notes §96
+        module->connector[connectorIndex].rectangle = render_jack_shaded(moduleArea, rectangle, dir == connectorDirIn,
+                                                                         connectorColourMap[effective_connector_type(type, module->upRate)]);
+    } else if (dir == connectorDirIn) {
         module->connector[connectorIndex].rectangle = render_circle_part(moduleArea, (tCoord){rectangle.coord.x + (rectangle.size.w / 2.0), rectangle.coord.y + (rectangle.size.h / 2.0)}, rectangle.size.w / 2.0, 10.0, 0.0, 10.0);
     } else {
         module->connector[connectorIndex].rectangle = render_rectangle(moduleArea, (tRectangle){rectangle.coord, {rectangle.size.w, rectangle.size.h}});
@@ -1193,8 +1254,11 @@ void render_connector_common(tRectangle rectangle, tModule * module, tConnectorD
     };
     register_click_region(module->connector[connectorIndex].rectangle, eClickLayerCanvas, connector_click_handler,
                           &sConnectorClickCtx[module->key.slot][module->key.location][module->key.index][connectorIndex]);
-    set_rgb_colour((tRgb)RGB_BLACK);
-    render_circle_part(moduleArea, (tCoord){rectangle.coord.x + (rectangle.size.w / 2.0), rectangle.coord.y + (rectangle.size.h / 2.0)}, rectangle.size.w / 4.0, 10.0, 0.0, 10.0);
+
+    if (!shaded) {
+        set_rgb_colour((tRgb)RGB_BLACK);
+        render_circle_part(moduleArea, (tCoord){rectangle.coord.x + (rectangle.size.w / 2.0), rectangle.coord.y + (rectangle.size.h / 2.0)}, rectangle.size.w / 4.0, 10.0, 0.0, 10.0);
+    }
 }
 
 // notes §35
@@ -1803,8 +1867,7 @@ static void render_oscshpb_waveform_graph(tRectangle rectangle, tModule * module
     const int              numCycles     = 1;       // one period across the box
     tCoord                 prev          = {0};
 
-    set_rgb_colour((tRgb)RGB_GREY_2);
-    render_rectangle(moduleArea, graphRect);
+    render_graph_box(graphRect);
 
     set_rgb_colour((tRgb)RGB_GREY_5);
     render_line(moduleArea, (tCoord){graphRect.coord.x, midY}, (tCoord){graphRect.coord.x + graphRect.size.w, midY}, 1.0);
@@ -1942,6 +2005,10 @@ static void graph_handle_register(tModule * module, uint32_t handleIndex, uint32
 static void graph_handle_draw(tCoord centre, bool live) {
     tRectangle square = {{centre.x - (GRAPH_HANDLE_SIZE / 2.0), centre.y - (GRAPH_HANDLE_SIZE / 2.0)}, {GRAPH_HANDLE_SIZE, GRAPH_HANDLE_SIZE}};
 
+    if (dial_style() == eDialStyleShaded) {   // notes §104 - a small raised button
+        draw_button_face(moduleArea, square, live ? (tRgb)RGB_GREY_9 : (tRgb)RGB_GREY_5);
+        return;
+    }
     set_rgb_colour(live ? (tRgb)RGB_GREY_9 : (tRgb)RGB_GREY_5);
     render_rectangle(moduleArea, square);
 }
@@ -2052,8 +2119,7 @@ static void render_envelope_graph(tRectangle rectangle, tModule * module) {
     tRectangle             screen        = {0};
     uint32_t               handle        = 0;
 
-    set_rgb_colour((tRgb)RGB_GREY_2);
-    screen = render_rectangle(moduleArea, graphRect);
+    screen = render_graph_box(graphRect);
 
     set_rgb_colour((tRgb)RGB_YELLOW_7);
     render_line(moduleArea, (tCoord){graphRect.coord.x, frame.zeroY}, (tCoord){graphRect.coord.x + graphRect.size.w, frame.zeroY}, 1.0);
@@ -2225,8 +2291,7 @@ static void render_filter_response_graph(tRectangle rectangle, tModule * module)
     bool                   started        = false;   // has the curve been inside the box yet?
     bool                   wasOnPage      = false;
 
-    set_rgb_colour((tRgb)RGB_GREY_2);
-    render_rectangle(moduleArea, graphRect);
+    render_graph_box(graphRect);
 
     set_rgb_colour((tRgb)RGB_GREY_5);
     render_line(moduleArea, (tCoord){graphRect.coord.x, baseY}, (tCoord){graphRect.coord.x + graphRect.size.w, baseY}, 1.0);
@@ -2312,8 +2377,7 @@ static void render_shaper_transfer_graph(tRectangle rectangle, tModule * module)
     const int              numSamples = 200;    // WaveWrap at full Amount folds nine times across the box
     tCoord                 prev       = {0};
 
-    set_rgb_colour((tRgb)RGB_GREY_2);
-    render_rectangle(moduleArea, graphRect);
+    render_graph_box(graphRect);
 
     set_rgb_colour((tRgb)RGB_GREY_5);
     render_line(moduleArea, (tCoord){graphRect.coord.x, midY}, (tCoord){graphRect.coord.x + graphRect.size.w, midY}, 1.0);
@@ -2350,8 +2414,7 @@ static void render_eq_response_graph(tRectangle rectangle, tModule * module) {
     const int              numSamples  = 100;
     tCoord                 prev        = {0};
 
-    set_rgb_colour((tRgb)RGB_GREY_2);
-    render_rectangle(moduleArea, graphRect);
+    render_graph_box(graphRect);
 
     set_rgb_colour((tRgb)RGB_GREY_5);
     render_line(moduleArea, (tCoord){graphRect.coord.x, zeroDbY}, (tCoord){graphRect.coord.x + graphRect.size.w, zeroDbY}, 1.0);
@@ -2375,8 +2438,7 @@ static void render_eq_response_graph(tRectangle rectangle, tModule * module) {
 static void render_response_graph_box(tRectangle graphRect) {
     double zeroDbY = graphRect.coord.y + (graphRect.size.h / 2.0);
 
-    set_rgb_colour((tRgb)RGB_GREY_2);
-    render_rectangle(moduleArea, graphRect);
+    render_graph_box(graphRect);
 
     set_rgb_colour((tRgb)RGB_GREY_5);
     render_line(moduleArea, (tCoord){graphRect.coord.x, zeroDbY}, (tCoord){graphRect.coord.x + graphRect.size.w, zeroDbY}, 1.0);
@@ -2470,8 +2532,7 @@ static void render_vocoder_routing_graph(tRectangle rectangle, tModule * module)
     double                 topY      = graphRect.coord.y + (graphRect.size.h * 0.12);
     double                 bottomY   = graphRect.coord.y + (graphRect.size.h * 0.88);
 
-    set_rgb_colour((tRgb)RGB_GREY_2);
-    render_rectangle(moduleArea, graphRect);
+    render_graph_box(graphRect);
 
     set_rgb_colour((tRgb)RGB_GREY_5);
 
@@ -2614,8 +2675,7 @@ static void render_dxrouter_algorithm_graph(tRectangle rectangle, tModule * modu
         };
     }
 
-    set_rgb_colour((tRgb)RGB_GREY_2);
-    render_rectangle(moduleArea, graphRect);
+    render_graph_box(graphRect);
 
     // Lines first and boxes over them, so a line ends at a box's edge whatever angle it comes in at.
     set_rgb_colour((tRgb)RGB_GREEN_ON);
@@ -2747,8 +2807,7 @@ static void render_compress_graph(tRectangle rectangle, tModule * module) {
     tCoord                 prev     = compress_point(box, COMPRESS_AXIS_MIN_DB, compress_out_db(COMPRESS_AXIS_MIN_DB, thrRaw, refRaw, ratioRaw));
     tRectangle             screen   = {0};
 
-    set_rgb_colour((tRgb)RGB_GREY_2);
-    screen = render_rectangle(moduleArea, box);
+    screen = render_graph_box(box);
 
     set_rgb_colour((tRgb)RGB_GREY_3);   // unity: what no compression would give
     render_line(moduleArea, compress_point(box, COMPRESS_AXIS_MIN_DB, COMPRESS_AXIS_MIN_DB), compress_point(box, COMPRESS_AXIS_MAX_DB, COMPRESS_AXIS_MAX_DB), 1.0);
@@ -2766,7 +2825,7 @@ static void render_compress_graph(tRectangle rectangle, tModule * module) {
     }
 
     // notes §87: where it is working now, from the gain-reduction LEDs (one bit each).
-    uint32_t lit     = (uint32_t)__builtin_popcount(volume_source(module, 0) & 0xffu);
+    uint32_t               lit      = (uint32_t)__builtin_popcount(volume_source(module, 0) & 0xffu);
 
     if ((lit > 0u) && (off == false) && (compress_ratio(ratioRaw) > 1.0)) {
         // the meter shows reduction, over x (1 - 1/ratio): back to how far over Thr the input is
@@ -2776,9 +2835,9 @@ static void render_compress_graph(tRectangle rectangle, tModule * module) {
         set_rgb_colour((tRgb)RGB_ORANGE_1);
         render_rectangle(moduleArea, (tRectangle){{live.x - 2.5, live.y - 2.5}, {5.0, 5.0}});
     }
-    tCoord   thrAt   = compress_point(box, thrDb, compress_out_db(thrDb, thrRaw, refRaw, ratioRaw));
-    tCoord   ratioAt = compress_point(box, COMPRESS_AXIS_MAX_DB, compress_out_db(COMPRESS_AXIS_MAX_DB, thrRaw, refRaw, ratioRaw));
-    tCoord   refAt   = compress_point(box, COMPRESS_AXIS_MIN_DB + 3.0, refDb);
+    tCoord                 thrAt    = compress_point(box, thrDb, compress_out_db(thrDb, thrRaw, refRaw, ratioRaw));
+    tCoord                 ratioAt  = compress_point(box, COMPRESS_AXIS_MAX_DB, compress_out_db(COMPRESS_AXIS_MAX_DB, thrRaw, refRaw, ratioRaw));
+    tCoord                 refAt    = compress_point(box, COMPRESS_AXIS_MIN_DB + 3.0, refDb);
 
     graph_handle_draw(refAt, true);
     graph_handle_draw(ratioAt, off == false);
@@ -2857,8 +2916,7 @@ static void render_drum_graph(tRectangle rectangle, tModule * module) {
     if (peak <= 0.0) {
         peak = 1.0;      // everything silenced: draw the shape it would have, flat on the floor
     }
-    set_rgb_colour((tRgb)RGB_GREY_2);
-    render_rectangle(moduleArea, graphRect);
+    render_graph_box(graphRect);
 
     set_rgb_colour((tRgb)RGB_GREY_5);
     render_line(moduleArea, (tCoord){graphRect.coord.x, baseY},
@@ -2905,6 +2963,53 @@ static void render_drum_graph(tRectangle rectangle, tModule * module) {
 #define OSCNOISE_GRAPH_OCTAVES     (2.5) // either side of centre
 #define OSCNOISE_GRAPH_FLOOR_DB    (-42.0)
 
+// notes §101 - LevScaler's gain across the keyboard (reference §70.12): 0 dB at the breakpoint, L's slope below, R's above
+#define LEVSCALER_GRAPH_DB         (48.0) // the box spans +-48 dB
+
+static double levscaler_gain_db(double key, double breakpoint, double left, double right) {
+    double distance = key - breakpoint;
+    double word     = (distance < 0.0) ? ((-341.0 * (left - 64.0)) / 63.0) : ((341.0 * (right - 64.0)) / 63.0);
+    double step     = fmax(-128.0, fmin(95.0, (distance * word) / 256.0));
+
+    return step * (20.0 * log10(exp2(1.0 / 12.0)));
+}
+
+static void render_levscaler_graph(tRectangle rectangle, tModule * module) {
+    const tGraphLocation * graphLoc   = find_graph_location(module->type);
+
+    if ((graphLoc == NULL) || (module->type != moduleTypeLevScaler)) {
+        return;
+    }
+    uint32_t               variation  = gPatchDescr[module->key.slot].activeVariation;
+    tRectangle             graphRect  = adjust_rectangle(rectangle, graphLoc->rectangle, graphLoc->anchor, module);
+    double                 left       = graph_param_raw(module, variation, 0);
+    double                 breakpoint = graph_param_raw(module, variation, 1) - 64.0; // keys from E4
+    double                 right      = graph_param_raw(module, variation, 2);
+    double                 midY       = graphRect.coord.y + (graphRect.size.h / 2.0);
+    double                 bpX        = graphRect.coord.x + (((breakpoint + 64.0) / 127.0) * graphRect.size.w);
+    tCoord                 prev       = {0};
+
+    render_graph_box(graphRect);
+    set_rgb_colour((tRgb)RGB_GREY_5);
+    render_line(moduleArea, (tCoord){graphRect.coord.x, midY}, (tCoord){graphRect.coord.x + graphRect.size.w, midY}, 1.0);
+    set_rgb_colour((tRgb)RGB_YELLOW_7);   // the breakpoint
+    render_line(moduleArea, (tCoord){bpX, graphRect.coord.y}, (tCoord){bpX, graphRect.coord.y + graphRect.size.h}, 1.0);
+    set_rgb_colour((tRgb)RGB_GREEN_ON);
+
+    for (int key = -64; key <= 63; key++) {
+        double db    = levscaler_gain_db((double)key, breakpoint, left, right);
+        tCoord point = {
+            graphRect.coord.x + (((key + 64.0) / 127.0) * graphRect.size.w),
+            midY - ((fmax(-LEVSCALER_GRAPH_DB,                              fmin(LEVSCALER_GRAPH_DB, db)) / LEVSCALER_GRAPH_DB) * graphRect.size.h * 0.48)
+        };
+
+        if (key > -64) {
+            render_line(moduleArea, prev, point, 1.5);
+        }
+        prev = point;
+    }
+}
+
 static void render_oscnoise_graph(tRectangle rectangle, tModule * module) {
     const tGraphLocation * graphLoc  = find_graph_location(module->type);
 
@@ -2919,8 +3024,7 @@ static void render_oscnoise_graph(tRectangle rectangle, tModule * module) {
     double                 baseY     = graphRect.coord.y + graphRect.size.h;
     tCoord                 prev      = {0};
 
-    set_rgb_colour((tRgb)RGB_GREY_2);
-    render_rectangle(moduleArea, graphRect);
+    render_graph_box(graphRect);
 
     set_rgb_colour((tRgb)RGB_GREEN_ON);
 
@@ -2966,8 +3070,7 @@ static void render_operator_kbscale_graph(tRectangle rectangle, tModule * module
     double                 rightDepth = (rightMax > 0.0) ? ((double)p[21].value / rightMax) : 0.0;
     tCoord                 prev       = {graphRect.coord.x, 0.0};
 
-    set_rgb_colour((tRgb)RGB_GREY_2);
-    render_rectangle(moduleArea, graphRect);
+    render_graph_box(graphRect);
     set_rgb_colour((tRgb)RGB_YELLOW_7);
     render_line(moduleArea, (tCoord){graphRect.coord.x, zeroY}, (tCoord){graphRect.coord.x + graphRect.size.w, zeroY}, 1.0);
     set_rgb_colour((tRgb)RGB_GREY_5);
@@ -3142,7 +3245,8 @@ void render_module_common(tRectangle rectangle, tModule * module) {
 
     if (  (module->type == moduleTypeOscShpB) || (module->type == moduleTypeOscShpA)
        || (module->type == moduleTypeLfoShpA) || (module->type == moduleTypeLfoB)
-       || (module->type == moduleTypeOscB) || (module->type == moduleTypeOscA)) {
+       || (module->type == moduleTypeOscB) || (module->type == moduleTypeOscA)
+       || (module->type == moduleTypeOscC) || (module->type == moduleTypeLfoA)) {   // notes §100
         render_oscshpb_waveform_graph(rectangle, module);
     }
     render_envelope_graph(rectangle, module);
@@ -3157,6 +3261,7 @@ void render_module_common(tRectangle rectangle, tModule * module) {
     render_compress_graph(rectangle, module);
     render_drum_graph(rectangle, module);
     render_oscnoise_graph(rectangle, module);
+    render_levscaler_graph(rectangle, module);
     render_keyquant_keyboard(rectangle, module);
 
     for (uint32_t i = module->volumeIndexCache; i < array_size_volume_location_list(); i++) {
@@ -3350,9 +3455,13 @@ void render_module(tModule * module) {
     tRectangle moduleRectangle            = {{xPos, yPos}, {xWidth, yHeight}};
 
     rgb                                                                        = gModuleColourMap[module->colour];
-    set_rgb_colour(rgb);
-    module->rectangle                                                          = render_rectangle_with_border(moduleArea, moduleRectangle);
 
+    if (dial_style() == eDialStyleShaded) {
+        module->rectangle = render_panel_shaded(moduleArea, moduleRectangle, rgb);   // notes §95
+    } else {
+        set_rgb_colour(rgb);
+        module->rectangle = render_rectangle_with_border(moduleArea, moduleRectangle);
+    }
     sModuleClickCtx[module->key.slot][module->key.location][module->key.index] = (tModuleClickCtx){
         eCanvasWidgetModule, module->key
     };
@@ -3448,8 +3557,12 @@ void render_module(tModule * module) {
 
     // notes §89
     if (sound_engine_active() && (sound_engine_models_module(module) == false)) {
-        set_rgba_colour((tRgba){0.5, 0.5, 0.5, 0.6});
-        render_rectangle(moduleArea, moduleRectangle);
+        if (dial_style() == eDialStyleShaded) {
+            render_panel_overlay(moduleArea, moduleRectangle, (tRgba){0.5, 0.5, 0.5, 0.6});
+        } else {
+            set_rgba_colour((tRgba){0.5, 0.5, 0.5, 0.6});
+            render_rectangle(moduleArea, moduleRectangle);
+        }
     }
     // notes §72
 
@@ -3542,7 +3655,12 @@ void render_cable_from_to(tConnector from, tConnector to, double thickness) {
     if (!rectangle_visible_in_module_area((tRectangle){{minX, minY}, {maxX - minX, maxY - minY}})) {
         return;
     }
-    render_bezier_curve(moduleArea, from.coord, control, to.coord, thickness, 15);
+
+    if (dial_style() == eDialStyleShaded) {
+        render_cable_shaded(moduleArea, from.coord, control, to.coord, thickness);   // notes §97
+    } else {
+        render_bezier_curve(moduleArea, from.coord, control, to.coord, thickness, 15);
+    }
 }
 
 static bool cable_touches_hover_connector(tCable * cable) {
@@ -3662,6 +3780,15 @@ static const char * morph_source_name(uint32_t group, uint32_t sourceValue) {
     return morphStrMap[group];
 }
 
+// notes §102 - a morph group's own name, or its default while it still has the G2's "Group n"
+const char * morph_group_name(const tModule * module, uint32_t group) {
+    const char * name = module->paramName[group + NUM_MORPHS][0];
+    char         fresh[16];
+
+    snprintf(fresh, sizeof(fresh), "Group %u", group + 1u);
+    return ((name[0] == '\0') || (strcmp(name, fresh) == 0)) ? morphStrMap[group] : name;
+}
+
 void render_morph_groups(void) {
     tRectangle rectangle        = {{840, 4 + MENU_BAR_HEIGHT}, {STANDARD_TEXT_HEIGHT *2, STANDARD_TEXT_HEIGHT * 4}};
     char       dialValueStr[16] = {0};
@@ -3685,19 +3812,25 @@ void render_morph_groups(void) {
 
             snprintf(dialValueStr, sizeof(dialValueStr), "%u", dialValue);
 
-            if (isKnob) {
-                snprintf(label, sizeof(label), "%s", module->paramName[i + NUM_MORPHS][0]);
-
-                if (label[0] == '\0') {
-                    snprintf(label, sizeof(label), "Knob");
-                }
-            } else {
-                snprintf(label, sizeof(label), "%s", morph_source_name(i, module->param[variation][i + NUM_MORPHS].value));
-            }
+            snprintf(label, sizeof(label), "%s", isKnob ? "Knob" : morph_source_name(i, module->param[variation][i + NUM_MORPHS].value));
             textHeight = rectangle.size.h / 4.0;
 
-            set_rgb_colour((tRgb)RGB_BLACK);
-            render_text(mainArea, (tRectangle){{rectangle.coord.x - 3, rectangle.coord.y}, {STANDARD_TEXT_HEIGHT * 4, textHeight}}, (char *)morphStrMap[i]);
+            bool editing = gParamNameEdit.active && (gParamNameEdit.moduleKey.slot == module->key.slot)
+                           && (gParamNameEdit.moduleKey.location == module->key.location)
+                           && (gParamNameEdit.moduleKey.index == module->key.index) && (gParamNameEdit.paramIndex == i + NUM_MORPHS);
+
+            if (editing) {   // notes §102 - renamed in place, over the name
+                char     editBuf[PROTOCOL_PARAM_NAME_SIZE + 2] = {0};
+                uint32_t cp                                    = gParamNameEdit.cursorPos;
+
+                memcpy(editBuf, gParamNameEdit.buffer, cp);
+                editBuf[cp] = '|';
+                memcpy(&editBuf[cp + 1], &gParamNameEdit.buffer[cp], strlen(gParamNameEdit.buffer) - cp + 1);
+                draw_button(mainArea, (tRectangle){{rectangle.coord.x - 5, rectangle.coord.y - 2}, {STANDARD_TEXT_HEIGHT * 4, textHeight}}, editBuf, (tRgb)RGB_WHITE);
+            } else {
+                set_rgb_colour((tRgb)RGB_BLACK);
+                render_text(mainArea, (tRectangle){{rectangle.coord.x - 3, rectangle.coord.y}, {STANDARD_TEXT_HEIGHT * 4, textHeight}}, (char *)morph_group_name(module, i));
+            }
 
             if (i == gMorphGroupFocus) {
                 dialColour = isKnob ? (tRgb)RGB_ORANGE_0 : (tRgb)RGB_ORANGE_2;
@@ -3712,20 +3845,7 @@ void render_morph_groups(void) {
             register_click_region(dialRect, eClickLayerPanel, morph_param_click_handler,
                                   morph_click_ctx(module, i));
 
-            if (  gParamNameEdit.active
-               && gParamNameEdit.moduleKey.slot == module->key.slot
-               && gParamNameEdit.moduleKey.location == module->key.location
-               && gParamNameEdit.moduleKey.index == module->key.index
-               && gParamNameEdit.paramIndex == i + NUM_MORPHS) {
-                char     editBuf[PROTOCOL_PARAM_NAME_SIZE + 2] = {0};
-                uint32_t cp                                    = gParamNameEdit.cursorPos;
-                memcpy(editBuf, gParamNameEdit.buffer, cp);
-                editBuf[cp]        = '|';
-                memcpy(&editBuf[cp + 1], &gParamNameEdit.buffer[cp], strlen(gParamNameEdit.buffer) - cp + 1);
-                gMorphLabelRect[i] = draw_button(mainArea, (tRectangle){{rectangle.coord.x - 5, rectangle.coord.y + 57}, {STANDARD_TEXT_HEIGHT * 4, textHeight}}, editBuf, (tRgb)RGB_WHITE);
-            } else {
-                gMorphLabelRect[i] = draw_button(mainArea, (tRectangle){{rectangle.coord.x - 5, rectangle.coord.y + 57}, {STANDARD_TEXT_HEIGHT * 4, textHeight}}, label, (tRgb)RGB_BACKGROUND_GREY);
-            }
+            gMorphLabelRect[i] = draw_button(mainArea, (tRectangle){{rectangle.coord.x - 5, rectangle.coord.y + 57}, {STANDARD_TEXT_HEIGHT * 4, textHeight}}, label, (tRgb)RGB_BACKGROUND_GREY);
             register_click_region(gMorphLabelRect[i], eClickLayerPanel, morph_param_click_handler,
                                   morph_click_ctx(module, (uint32_t)(i + NUM_MORPHS)));
 

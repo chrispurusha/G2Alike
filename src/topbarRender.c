@@ -42,8 +42,20 @@
 #include "frontPanel.h"
 #include "palette.h"
 #include "patchWrite.h"
+#include "soundEngine.h"
 
 #define RESOURCE_FULL_PERCENT    (100.0)   // a resource at this share of the DSP is full
+#define LEVELS_X                 (376.0)   // notes §7: the gap between Redo and Stopped, free in the app and the plug-in
+#define LEVELS_Y                 (6.0)
+#define LEVELS_W                 (90.0)
+#define LEVELS_H                 (26.0)
+#define LEVELS_COLOUR            {0.40, 0.95, 0.60}
+
+static tSynthLibLevels * gTopBarLevels;
+
+void top_bar_set_levels(tSynthLibLevels * levels) {
+    gTopBarLevels = levels;
+}
 
 void render_top_bar(void) {
     tRectangle  rectangle                           = {0};
@@ -63,12 +75,22 @@ void render_top_bar(void) {
     bool        txActive                            = (txTime != 0) && ((nowMs - txTime) < COMMS_LAMP_MS);
     bool        rxActive                            = (rxTime != 0) && ((nowMs - rxTime) < COMMS_LAMP_MS);
 
-    set_rgb_colour((tRgb)RGB_GREY_5);
     // Full width now. The strip on the right used to be reserved for the vertical scrollbar, which
     // ran the whole window height; the per-pane bars start at their pane's top edge, which is below
     // this, so nothing lives up here any more.
-    render_rectangle_with_border(mainArea, (tRectangle){{0.0, MENU_BAR_HEIGHT}, {get_render_width() / gGlobalGuiScale, TOP_BAR_HEIGHT}});
+    tRectangle  bar                                 = {{0.0, MENU_BAR_HEIGHT}, {get_render_width() / gGlobalGuiScale, TOP_BAR_HEIGHT}};
 
+    if (dial_style() == eDialStyleShaded) {
+        render_bar_shaded(mainArea, bar, (tRgb)RGB_TOPBAR_GREY);   // notes §8
+    } else {
+        set_rgb_colour((tRgb)RGB_TOPBAR_GREY);
+        render_rectangle_with_border(mainArea, bar);
+    }
+
+    // notes §7
+    if ((gTopBarLevels != NULL) && sound_engine_active()) {
+        synthlib_levels_draw((tRectangle){{LEVELS_X, LEVELS_Y + MENU_BAR_HEIGHT}, {LEVELS_W, LEVELS_H}}, gTopBarLevels, (tRgb)LEVELS_COLOUR);
+    }
     set_rgb_colour((tRgb)RGB_BLACK);
     render_text(mainArea, (tRectangle){{400, 43 + MENU_BAR_HEIGHT}, {BLANK_SIZE, STANDARD_TEXT_HEIGHT}}, "Variation");
 

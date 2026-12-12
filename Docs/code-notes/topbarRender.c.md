@@ -66,3 +66,17 @@ right of where the performance's name goes, and the warning goes when they do. I
 .pchx/.prfx (patchWrite.c notes §2, §3), over all four slots, made every frame: what the G2 is sent leaves
 those things out, so the G2 is not playing the whole patch.
 
+## 7. The output levels (2026-12-12)
+
+An oscilloscope of one cycle and the left and right output meters, on the top row in the gap between Redo and
+Stopped - not the top left, where the application has Online/Offline and the Tx/Rx lamps - drawn only while the sound engine runs, from whatever `top_bar_set_levels()` was last
+given: the application's device output (audioOutput notes §8) or a plug-in instance's Out 1/2 (g2Draw notes §18).
+The drawing is SynthLib's meterView.c. With no note to go by, the scope finds the cycle by itself (meterView notes
+§3), since a patch need not follow the keys.
+
+## 8. The bar in the Shaded look (2026-12-12)
+Under Controls > Shaded Look the topbar is SynthLib's `render_bar_shaded()` (utilsGraphics.c notes §42): the module
+faces' lit edge and shaded face (moduleGraphics notes §95), square at both ends, in place of the black and white
+border. Classic Look draws as before.
+
+The bar is `RGB_TOPBAR_GREY` (0.5) in both looks, and the module bar's band matches it. CT asked twice for it darker (2026-12-12) because the plug-in showed no grey at all - a fill bug (utilsGraphics notes §49), not the shade; once that was found it went back to 0.5.

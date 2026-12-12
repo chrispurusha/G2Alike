@@ -20,6 +20,8 @@
 #ifndef __TOPBAR_RENDER_H__
 #define __TOPBAR_RENDER_H__
 
+#include "meterView.h"
+
 // Draws the top bar and registers its click regions. Shared by the application and the VST3
 // plug-in — see topbarRender.c for why it is not in graphics.c any more.
 void render_top_bar(void);
@@ -27,5 +29,8 @@ void render_top_bar(void);
 // See topbarRender.c — used by the render loop to time the Tx/Rx lamps going out.
 uint32_t comms_lamp_state(void);
 bool comms_lamps_lit(void);
+
+// notes §7: the output's oscilloscope and meters, drawn at the top left while the sound engine runs; NULL for none
+void top_bar_set_levels(tSynthLibLevels * levels);
 
 #endif // __TOPBAR_RENDER_H__

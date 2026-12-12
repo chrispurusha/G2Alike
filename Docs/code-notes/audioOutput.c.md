@@ -88,3 +88,9 @@ later by the amount chosen, keys and knobs alike, so it is a setting for heavy p
 (the Intel MacBooks), not a default. A shortfall is not waited for: the callback plays what there is,
 silence for the rest, and counts it (`audio_output_render_ahead_underruns()`). The plug-in has none of
 this - the host owns its buffer.
+
+## 8. The levels tap (2026-12-12)
+
+Every callback's buffer, after the engine (or the render-ahead ring) has filled it, goes into a SynthLib tap from the
+two channels chosen as left and right, for the top bar's oscilloscope and meters (topbarRender notes §7). It costs a
+copy of the block; the panel reads it without a lock.

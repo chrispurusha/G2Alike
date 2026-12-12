@@ -634,7 +634,7 @@ static void action_rename_morph_label(int index) {
         gParamNameEdit.active     = true;
         gParamNameEdit.moduleKey  = gMenuContext.moduleKey;
         gParamNameEdit.paramIndex = pi;
-        COPY_STRING(gParamNameEdit.buffer, module->paramName[pi][0]);
+        COPY_STRING(gParamNameEdit.buffer, morph_group_name(module, pi - NUM_MORPHS));   // starts from what it reads
         gParamNameEdit.cursorPos  = (uint32_t)strlen(gParamNameEdit.buffer);
     }
     gContextMenu.active    = false;

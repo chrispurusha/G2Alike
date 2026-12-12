@@ -186,3 +186,9 @@ last one rebuilt for are document fields, so each instance follows its own edito
 
 A rebuild once a second regardless (`G2_REBUILD_SAFETY_MS`) is the safety net for a path this list has
 missed: such a change would then reach the sound within a second rather than never.
+
+## 18. Each instance's levels (2026-12-12)
+
+A plug-in instance owns its output levels (g2Plugin notes §21), but its view knows only its document. The instance
+registers the pair here at creation and forgets it when destroyed; each frame looks up the current document's and
+hands it to the top bar. A table of 64 is twice the engines a plug-in can have.

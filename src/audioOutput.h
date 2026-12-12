@@ -22,6 +22,7 @@
 #define __AUDIO_OUTPUT_H__
 
 #include "sysIncludes.h"
+#include "meterView.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -30,6 +31,7 @@ extern "C" {
 // notes §1
 
 bool audio_output_start(void);
+tSynthLibLevels * audio_output_levels(void);   // audioOutput notes §8: what the top bar draws
 void audio_output_stop(void);
 
 // The device's sample rate once running, or 0 if it is not.

@@ -311,3 +311,8 @@ off; as two, the layer showed its old contents stretched to the new size for a c
 resize. The backend presents with `presentsWithTransaction` for a hosted view, which is what makes this meaningful
 (SynthLib panel view notes §9).
 
+
+## 29. The meter timer idles while the editor cannot be seen (2026-12-12, CT)
+The 20 Hz meter timer asks for a frame only while the editor's window is open, not minimised and not covered
+(`-editorOnScreen`). AppKit keeps the last frame in the layer, and the timer's next tick after the window is
+uncovered draws a fresh one.

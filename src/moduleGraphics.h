@@ -65,6 +65,7 @@ bool param_drawn_by_graph(uint32_t moduleType, uint32_t paramIndex);
 const char * render_param_last_value_text(void);
 void render_cables(void);
 void render_morph_groups(void);
+const char * morph_group_name(const tModule * module, uint32_t group);   // notes §102
 void calculate_module_bounds(double * xEndMax, double * yEndMax, tRectangle moduleArea);
 void render_cable_from_to(tConnector from, tConnector to, double thickness);
 tRectangle module_area(void);

@@ -1301,8 +1301,9 @@ long enough to be seen. Whatever the source, the engine or the G2.
 
 ## 33. The level bar, in `render_volume_meter()` (2026-10-16)
 
-TWELVE ROWS, EACH LIT OR DIM: from the top, a red
-row three rows tall, four yellow rows (levels 11 down to 8) and seven green (7 down to 1). Unlit rows
+TWELVE EQUAL ROWS, EACH LIT OR DIM: from the top, one red
+row, four yellow rows (levels 11 down to 8) and seven green (7 down to 1). The red row was three rows tall until
+2026-12-12, when CT asked for it the same size as the others. Unlit rows
 are drawn dim rather than black, so the scale is visible with nothing playing.
 
 - Red is lit at level 12 or while the clip bit (0x40) is up.
@@ -1320,3 +1321,65 @@ module starts at (`module_param_default()`, the parameter table's default) - ins
 edit, done the way a finished drag is: the value set, sent to the G2, its linked variations sent the settled value,
 one undo step. Dials and sliders only; switches, menus and buttons keep their own presses. A third press starts a new
 pair, so double-clicking twice does not reset twice.
+
+## 95. The module face in the Shaded look (2026-12-12)
+Under Controls > Shaded Look a module face is SynthLib's `render_panel_shaded()` (utilsGraphics.c notes §39):
+rounded corners, a lit and shaded edge and a soft shadow, in place of the flat face with its black and white line;
+the grey "not modelled by the engine" tint follows the rounded shape (`render_panel_overlay()`). Classic Look draws as
+before. The yellow selection frame and the Mutator's red frame are still square lines round the face.
+
+## 96. Sockets in the Shaded look (2026-12-12)
+Under Shaded Look each socket is `render_jack_shaded()` (utilsGraphics.c notes §40): inputs round, outputs square, in
+the connector colour as before, each with its own hole, so the separate black centre Classic draws is left out. The
+hit rectangle is the one Classic returns.
+
+## 97. Cables in the Shaded look (2026-12-12)
+Under Shaded Look `render_cable_from_to()` draws each cable with SynthLib's `render_cable_shaded()`
+(utilsGraphics.c notes §43): a round cable with a highlight, its shadow on the faces beneath and a plug at each end.
+The path is the same quadratic sag as before, and the cable being dragged goes through the same routine. Classic Look
+keeps `render_bezier_curve()`'s two-colour lighting.
+
+## 98. LEDs and meter segments in the Shaded look (2026-12-12)
+`render_lamp()` draws every LED and meter segment: SynthLib's `render_led_shaded()` (utilsGraphics.c notes §44)
+under Shaded Look, the plain square under Classic. A module's own LEDs glow when lit; an unlit one is a dark lens
+(0.16 grey) rather than Classic's black hole. Meter segments - the sequencers' step lamps, mixer and compressor
+meters - are lenses without a glow.
+
+## 99. Graph boxes in the Shaded look (2026-12-12)
+Every graph - waves, envelopes, filters, shapers, EQs, comb, phaser, vocoder, DX algorithm, keyboard scaling,
+compressor, drum, noise, LevScaler - draws its box through `render_graph_box()`: SynthLib's screen
+(utilsGraphics.c notes §46) under Shaded Look, the flat dark box under Classic. The traces are unchanged.
+
+## 100. OscC and LfoA wave graphs (2026-12-12)
+OscC and LfoA now show their wave as OscA does, through the same `render_oscshpb_waveform_graph()` and
+`module_wave_sample()` the picker icons use. Their boxes sit left of the Bypass button and are shorter than OscA's
+(8 high against 10), so OscC's Wave label stays clear. OscD and LfoC are two-row faces with no room for one.
+
+## 101. LevScaler's gain graph (2026-12-12)
+LevScaler shows its gain across the whole key range (-64..+63 keys from E4) by reference §70.12: 0 dB at the
+breakpoint (yellow line), L's word times the distance below it and R's above it, in steps of the instrument's
+semitone gain (0.502 dB), clamped to -64 .. +47.7 dB; the box spans +-48 dB with 0 dB in the middle. The keyboard and
+Note input that move the key at run time are not shown - the graph is the law the dials set.
+
+## 102. Morph group names (2026-12-12)
+Each morph knob in the topbar is headed by its group's own name (protocol notes §27), or by the source's name
+(Wheel, Vel ...) while the group still has the G2's default "Group n". The button below says what drives the group:
+"Knob" or the source. Rename (right-click the button) edits the name in place, over the heading, starting from the
+name it shows.
+
+## 103. Jack-to-dial links (2026-12-12, CT)
+Under Shaded Look a jack whose label is "-" or "--" (it feeds the dial on its right - module-layout-rules.md rule 4)
+draws a short groove to that dial instead of the dash: dark, two points wide, with a lit line under it. The groove
+runs from the jack's edge to 1% inside the dial's box, 7% from the jack for "-" and 9% for "--". Classic Look keeps the
+dashes.
+
+## 104. Graph handles in the Shaded look (2026-12-12)
+The draggable points on the envelope and compressor graphs are small rounded raised buttons (`draw_button_face()`)
+under Shaded Look - light grey when live, mid grey when the setting they move is off. Classic keeps the flat squares.
+
+## 105. A button held down is drawn down (2026-12-12, CT)
+A module's toggle, drop-down, Push, Bypass and On/Off buttons act on release, so while the mouse is down nothing
+changed and the button looked untouched. `param_click_handler()` and `mode_click_handler()` now record the button
+under the press (`sHeldButton`) and clear it on release; `held_button_mark()` calls `draw_button_next_pressed()`
+before that button is drawn, so it shows pressed for as long as it is held. A drag off the button and release
+elsewhere still ends it, because the click layer always delivers the release to the region that took the press.

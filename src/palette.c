@@ -20,6 +20,7 @@
 
 // notes §1
 
+#include <math.h>
 #include <string.h>
 
 #include "defs.h"
@@ -182,7 +183,9 @@ static void draw_tile(tRectangle rect, tModuleType moduleType, bool hovered) {
     uint32_t n    = 0;
     uint32_t i    = 0;
 
-    if (hovered) {
+    if (hovered && (dial_style() == eDialStyleShaded)) {   // notes §16 - lit up under the pointer
+        render_panel_shaded(mainArea, rect, (tRgb){fmin(1.0, body.red + 0.15), fmin(1.0, body.green + 0.15), fmin(1.0, body.blue + 0.15)});
+    } else if (hovered) {
         set_rgb_colour((tRgb)RGB_BLACK);
         render_rectangle(mainArea, rect);
         set_rgb_colour(body);
@@ -255,8 +258,13 @@ void palette_render(void) {
         gTileCount = 0;
         return;
     }
-    set_rgb_colour((tRgb)RGB_GREY_5);
-    render_rectangle_with_border(mainArea, (tRectangle){{0.0, top}, {width, PALETTE_BAND_HEIGHT}});
+
+    if (dial_style() == eDialStyleShaded) {   // notes §16 - a bar across the window, as the topbar
+        render_bar_shaded(mainArea, (tRectangle){{0.0, top}, {width, PALETTE_BAND_HEIGHT}}, (tRgb)RGB_TOPBAR_GREY);
+    } else {
+        set_rgb_colour((tRgb)RGB_TOPBAR_GREY);
+        render_rectangle_with_border(mainArea, (tRectangle){{0.0, top}, {width, PALETTE_BAND_HEIGHT}});
+    }
 
     // The G2's sixteen groups as a 2 x 8 grid, the way the manual's toolbar lays them out - a
     // compact block rather than a row, which leaves the whole width below for the tiles, and the
@@ -275,8 +283,7 @@ void palette_render(void) {
         gGroupRect[g] = rect;
         // The app's usual "this one is active" green, the same as the topbar's own selected
         // buttons - not a blue of its own, which made the palette look like a different program.
-        set_rgb_colour((g == gGroup) ? (tRgb)RGB_GREEN_ON : (tRgb)RGB_BACKGROUND_GREY);
-        render_rectangle_with_border(mainArea, rect);
+        draw_button_face(mainArea, rect, (g == gGroup) ? (tRgb)RGB_GREEN_ON : (tRgb)RGB_BACKGROUND_GREY);   // notes §16
         set_rgb_colour((tRgb)RGB_BLACK);
         // notes §7
         render_text(mainArea, (tRectangle){
@@ -426,9 +433,8 @@ void palette_render(void) {
             }
         };
 
-        set_rgb_colour((tRgb)RGB_BACKGROUND_GREY);
-        render_rectangle_with_border(mainArea, gArrowLeft);
-        render_rectangle_with_border(mainArea, gArrowRight);
+        draw_button_face(mainArea, gArrowLeft, (tRgb)RGB_BACKGROUND_GREY);
+        draw_button_face(mainArea, gArrowRight, (tRgb)RGB_BACKGROUND_GREY);
         set_rgb_colour((tRgb)RGB_BLACK);
         render_text(mainArea, (tRectangle){
             {

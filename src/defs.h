@@ -30,6 +30,7 @@
 #define RGB_GREEN                    {0.0, 0.8, 0.0}
 #undef RGB_BACKGROUND_GREY
 #define RGB_BACKGROUND_GREY          {0.8, 0.8, 0.8}
+#define RGB_TOPBAR_GREY              {0.5, 0.5, 0.5}   // the topbar and palette bands
 #undef RGB_GREY_2
 #define RGB_GREY_2                   {0.2, 0.2, 0.2}
 #undef RGB_GREY_3

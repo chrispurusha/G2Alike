@@ -32,7 +32,6 @@ General (priority order)
 - Byte-identical saves (low priority - content already survives, 2026-10-11): the G2 clears the module record's six `unknown1` bits (and sometimes the exclude-from-mutation bit) when it stores an older-format patch; the editor keeps them as read - decide whether to clear them on save as the G2 does
 - Byte-identical saves: the G2 returns cables and controller assignments in its own order (same sets); work out its ordering rule and write them that way
 - DevineMix pushed with slot D selected came back from the G2 with slot A selected - check whether the performance push should select the file's slot
-- Show the morph groups' names on the morph knobs and allow renaming them (read and saved since 2026-10-11, protocol notes §27; the canvas still shows fixed labels)
 - Performances still silent in the engine: G203 Dabei 1.2 (slot A: "Chain too long, or it loops back on itself") - find what it lacks (Laika and BeatBox fixed 2026-10-12, sound-engine-notes §222-225, protocol notes §29)
 - NoteSend to a NoteRcv on This reaches it a block late rather than on the sample (sound-engine-notes §225) - carry it in the note queue's timing if a sequenced patch is heard to drag
 - Old-format patches (protocol notes §28): the format-22 conversion also reorders FreqShift's parameters, inputs and outputs and removes module type 77 - not done; find a pre-22 patch with a FreqShift to check against
@@ -56,7 +55,7 @@ General (priority order)
 - Iteratively improve modules using the recent methods, especially those where we need graphical representation of wave/filter.
 - Zoom to Fit from a right click on module area, fitting the area under the cursor. Zoom to fit on main menu takes largest of VA/VX.
 - Separate zoom for VA and FX. Possibly scaling/zooming for top-bar too.
-- Module wave/filter graphs still to draw: LevScaler, Mux8-1X, RndTrig, SeqA and SeqNote (two). PulseOsc and LfoD want one too but are NOT module types we have - they are among the unfilled slots below, so they cannot be drawn until the modules exist
+- Module graphs still to draw (LevScaler BUILT 2026-12-12, notes §101): Mux8-1X (its crossfade, reference §70.11), RndTrig, SeqA and SeqNote (two) - decide what each should show
 - CPU: three quarters of it is `eval_node`'s per-node switch, run once per node per voice per oversampled sample (profiled 2026-09-19). The cheap wins are taken; skipping a node whose inputs are constant needs the sub-block restructure above to be worth the test that decides it
 - CPU, Sampler (notes §213b-f): per voice per sample it calls exp2 (read rate), pow (Grain's and Spray's laws), cos twice (the grain windows) and pow (Decay) - cache the laws on their input, run Decay as a multiplier, the windows from a recursive oscillator
 - Drop the engine's fixed per-patch pools (every MAX_*_LINES in soundEngine.c: StChorus 2, FreqShift 2, Seq 8, ClkGen/MetNoise/FltPhase/DlyClock 4, delay lines, FX buffers, OscString, Vocoder - past the limit a module plays silent or bypassed): a laptop has the room, so play every instance; mind the plug-in's per-instance banks
@@ -86,11 +85,12 @@ USER REQUESTS (reported 2026-08-22; none blocking)
 
 
 MODULES AND GRAPHICS
+- The new look (owner 2026-12-11; shared items in AllAlike's todo, drawn in SynthLib): module surrounds, sockets, On/Off buttons, the topbar, cables, LEDs, sliders and graph screens BUILT 2026-12-12 (moduleGraphics notes §95-99, topbarRender notes §8); the selection and Mutator frames are still square - round them to match
+- New look: wave graphs for the oscillators still without one - OscD and LfoC need room on their two-row faces (OscC and LfoA BUILT 2026-12-12, moduleGraphics notes §100)
 - Connector positions that differ from the original faces (2026-10-25, a position check of every face; EnvMulti fixed the same day - its In and AM jacks were swapped on our face): Keyboard and Sw1-8 outputs; Driver, Resonator and RndClkB inputs (fixed the same day, their meaning wrong too: FreqShift and PShift inputs, Sw1-2, Sw1-2M and ValSw1-2 outputs); PitchTrack outputs - the jack for each connector number sits elsewhere on our face. Driver and Resonator behave right by number on the G2, so only their faces move; the others need their meaning checked too (FlipFlop's was wrong, reference §38.3)
 - Mix4-1S: the G2 sends 8 parameters where the module tables hold 9 (logged loading the patch library, 2026-09-25)
 - Re-lay out the remaining families by rule (module-layout-rules.md "common face", tools/relayout.py) - Level group done 2026-09-13; next the delays and the pitch/FX group still on port coordinates
 - A drag-and-drop layout mode in the editor that snaps to the grid and writes the rows back - for what the rules cannot settle
-- Draw the jack-to-dial link as a short graphical line instead of the "-"/"--" connector label (CT) - the labels already mark every pair
 - RndPattern's Loop dial reads "11.7" - the percent dial on a 16-step value; it should be a loop count, Loop + 1 clocks (reference §70.9)
 - Faces touching (not overlapping) a 16-W name at 0.59 (face-shots --name-band) - CT's call, most are his: Automate Ctrl, the sequencers' Cycle/Length, Mix2-1B Chain/Exp, the tall mixers' Curve/Exp, DlyEight Range, RndClkB Char, RndPattern Wave, PitchTrack Threshold, OscShpA Wave
 - Operator: read Coarse's text off the G2 panel in Ratio and Fixed, and L/R Depth's range - the module table holds 8 values, but the instrument shows them as plain numbers and scales them v x 0xffff (reference §14.4), so 0-99 is likely; L1 and Level are 0-127, confirmed 2026-08-10
@@ -160,7 +160,6 @@ MEASUREMENT PROGRAMME
 - Shaper group is IMPLEMENTED but only Rect and ShpStatic are known; capture a transfer curve for Clip, Overdrive, Saturate, ShpExp and WaveWrap - one slow full-scale ramp (or a low sine) per mode gives the ENTIRE curve, since all seven are memoryless
 - Confirm the shaper parameter and connector ORDER on the instrument: it was read off the layout tables, and WaveWrap's mod dial and Mod jack both come before its signal ones
 - OscA's harmonic ROLL-OFF is unverified - the osca/ captures look filtered (saw reads -16 dB at h2 against an ideal -6), so a capture with a known patch is needed; waveform identities and pulse duties ARE confirmed
-- Compressor UI: draw the settings graphically (threshold, ratio, RefLvl as a transfer curve) - CT's idea 2026-09-07. The live half is DONE: the engine now drives the meter
 - Extend engine-driven meters/LEDs beyond the compressor and the LFOs: every other module with a volumeType or LEDs still shows only what the instrument last sent
 - Compressor level probe BUILT and validated; now use it for the unmeasured absolute levels: mixer level-dial law, mixer -6/-12 Pad, 4-Out Pad, FxtoIn/2-Out absolute references
 - Compressor DETECTOR: test the PEAK-ON-MAX(|L|,|R|) hypothesis - two experiments that need no absolute calibration. Feeding both channels vs one must NOT move the trigger point if it is a max; a narrow pulse against a sine at equal internal amplitude separates peak from RMS
@@ -184,7 +183,7 @@ PROTOCOL AND SECOND OPINIONS (each is a code comment needing hardware or a manua
 - Fx-In (type 127) may belong in the FX area only: check G2Demo's per-type area mask before restricting the palette (no hardware needed; 2026-12-08)
 
 PLUG-IN (VST3 AND AU)
-- MIDI out from NoteSend and CtrlSend on This and channels 1-16 (reference §62.2): they leave the G2 by MIDI; the VST3 has a MIDI Out bus for it (SynthLib wantsMidiOut), the app a CoreMIDI output
+- MIDI out from NoteSend, CtrlSend, PCSend, NoteZone and Automate (the last three silent without it) on This and channels 1-16; CtrlRcv gets no CCs in the plug-in (reference §62.2): they leave the G2 by MIDI; the VST3 has a MIDI Out bus for it (SynthLib wantsMidiOut), the app a CoreMIDI output
 - One plug-in instance talks to the G2 (CT 2026-10-25): exactly one instance on the machine, across hosts as well as within one, owns the USB connection - an exclusive flock() on a lock file beside prefs.txt, which the system releases on quit or crash; the others stay offline, say the G2 is in use elsewhere, and take over once it is free
 - ./do-uncrustify does not cover plugin/ or SynthLib/plugin/, so the plug-in sources and both format wrappers are unformatted
 - G2Alike instances share EDITOR state: each has its own document (four slots) and engine since 2026-09-11, but two open editors still share palette.c, menus.c, splitView.c, mutatorUI.c, paramOverlay.c and SynthLib's click regions and popups, plus the panels and drag flags kept out of the document because static tables point at them (gTopbarControls, gPatchSettingsEdit, gPerfSettingsEdit, gPatchParamsEdit, gPatchNotesEdit, gPatchParamRects) - scroll, zoom and an open panel follow you between editors

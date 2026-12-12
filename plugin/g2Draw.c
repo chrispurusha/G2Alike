@@ -187,6 +187,41 @@ void g2_draw_enter(void * doc) {
     g2_document_select((tG2Document *)doc);
 }
 
+// notes §18
+#define LEVELS_MAX    (64)
+
+static struct {
+    const void *      doc;
+    tSynthLibLevels * levels;
+} gLevels[LEVELS_MAX];
+
+void g2_draw_set_levels(void * doc, void * levels) {
+    int free = -1;
+
+    for (int i = 0; i < LEVELS_MAX; i++) {
+        if (gLevels[i].doc == doc) {
+            gLevels[i].levels = (tSynthLibLevels *)levels;
+            gLevels[i].doc    = (levels != NULL) ? doc : NULL;
+            return;
+        }
+        free = ((free < 0) && (gLevels[i].doc == NULL)) ? i : free;
+    }
+
+    if ((levels != NULL) && (free >= 0)) {
+        gLevels[free].doc    = doc;
+        gLevels[free].levels = (tSynthLibLevels *)levels;
+    }
+}
+
+static tSynthLibLevels * levels_of(const void * doc) {
+    for (int i = 0; i < LEVELS_MAX; i++) {
+        if ((doc != NULL) && (gLevels[i].doc == doc)) {
+            return gLevels[i].levels;
+        }
+    }
+    return NULL;
+}
+
 void g2_draw_init(void) {
     // The same session-wide drawing state the application sets from synthlibWindow.c. Shared
     // rather than repeated, so the plug-in and the application cannot drift apart on it.
@@ -412,6 +447,7 @@ void g2_draw_frame(int pixelWidth, int pixelHeight, double backingScale) {
     }
 
     // notes §14
+    top_bar_set_levels(levels_of(g2_document_current()));   // notes §18
     render_top_bar();
 
     // notes §15

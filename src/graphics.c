@@ -143,6 +143,12 @@ void render_scrollbars(void) {
     render_pane_scrollbars();
 }
 
+static bool sFrameDeferred = false;
+
+static bool window_on_screen(void) {
+    return (glfwGetWindowAttrib((GLFWwindow *)synthlib_window(), GLFW_ICONIFIED) == 0) && (platform_window_covered() == false);
+}
+
 void wake_glfw(void) {
     // synthlib_request_redraw() already does both of these (safe to call from any thread).
     synthlib_request_redraw();
@@ -1106,6 +1112,9 @@ void render_frame(void) {
             }
         }
     }
+#ifdef __APPLE__
+    top_bar_set_levels(audio_output_levels());   // topbarRender notes §7
+#endif
     render_top_bar();
     palette_render();
 
@@ -1160,8 +1169,14 @@ void do_graphics_loop(void) {
         }
         reDraw = synthlib_consume_redraw();
 
-        if (reDraw == true) {
-            render_frame();
+        // notes §48: no frame while the window cannot be seen; the one asked for is drawn when it can
+        if ((reDraw == true) || (sFrameDeferred == true)) {
+            if (window_on_screen()) {
+                render_frame();
+                sFrameDeferred = false;
+            } else {
+                sFrameDeferred = true;
+            }
         }
         // See backdoor.c's own header comment — a cheap no-op access() check
         // every iteration when idle, and completely skipped (returns
@@ -1178,7 +1193,9 @@ void do_graphics_loop(void) {
         // The selection is only valid for the slot, location and patch currently on screen.
         selection_validate();
 
-        if ((gModuleDrag.active == true) || (gCableDrag.active == true) || (gContextMenu.active == true)) {
+        if (sFrameDeferred == true) {
+            glfwWaitEventsTimeout(0.25);   // look again for the window coming back into view
+        } else if ((gModuleDrag.active == true) || (gCableDrag.active == true) || (gContextMenu.active == true)) {
             tCoord at = {0};
 
             get_global_gui_scaled_mouse_coord(&at);

@@ -50,3 +50,7 @@ void register_sleep_wake_notifications(void) {
 bool platform_any_mouse_button_down(void) {
     return ((GetAsyncKeyState(VK_LBUTTON) | GetAsyncKeyState(VK_RBUTTON) | GetAsyncKeyState(VK_MBUTTON)) & 0x8000) != 0;
 }
+
+bool platform_window_covered(void) {
+    return false;   // minimising is caught by GLFW in graphics.c; occlusion is not looked for here
+}

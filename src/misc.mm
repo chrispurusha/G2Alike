@@ -87,3 +87,14 @@ void register_sleep_wake_notifications(void) {
 bool platform_any_mouse_button_down(void) {
     return [NSEvent pressedMouseButtons] != 0;
 }
+
+// covered by other windows, minimised or on a hidden Space: nothing of the app can be seen
+bool platform_window_covered(void) {
+    for (NSWindow * window in [NSApp windows]) {
+        if ([window isVisible] && ![window isMiniaturized] && (([window occlusionState] & NSWindowOcclusionStateVisible) != 0)) {
+            return false;
+        }
+    }
+
+    return true;
+}

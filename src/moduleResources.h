@@ -4398,6 +4398,11 @@ const tGraphLocation     graphLocationList[] = {
     // OscA has no Shape dial, so this graph is static per waveform — a legible enlargement of the
     // picker icon rather than a live display, which is the honest description of what it adds.
     {moduleTypeOscA,       {{   -3,   3}, {  30, 10}}, anchorTopRight  },
+    // OscC and LfoA left of their Bypass, lower than OscA's so the Wave label below stays clear (moduleGraphics notes §100)
+    {moduleTypeOscC,       {{  -12,   3}, {  30,  8}}, anchorTopRight  },
+    {moduleTypeLfoA,       {{  -12,   3}, {  30,  8}}, anchorTopRight  },
+    // LevScaler's gain across the keyboard, between its In socket and the Kbt button (moduleGraphics notes §101)
+    {moduleTypeLevScaler,  {{  -12,   3}, {  40, 10}}, anchorTopRight  },
     {moduleTypeEnvADSR,    {{   20,   8}, {  60, 16}}, anchorTopLeft   },
     {moduleTypeFltClassic, {{    0,  10}, {  30, 10}}, anchorTopMiddle },
     // Of the seven filter modules, FltVoice and FltMulti draw no graph (CT); FltStatic's is below.
