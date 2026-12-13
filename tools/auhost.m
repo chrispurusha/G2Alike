@@ -246,13 +246,10 @@ int main(int argc, const char * argv[]) {
                 dispatch_after(dispatch_time(DISPATCH_TIME_NOW,
                                              (int64_t)((seconds - 0.25) * NSEC_PER_SEC)),
                                dispatch_get_main_queue(), ^{
-                    NSRect     f   = [window frame];
-                    NSRect     c   = [window contentRectForFrameRect:f];
-                    CGFloat    top = NSMaxY([[NSScreen mainScreen] frame]) - NSMaxY(c);
-                    NSString * cmd = [NSString stringWithFormat:
-                                      @"/usr/sbin/screencapture -x -R %d,%d,%d,%d '%s'",
-                                      (int)c.origin.x, (int)top, (int)c.size.width, (int)c.size.height,
-                                      shotPath];
+                    // the window itself, not a rectangle of the screen: another app's window on top
+                    // would otherwise be in the picture
+                    NSString * cmd = [NSString stringWithFormat:@"/usr/sbin/screencapture -x -o -l %ld '%s'",
+                                      (long)[window windowNumber], shotPath];
 
                     system([cmd UTF8String]);
                 });
