@@ -4057,3 +4057,12 @@ step a 24 kHz tick at Sync n is bpm x 2^56 / (1,440,000 x 2^n) and a beat is 1,4
 2^(56 - n) a beat whatever the tempo, and the phase at the block's end is the host's beat there times that. So the
 clock follows loops, jumps and tempo changes with nothing to catch up. With no host clock (the application, a host
 that gives nothing) the G2's own master clock rules, as before.
+
+## 229. The parameter snapshot is copied only when it has changed (2026-12-14)
+`read_params()` copied the whole `tSoundEngineParams` three times every block - into a scratch copy, into
+`gLastGoodParams` and out by value - whether or not anything had been published. It now remembers the `gParamsSeq` it
+last read whole (`gLastGoodSeq`, per engine) and, while that is unchanged, hands back a pointer to the copy it already
+has; the block's own copy (`params = *read_params()`) stays, because `params` is shared by the slots a thread renders
+and is written to. Measured through G2AlikeMaths at 48 kHz, 128-frame blocks: a one-oscillator patch 38.3 to 31.8 us a
+block silent and 60.8 to 52.2 with a note held; with a Reverb in the FX area 64.4 to 59.1 silent, 79.3 to 72.2 with a
+note. Output bit-identical over 8 s of notes, releases and parameter changes; the library's 679 checks pass.
