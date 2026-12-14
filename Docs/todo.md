@@ -74,6 +74,7 @@ General (priority order)
 - PShift/Scratch at a 176.4/192 kHz engine: the 100 ms Delay window (19,300 samples) overruns FXBUF_SAMPLES (16384) and is clamped to ~85 ms
 - ZeroCnt's counter may run every 96 kHz sample, as the Pitch Tracker's does, rather than on the 24 kHz tick (§70.7a): check which rate matches the G2's stepped readings
 - Possible (not definite) inconsistency in the drum synth noise filter sweep on our engine. Although - I think the hardware is also inconsistent for noise filter sweep. May be deliberate. Check against references.
+- Undo and redo (owner 2026-12-14: every app and plug-in needs them): G2Alike has them for patch edits (`undo.c`); move its stack onto SynthLib's shared one when built (SynthLib `TODO.md`), and check the plug-in's undo agrees with the host's for parameter edits
 
 USER REQUESTS (reported 2026-08-22; none blocking)
 - Add a top-level Edit menu (Undo, Redo, Cut, Copy, Paste, Delete, Paste Params, Select All)
