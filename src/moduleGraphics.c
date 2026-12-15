@@ -65,7 +65,8 @@ typedef struct {
     uint32_t          paramIndex;
 } tParamClickCtx;
 
-static tParamClickCtx     sParamClickCtx[MAX_SLOTS][locationMax][MAX_NUM_MODULES][MAX_NUM_PARAMETERS];
+// Every context below goes to the registry by value (register_click_region_copy(), SynthLib
+// clickRegion.h notes §7): the registry keeps the copy, so none needs a static home.
 
 // Where the Channel Select group being pressed was drawn. One press is in flight at a time, so one
 // rectangle is enough — and it is only meaningful between this press and its own release, which is
@@ -77,23 +78,17 @@ typedef struct {
     tModuleKey        key;
 } tModuleClickCtx;
 
-static tModuleClickCtx    sModuleClickCtx[MAX_SLOTS][locationMax][MAX_NUM_MODULES];
-
 typedef struct {
     eCanvasWidgetKind kind;
     tModuleKey        key;
     uint32_t          modeIndex;
 } tModeClickCtx;
 
-static tModeClickCtx      sModeClickCtx[MAX_SLOTS][locationMax][MAX_NUM_MODULES][MAX_NUM_MODES];
-
 typedef struct {
     eCanvasWidgetKind kind;
     tModuleKey        key;
     uint32_t          connectorIndex;
 } tConnectorClickCtx;
-
-static tConnectorClickCtx sConnectorClickCtx[MAX_SLOTS][locationMax][MAX_NUM_MODULES][MAX_NUM_CONNECTORS];
 
 // The drag fields every parameter drag starts with - from the widget or from a graph handle.
 static void param_drag_start(tModule * module, uint32_t paramIndex) {
@@ -407,14 +402,10 @@ static void drag_area_click_handler(tCoord coord, eClickPhase phase, void * user
 }
 
 // notes §14
-static void * morph_click_ctx(const tModule * module, uint32_t index) {
-    tParamClickCtx * ctx = &sParamClickCtx[module->key.slot][module->key.location][module->key.index][index];
-
-    *ctx = (tParamClickCtx){
-        eCanvasWidgetMorph, module->key, index
+static tParamClickCtx morph_click_ctx(const tModule * module, uint32_t index) {
+    return (tParamClickCtx){
+               eCanvasWidgetMorph, module->key, index
     };
-
-    return ctx;
 }
 
 // Defined further down, beside the wave models they draw from.
@@ -819,11 +810,11 @@ tRectangle render_param_common(tRectangle rectangle, tModule * module, uint32_t 
             break;
         }
     }
-    sParamClickCtx[module->key.slot][module->key.location][module->key.index][paramIndex] = (tParamClickCtx){
+    tParamClickCtx paramCtx = {
         eCanvasWidgetParam, module->key, paramIndex
     };
-    register_click_region(widgetRect, eClickLayerCanvas, param_click_handler,
-                          &sParamClickCtx[module->key.slot][module->key.location][module->key.index][paramIndex]);
+
+    register_click_region_copy(widgetRect, eClickLayerCanvas, param_click_handler, &paramCtx, sizeof(paramCtx));
     param_overlay_note_param(module, paramIndex, rectangle, buff);
     COPY_STRING(sLastValueText, buff);
 
@@ -875,7 +866,12 @@ bool param_is_under_cursor(const tModule * module, uint32_t paramIndex, tCoord c
     if ((module == NULL) || (paramIndex >= MAX_NUM_PARAMETERS)) {
         return false;
     }
-    return click_region_at(coord) == &sParamClickCtx[module->key.slot][module->key.location][module->key.index][paramIndex];
+    const tParamClickCtx * ctx = (const tParamClickCtx *)click_region_at(coord);
+
+    // notes §23: by contents - the registry's copy has no fixed address
+    return (ctx != NULL) && (ctx->kind == eCanvasWidgetParam) && (ctx->paramIndex == paramIndex)
+           && (ctx->key.slot == module->key.slot) && (ctx->key.location == module->key.location)
+           && (ctx->key.index == module->key.index);
 }
 
 void render_mode_common(tRectangle rectangle, tModule * module, uint32_t modeRef, uint32_t modeIndex) {
@@ -903,11 +899,11 @@ void render_mode_common(tRectangle rectangle, tModule * module, uint32_t modeRef
             modeDialRect.coord.y                                                               += (modeLocationList[modeRef].label != NULL) ? (modeLabelH * 2.0) : modeLabelH;
             modeDialRect.size.h                                                                 = modeDialRect.size.w;
             module->mode[modeIndex].rectangle                                                   = render_dial_with_text(moduleArea, modeDialRect, (char *)modeLocationList[modeRef].label, buff, modeLabelH, modeValue, modeLocationList[modeRef].range, 0, (tRgb)RGB_GREY_5); // TODO: Check if Mode can be morphed
-            sModeClickCtx[module->key.slot][module->key.location][module->key.index][modeIndex] = (tModeClickCtx){
+            tModeClickCtx modeCtx = {
                 eCanvasWidgetMode, module->key, modeIndex
             };
-            register_click_region(module->mode[modeIndex].rectangle, eClickLayerCanvas, mode_click_handler,
-                                  &sModeClickCtx[module->key.slot][module->key.location][module->key.index][modeIndex]);
+
+            register_click_region_copy(module->mode[modeIndex].rectangle, eClickLayerCanvas, mode_click_handler, &modeCtx, sizeof(modeCtx));
             break;
         }
         case paramTypeToggle:
@@ -950,11 +946,11 @@ void render_mode_common(tRectangle rectangle, tModule * module, uint32_t modeRef
                 render_wave_icon(module->mode[modeIndex].rectangle, module->type, modeValue,
                                  module_wave_icon_shape(module->type));
             }
-            sModeClickCtx[module->key.slot][module->key.location][module->key.index][modeIndex] = (tModeClickCtx){
+            tModeClickCtx modeCtx = {
                 eCanvasWidgetMode, module->key, modeIndex
             };
-            register_click_region(module->mode[modeIndex].rectangle, eClickLayerCanvas, mode_click_handler,
-                                  &sModeClickCtx[module->key.slot][module->key.location][module->key.index][modeIndex]);
+
+            register_click_region_copy(module->mode[modeIndex].rectangle, eClickLayerCanvas, mode_click_handler, &modeCtx, sizeof(modeCtx));
             break;
         }
         default:
@@ -1047,8 +1043,6 @@ void render_volume_common(tRectangle rectangle, tModule * module, uint32_t volum
 // A read-only readout — see tDisplayLocation. No click region is registered for it: it is not a
 // control, and giving it one would put a dead target over the module body where a right-click should
 // still reach the module's own menu.
-static tModuleClickCtx sDrumPresetClickCtx[MAX_SLOTS][locationMax][MAX_NUM_MODULES];
-
 static void drum_preset_click_handler(tCoord coord, eClickPhase phase, void * userData) {
     if (phase == eClickRelease) {
         open_drum_preset_menu(coord, ((tModuleClickCtx *)userData)->key);
@@ -1079,7 +1073,6 @@ void render_display_common(tRectangle rectangle, tModule * module, uint32_t disp
 
         case displayTypeDrumPreset:
         {
-            tModuleClickCtx * ctx    = &sDrumPresetClickCtx[slot][module->key.location][module->key.index];
             double            width  = 0.0;
 
             // As wide as the widest name, so the button does not change size as the dials move.
@@ -1094,10 +1087,11 @@ void render_display_common(tRectangle rectangle, tModule * module, uint32_t disp
                                                    drum_synth_preset_name((uint32_t)drum_synth_preset_matching(module->param[variation])),
                                                    (tRgb)RGB_BACKGROUND_GREY);
 
-            *ctx = (tModuleClickCtx){
+            tModuleClickCtx   ctx    = {
                 eCanvasWidgetModule, module->key
             };
-            register_click_region(button, eClickLayerCanvas, drum_preset_click_handler, ctx);
+
+            register_click_region_copy(button, eClickLayerCanvas, drum_preset_click_handler, &ctx, sizeof(ctx));
             break;
         }
 
@@ -1259,11 +1253,12 @@ void render_connector_common(tRectangle rectangle, tModule * module, tConnectorD
     module->connector[connectorIndex].rectangle.size.w                                           += 2.0 * CONNECTOR_HIT_PADDING;
     module->connector[connectorIndex].rectangle.size.h                                           += 2.0 * CONNECTOR_HIT_PADDING;
 
-    sConnectorClickCtx[module->key.slot][module->key.location][module->key.index][connectorIndex] = (tConnectorClickCtx){
+    tConnectorClickCtx connectorCtx = {
         eCanvasWidgetConnector, module->key, connectorIndex
     };
-    register_click_region(module->connector[connectorIndex].rectangle, eClickLayerCanvas, connector_click_handler,
-                          &sConnectorClickCtx[module->key.slot][module->key.location][module->key.index][connectorIndex]);
+
+    register_click_region_copy(module->connector[connectorIndex].rectangle, eClickLayerCanvas, connector_click_handler,
+                               &connectorCtx, sizeof(connectorCtx));
 
     if (!shaded) {
         set_rgb_colour((tRgb)RGB_BLACK);
@@ -1963,7 +1958,7 @@ typedef struct {
     tRectangle             graphBox;        // on screen
 } tGraphHandleCtx;
 
-static tGraphHandleCtx sGraphHandleCtx[MAX_SLOTS][locationMax][MAX_NUM_MODULES][GRAPH_HANDLES_MAX];
+_Static_assert(sizeof(tGraphHandleCtx) <= CLICK_REGION_CTX_SIZE, "tGraphHandleCtx must fit a click region's context");
 
 // notes §87: a press on a handle starts the parameter's own drag - focus, undo, links, morph - but
 // without capturing the cursor, which a pointer-following value needs to see.
@@ -1996,7 +1991,6 @@ static void graph_handle_register(tModule * module, uint32_t handleIndex, uint32
     if (handleIndex >= GRAPH_HANDLES_MAX) {
         return;
     }
-    tGraphHandleCtx * ctx   = &sGraphHandleCtx[module->key.slot][module->key.location][module->key.index][handleIndex];
     double            scale = screenBox.size.w / graphRect.size.w;
     double            hit   = GRAPH_HANDLE_SIZE * GRAPH_HANDLE_HIT * scale;
     tRectangle        area  = {{
@@ -2004,12 +1998,13 @@ static void graph_handle_register(tModule * module, uint32_t handleIndex, uint32
                                    screenBox.coord.y + ((centre.y - graphRect.coord.y) * scale) - (hit / 2.0)
                                },      {hit,hit}};
 
-    *ctx = (tGraphHandleCtx){
+    tGraphHandleCtx   ctx   = {
         {
             eCanvasWidgetParam, module->key, paramIndex
         }, value, value2, param2, item, screenBox
     };
-    register_click_region(area, eClickLayerCanvas, graph_handle_click_handler, ctx);
+
+    register_click_region_copy(area, eClickLayerCanvas, graph_handle_click_handler, &ctx, sizeof(ctx));
 }
 
 static void graph_handle_draw(tCoord centre, bool live) {
@@ -3120,7 +3115,6 @@ static void render_keyquant_keyboard(tRectangle rectangle, tModule * module) {
     double                 whiteWidth                       = box.size.w / (double)KEYBOARD_WHITE_KEYS;
     double                 blackWidth                       = whiteWidth * 0.6;
     double                 blackHeight                      = box.size.h * 0.6;
-    tParamClickCtx *       ctx                              = sParamClickCtx[module->key.slot][module->key.location][module->key.index];
 
     // White keys first and black keys after, so the black ones are painted - and, because the most
     // recently registered click region wins, clicked - on top. Each key hands the click to its own
@@ -3129,11 +3123,12 @@ static void render_keyquant_keyboard(tRectangle rectangle, tModule * module) {
         uint32_t   param = kWhiteParam[key];
         tRectangle shape = {{box.coord.x + (key * whiteWidth), box.coord.y}, {whiteWidth, box.size.h}};
 
-        ctx[param] = (tParamClickCtx){
+        tParamClickCtx ctx   = {
             eCanvasWidgetParam, module->key, param
         };
+
         set_rgb_colour((module->param[variation][param].value != 0) ? (tRgb)RGB_GREEN_ON : (tRgb)RGB_GREY_9);
-        register_click_region(render_rectangle(moduleArea, shape), eClickLayerCanvas, param_click_handler, &ctx[param]);
+        register_click_region_copy(render_rectangle(moduleArea, shape), eClickLayerCanvas, param_click_handler, &ctx, sizeof(ctx));
         set_rgb_colour((tRgb)RGB_BLACK);
         render_line(moduleArea, shape.coord, (tCoord){shape.coord.x, shape.coord.y + shape.size.h}, 1.0);
     }
@@ -3142,11 +3137,12 @@ static void render_keyquant_keyboard(tRectangle rectangle, tModule * module) {
         uint32_t   param = kBlackParam[key];
         tRectangle shape = {{box.coord.x + (kBlackAt[key] * whiteWidth) - (blackWidth / 2.0), box.coord.y}, {blackWidth, blackHeight}};
 
-        ctx[param] = (tParamClickCtx){
+        tParamClickCtx ctx   = {
             eCanvasWidgetParam, module->key, param
         };
+
         set_rgb_colour((module->param[variation][param].value != 0) ? (tRgb)RGB_GREEN_3 : (tRgb)RGB_GREY_2);
-        register_click_region(render_rectangle(moduleArea, shape), eClickLayerCanvas, param_click_handler, &ctx[param]);
+        register_click_region_copy(render_rectangle(moduleArea, shape), eClickLayerCanvas, param_click_handler, &ctx, sizeof(ctx));
     }
 
     set_rgb_colour((tRgb)RGB_BLACK);
@@ -3154,8 +3150,6 @@ static void render_keyquant_keyboard(tRectangle rectangle, tModule * module) {
     render_line(moduleArea, (tCoord){box.coord.x, box.coord.y + box.size.h}, (tCoord){box.coord.x + box.size.w, box.coord.y + box.size.h}, 1.0);
     render_line(moduleArea, (tCoord){box.coord.x + box.size.w, box.coord.y}, (tCoord){box.coord.x + box.size.w, box.coord.y + box.size.h}, 1.0);
 }
-
-static tModuleClickCtx sGraphAreaCtx[MAX_SLOTS][locationMax][MAX_NUM_MODULES];
 
 static void graph_area_click_handler(tCoord coord, eClickPhase phase, void * userData) {
     (void)coord;
@@ -3180,7 +3174,7 @@ static void guard_graph_areas(tRectangle rectangle, tModule * module) {
     double                 scale = module->rectangle.size.w / rectangle.size.w;
     const tGraphLocation * graphLoc;
 
-    sGraphAreaCtx[module->key.slot][module->key.location][module->key.index] = (tModuleClickCtx){
+    tModuleClickCtx        ctx   = {
         eCanvasWidgetNone, module->key
     };
 
@@ -3192,8 +3186,7 @@ static void guard_graph_areas(tRectangle rectangle, tModule * module) {
                              },
                              {box.size.w * scale, box.size.h * scale}};
 
-        register_click_region(screen, eClickLayerCanvas, graph_area_click_handler,
-                              &sGraphAreaCtx[module->key.slot][module->key.location][module->key.index]);
+        register_click_region_copy(screen, eClickLayerCanvas, graph_area_click_handler, &ctx, sizeof(ctx));
     }
 }
 
@@ -3472,12 +3465,12 @@ void render_module(tModule * module) {
         set_rgb_colour(rgb);
         module->rectangle = render_rectangle_with_border(moduleArea, moduleRectangle);
     }
-    sModuleClickCtx[module->key.slot][module->key.location][module->key.index] = (tModuleClickCtx){
+    tModuleClickCtx moduleCtx = {
         eCanvasWidgetModule, module->key
     };
+
     // notes §70
-    register_click_region(module->rectangle, eClickLayerCanvas, drag_area_click_handler,
-                          &sModuleClickCtx[module->key.slot][module->key.location][module->key.index]);
+    register_click_region_copy(module->rectangle, eClickLayerCanvas, drag_area_click_handler, &moduleCtx, sizeof(moduleCtx));
 
     if (is_selected(module->key)) {
         double t = 2.0;
@@ -3852,12 +3845,14 @@ void render_morph_groups(void) {
             // above it, where it previously started at the rect's own y.
             tRectangle dialRect = render_dial_with_text(mainArea, (tRectangle){{rectangle.coord.x, rectangle.coord.y + 16 + textHeight}, {rectangle.size.w, rectangle.size.w}}, NULL, dialValueStr, textHeight, module->param[variation][i].value, 128, module->param[variation][i].morphRange[gMorphGroupFocus], dialColour);
 
-            register_click_region(dialRect, eClickLayerPanel, morph_param_click_handler,
-                                  morph_click_ctx(module, i));
+            tParamClickCtx dialCtx = morph_click_ctx(module, i);
+
+            register_click_region_copy(dialRect, eClickLayerPanel, morph_param_click_handler, &dialCtx, sizeof(dialCtx));
 
             gMorphLabelRect[i] = draw_button(mainArea, (tRectangle){{rectangle.coord.x - 5, rectangle.coord.y + 57}, {STANDARD_TEXT_HEIGHT * 4, textHeight}}, label, (tRgb)RGB_BACKGROUND_GREY);
-            register_click_region(gMorphLabelRect[i], eClickLayerPanel, morph_param_click_handler,
-                                  morph_click_ctx(module, (uint32_t)(i + NUM_MORPHS)));
+            tParamClickCtx labelCtx = morph_click_ctx(module, (uint32_t)(i + NUM_MORPHS));
+
+            register_click_region_copy(gMorphLabelRect[i], eClickLayerPanel, morph_param_click_handler, &labelCtx, sizeof(labelCtx));
 
             rectangle.coord.x += (STANDARD_TEXT_HEIGHT * 4) + 5;
         }
