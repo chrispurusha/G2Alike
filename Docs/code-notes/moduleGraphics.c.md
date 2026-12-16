@@ -1389,3 +1389,41 @@ elsewhere still ends it, because the click layer always delivers the release to 
 In Classic the ten LEDs sit inset in a black box, two units apart, which left more black than lamp. In the Shaded
 look they are drawn as the level bars are: each lamp the meter's full width and a tenth of its height, SynthLib's
 lens drawing its own rim, no box behind. The scale marks beside them already work from the same pitch.
+
+## 107. Handles on the DrumSynth, LevScaler and Operator scaling graphs (2026-12-16)
+
+The envelope graphs' handles (§87), on three more graphs. LevScaler and Operator's keyboard-scaling
+graph place each handle through one function (`levscaler_handle_at()`, `kbscale_handle_at()`) that both
+the drawing and the drag use, and `graph_sweep_value()` finds the value by trying every one of the
+parameter's values and keeping the one that lands nearest the pointer, as `env_handle_value()` does.
+
+- LevScaler: L halfway from the bottom key to the breakpoint, up and down; BP sideways, on the curve
+  where it crosses 0 dB; R halfway to the top key. With BP at either end its side's handle sits on it
+  and has no slope to show.
+- Operator: Ldepth and Rdepth where the curve reaches its full offset (KBSCALE_FULL_SPAN either side
+  of BrPt, or the box's edge), up and down - on a minus curve, down is deeper; BrPt sideways. The
+  curve menus stay as they are. Handles 4 to 6, after the envelope graph's.
+- DrumSynth: one handle per voice (Master, Slave, Noise) and one for the bend, at (decay, level):
+  sideways sets the Dcy, up and down the Lev (Amt for the bend), on an absolute 0..127 scale. They do
+  NOT sit on the curve, which is the three voices summed against their own peak. The time axis spans
+  the longest voice, so while a voice's Dcy is dragged the span is taken with that Dcy at its value at
+  the drag's start (`drum_span_at_drag()`); otherwise dragging the longest voice would rescale the
+  axis under the pointer. A bend longer than the picture sits on its right edge.
+
+## 108. FltMulti and FltVoice response graphs (2026-12-16, CT)
+
+Until now these two had no graph (CT's earlier call, reversed by CT on 2026-12-16). Both draw from the
+engine itself: `sound_engine_fltmulti_magnitude()` and `sound_engine_fltvoice_magnitude()` in G2AlikeMaths'
+`soundEngine.c` solve the Chamberlin section both run (sound-engine reference §10.2 and §56) for its steady
+response at the engine's 96 kHz, as complex gains in z - so a graph is the engine's own filter, including
+FltMulti's half-sample output corrections and the cutoff's 20.8 kHz ceiling, not an analogue prototype.
+
+- **The axis is fixed, 20 Hz to 20 kHz, log**, unlike the other filters' cutoff-centred axis (§65):
+  FltMulti's three outputs share one cutoff but FltVoice has four formants and no cutoff to centre on, and
+  one axis for both keeps them comparable. +-24 dB fills the box, 0 dB at 60% down, as the other filters.
+- **FltMulti draws all three outputs**: LP green, BP orange, HP yellow, LP on top - all three sockets can be
+  in use at once. GC, Res and the 6/12 dB switch are all in it; Kbt and the Pitch inputs are not (they move
+  the cutoff per voice), nor anything with the module off, which draws flat.
+- **FltVoice draws its dials only**: the Vowel dial's blend of its three vowels, Freq's shift, Res and
+  Level. The Vowel and FreqMod inputs move it per voice and are left out.
+- The boxes sit across the top of each face, 7% down so they clear the module's name.

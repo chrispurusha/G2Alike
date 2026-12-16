@@ -2107,6 +2107,39 @@ static uint32_t env_level_from_pointer(tModuleKey key, tRectangle graphBox, tCoo
     return env_handle_value(key, graphBox, pointer, item, true);
 }
 
+// Where a graph's handle sits for a given set of parameters - shared by its drawing and its drag.
+typedef tCoord (*tGraphPointAt)(const tParam * params, tRectangle box, int32_t item);
+
+// notes §107: as env_handle_value(), for any graph that can say where its handle sits - every value of
+// the parameter is tried and the one landing nearest the pointer kept, the current one on a tie.
+static uint32_t graph_sweep_value(tModuleKey key, tRectangle box, tCoord pointer, int32_t item, uint32_t which,
+                                  tGraphPointAt at, bool vertical) {
+    tModule * module   = get_module(key);
+    tParam    params[MAX_NUM_PARAMETERS];
+
+    if (module == NULL) {
+        return 0;
+    }
+    memcpy(params, module->param[gPatchDescr[key.slot].activeVariation], sizeof(params));
+    uint32_t  current  = params[which].value;
+    uint32_t  range    = paramLocationList[params[which].paramRef].range;
+    uint32_t  best     = current;
+    double    bestMiss = INFINITY;
+
+    for (uint32_t candidate = 0; candidate < range; candidate++) {
+        params[which].value = candidate;
+        tCoord point = at(params, box, item);
+        double miss  = vertical ? fabs(point.y - pointer.y) : fabs(point.x - pointer.x);
+
+        if ((miss < bestMiss - 1.0e-9) || ((fabs(miss - bestMiss) <= 1.0e-9) && (candidate == current))) {
+            best     = candidate;
+            bestMiss = miss;
+        }
+    }
+
+    return best;
+}
+
 static void render_envelope_graph(tRectangle rectangle, tModule * module) {
     const tGraphLocation * graphLoc      = find_graph_location(module->type);
     uint32_t               variation     = gPatchDescr[module->key.slot].activeVariation;
@@ -2358,6 +2391,56 @@ static void render_filter_response_graph(tRectangle rectangle, tModule * module)
         double here    = (fabs(x - cutoffX) < (FILTER_GRAPH_FINE_SPAN * step)) ? (step / FILTER_GRAPH_FINE_STEPS) : step;
 
         x         = fmin(cutoffX + ((floor(((x - cutoffX) / here) + 1e-9) + 1.0) * here), 1.0);
+    }
+}
+
+// notes §108 - FltMulti's three outputs and FltVoice's formants, from the engine's own section, on a
+// fixed 20 Hz - 20 kHz axis: these two have no single cutoff to centre on.
+#define SVF_GRAPH_LOW_HZ     (20.0)
+#define SVF_GRAPH_OCTAVES    (10.0)
+#define SVF_GRAPH_STEPS      (120)
+#define SVF_GRAPH_DB         (24.0)   // +-24 dB fills the box, as for the other filters
+
+static double svf_graph_magnitude(const tModule * module, const tParam * p, uint32_t output, double hz) {
+    return (module->type == moduleTypeFltMulti) ? sound_engine_fltmulti_magnitude(p, output, hz) : sound_engine_fltvoice_magnitude(p, hz);
+}
+
+static void render_svf_response_graph(tRectangle rectangle, tModule * module) {
+    const tGraphLocation * graphLoc  = find_graph_location(module->type);
+
+    if ((graphLoc == NULL) || ((module->type != moduleTypeFltMulti) && (module->type != moduleTypeFltVoice))) {
+        return;
+    }
+    const tParam *         p         = module->param[gPatchDescr[module->key.slot].activeVariation];
+    tRectangle             graphRect = adjust_rectangle(rectangle, graphLoc->rectangle, graphLoc->anchor, module);
+    double                 baseY     = graphRect.coord.y + (graphRect.size.h * 0.6);
+    const tRgb             colour[3] = {RGB_GREEN_ON, RGB_ORANGE_1, RGB_YELLOW_7};   // LP, BP, HP
+    uint32_t               outputs   = (module->type == moduleTypeFltMulti) ? 3u : 1u;
+
+    render_graph_box(graphRect);
+    set_rgb_colour((tRgb)RGB_GREY_5);
+    render_line(moduleArea, (tCoord){graphRect.coord.x, baseY}, (tCoord){graphRect.coord.x + graphRect.size.w, baseY}, 1.0);
+
+    for (uint32_t out = outputs; out-- > 0u;) {   // LP last, on top
+        tCoord prev       = {0};
+        bool   prevOnPage = false;
+
+        set_rgb_colour(colour[out]);
+
+        for (int i = 0; i <= SVF_GRAPH_STEPS; i++) {
+            double x      = (double)i / (double)SVF_GRAPH_STEPS;
+            double hz     = SVF_GRAPH_LOW_HZ * exp2(x * SVF_GRAPH_OCTAVES);
+            double db     = 20.0 * log10(fmax(svf_graph_magnitude(module, p, out, hz), 1e-4));
+            double level  = fmax(-1.0, fmin(1.0, db / SVF_GRAPH_DB));
+            bool   onPage = (level > -1.0);
+            tCoord point  = {graphRect.coord.x + (x * graphRect.size.w), baseY - (level * graphRect.size.h * 0.38)};
+
+            if ((i > 0) && (onPage || prevOnPage)) {
+                render_line(moduleArea, prev, point, 1.5);
+            }
+            prev       = point;
+            prevOnPage = onPage;
+        }
     }
 }
 
@@ -2886,6 +2969,60 @@ static double drum_decay_at(double t, double seconds) {
     return (progress >= 1.0) ? 0.0 : env_fall_level(0u, progress);
 }
 
+// notes §107 - a handle per voice and one for the bend: across its decay, up and down its level.
+static const uint32_t kDrumHandleDecay[] = {DRUM_GRAPH_MASTER_DCY, DRUM_GRAPH_SLAVE_DCY, DRUM_GRAPH_NOISE_DCY, DRUM_GRAPH_BEND_DCY};
+static const uint32_t kDrumHandleLevel[] = {DRUM_GRAPH_MASTER_LEV, DRUM_GRAPH_SLAVE_LEV, DRUM_GRAPH_NOISE_LEV, DRUM_GRAPH_BEND_AMT};
+#define DRUM_HANDLES    (4)
+
+// The span the picture had when the drag began: the dragged decay at its starting value, so the
+// time axis holds still under the pointer while the longest voice is being dragged.
+static double drum_span_at_drag(const tParam * p) {
+    double span = 0.0;
+
+    for (uint32_t i = 0; i < 3; i++) {
+        uint32_t index = kDrumHandleDecay[i];
+        bool     held  = gParamDragging.active && (gParamDragging.param == index);
+
+        span = fmax(span, adr_time_seconds((double)(held ? gParamDragging.startValue : p[index].value)));
+    }
+
+    return (span > 0.0) ? span : 1.0;
+}
+
+static uint32_t drum_decay_from_pointer(tModuleKey key, tRectangle graphBox, tCoord pointer, int32_t item) {
+    tModule *      module   = get_module(key);
+
+    if ((module == NULL) || (item < 0) || (item >= DRUM_HANDLES)) {
+        return 0;
+    }
+    const tParam * p        = module->param[gPatchDescr[key.slot].activeVariation];
+    double         seconds  = fmax(0.0, (pointer.x - graphBox.coord.x) / graphBox.size.w) * drum_span_at_drag(p);
+    uint32_t       index    = kDrumHandleDecay[item];
+    uint32_t       best     = p[index].value;
+    double         bestMiss = INFINITY;
+
+    for (uint32_t candidate = 0; candidate < 128; candidate++) {
+        double miss = fabs(adr_time_seconds((double)candidate) - seconds);
+
+        if (miss < bestMiss) {
+            best     = candidate;
+            bestMiss = miss;
+        }
+    }
+
+    return best;
+}
+
+static uint32_t drum_level_from_pointer(tModuleKey key, tRectangle graphBox, tCoord pointer, int32_t item) {
+    double height = graphBox.size.h * DRUM_GRAPH_HEADROOM;
+    double level  = ((graphBox.coord.y + graphBox.size.h) - pointer.y) / height;
+
+    (void)key;
+    (void)item;
+
+    return (uint32_t)lround(fmin(fmax(level, 0.0), 1.0) * 127.0);
+}
+
 static void render_drum_graph(tRectangle rectangle, tModule * module) {
     const tGraphLocation * graphLoc  = find_graph_location(module->type);
 
@@ -2921,7 +3058,7 @@ static void render_drum_graph(tRectangle rectangle, tModule * module) {
     if (peak <= 0.0) {
         peak = 1.0;      // everything silenced: draw the shape it would have, flat on the floor
     }
-    render_graph_box(graphRect);
+    tRectangle             screen    = render_graph_box(graphRect);
 
     set_rgb_colour((tRgb)RGB_GREY_5);
     render_line(moduleArea, (tCoord){graphRect.coord.x, baseY},
@@ -2959,6 +3096,16 @@ static void render_drum_graph(tRectangle rectangle, tModule * module) {
         render_line(moduleArea, prev, point, 1.5);
         prev = point;
     }
+
+    for (int32_t i = 0; i < DRUM_HANDLES; i++) {
+        double seconds = adr_time_seconds(graph_param_raw(module, variation, kDrumHandleDecay[i]));
+        double level   = graph_param_raw(module, variation, kDrumHandleLevel[i]) / 127.0;
+        tCoord at      = {graphRect.coord.x + (fmin(seconds / span, 1.0) * graphRect.size.w), baseY - (level * height)};
+
+        graph_handle_draw(at, true);
+        graph_handle_register(module, (uint32_t)i, kDrumHandleDecay[i], drum_decay_from_pointer,
+                              kDrumHandleLevel[i], drum_level_from_pointer, i, graphRect, screen, at);
+    }
 }
 
 // notes §92 - OscNoise's band. Width alone shapes it; the pitch only moves
@@ -2979,6 +3126,34 @@ static double levscaler_gain_db(double key, double breakpoint, double left, doub
     return step * (20.0 * log10(exp2(1.0 / 12.0)));
 }
 
+static double levscaler_y(const tParam * p, tRectangle box, double key) {
+    double db = levscaler_gain_db(key, (double)p[1].value - 64.0, (double)p[0].value, (double)p[2].value);
+
+    return (box.coord.y + (box.size.h / 2.0)) - ((fmax(-LEVSCALER_GRAPH_DB, fmin(LEVSCALER_GRAPH_DB, db)) / LEVSCALER_GRAPH_DB) * box.size.h * 0.48);
+}
+
+static double levscaler_key_x(tRectangle box, double key) {
+    return box.coord.x + (((key + 64.0) / 127.0) * box.size.w);
+}
+
+// notes §107 - item 0 is L, halfway from the bottom key to the breakpoint; 1 the breakpoint; 2 R, halfway to the top.
+static tCoord levscaler_handle_at(const tParam * p, tRectangle box, int32_t item) {
+    double breakpoint = (double)p[1].value - 64.0;
+    double key        = (item == 0) ? ((breakpoint - 64.0) / 2.0) : ((item == 2) ? ((breakpoint + 63.0) / 2.0) : breakpoint);
+
+    return (tCoord){
+        levscaler_key_x(box, key), levscaler_y(p, box, key)
+    };
+}
+
+static uint32_t levscaler_side_from_pointer(tModuleKey key, tRectangle graphBox, tCoord pointer, int32_t item) {
+    return graph_sweep_value(key, graphBox, pointer, item, (uint32_t)item, levscaler_handle_at, true);
+}
+
+static uint32_t levscaler_break_from_pointer(tModuleKey key, tRectangle graphBox, tCoord pointer, int32_t item) {
+    return graph_sweep_value(key, graphBox, pointer, item, 1u, levscaler_handle_at, false);
+}
+
 static void render_levscaler_graph(tRectangle rectangle, tModule * module) {
     const tGraphLocation * graphLoc   = find_graph_location(module->type);
 
@@ -2994,7 +3169,8 @@ static void render_levscaler_graph(tRectangle rectangle, tModule * module) {
     double                 bpX        = graphRect.coord.x + (((breakpoint + 64.0) / 127.0) * graphRect.size.w);
     tCoord                 prev       = {0};
 
-    render_graph_box(graphRect);
+    tRectangle             screen     = render_graph_box(graphRect);
+
     set_rgb_colour((tRgb)RGB_GREY_5);
     render_line(moduleArea, (tCoord){graphRect.coord.x, midY}, (tCoord){graphRect.coord.x + graphRect.size.w, midY}, 1.0);
     set_rgb_colour((tRgb)RGB_YELLOW_7);   // the breakpoint
@@ -3012,6 +3188,14 @@ static void render_levscaler_graph(tRectangle rectangle, tModule * module) {
             render_line(moduleArea, prev, point, 1.5);
         }
         prev = point;
+    }
+
+    for (int32_t i = 0; i < 3; i++) {
+        tCoord at = levscaler_handle_at(module->param[variation], graphRect, i);
+
+        graph_handle_draw(at, true);
+        graph_handle_register(module, (uint32_t)i, (uint32_t)i, (i == 1) ? levscaler_break_from_pointer : levscaler_side_from_pointer,
+                              0u, NULL, i, graphRect, screen, at);
     }
 }
 
@@ -3055,27 +3239,69 @@ static void render_oscnoise_graph(tRectangle rectangle, tModule * module) {
     }
 }
 
+#define KBSCALE_BREAK_PARAM          (17)
+#define KBSCALE_LEFT_CURVE_PARAM     (18)
+#define KBSCALE_LEFT_DEPTH_PARAM     (19)
+#define KBSCALE_RIGHT_CURVE_PARAM    (20)
+#define KBSCALE_RIGHT_DEPTH_PARAM    (21)
+#define KBSCALE_FIRST_HANDLE         (4)    // after the envelope graph's
+
+static double kbscale_break_at(const tParam * p) {
+    return fmin(fmax(((double)p[KBSCALE_BREAK_PARAM].value - KBSCALE_LOWEST_NOTE) / KBSCALE_NOTE_SPAN, 0.0), 1.0);
+}
+
+static double kbscale_depth(const tParam * p, uint32_t index) {
+    double top = (double)paramLocationList[p[index].paramRef].range - 1.0;   // a menu whose top is full depth
+
+    return (top > 0.0) ? ((double)p[index].value / top) : 0.0;
+}
+
+// The curve's height at x (0..1 across the keyboard), from its zero line, in swings.
+static double kbscale_level_at(const tParam * p, double x) {
+    double breakAt  = kbscale_break_at(p);
+    bool   left     = (x < breakAt);
+    double distance = fmin((left ? (breakAt - x) : (x - breakAt)) / KBSCALE_FULL_SPAN, 1.0);
+    double offset   = left ? kbscale_offset(p[KBSCALE_LEFT_CURVE_PARAM].value, kbscale_depth(p, KBSCALE_LEFT_DEPTH_PARAM), distance)
+                           : kbscale_offset(p[KBSCALE_RIGHT_CURVE_PARAM].value, kbscale_depth(p, KBSCALE_RIGHT_DEPTH_PARAM), distance);
+
+    return fmin(fmax(offset, -1.0), 1.0);
+}
+
+// notes §107 - item 0 is L depth, where it reaches full offset left of BrPt; 1 BrPt; 2 R depth.
+static tCoord kbscale_handle_at(const tParam * p, tRectangle box, int32_t item) {
+    double breakAt = kbscale_break_at(p);
+    double x       = (item == 0) ? fmax(breakAt - KBSCALE_FULL_SPAN, 0.0) : ((item == 2) ? fmin(breakAt + KBSCALE_FULL_SPAN, 1.0) : breakAt);
+    double zeroY   = box.coord.y + (box.size.h / 2.0);
+
+    return (tCoord){
+        box.coord.x + (x * box.size.w), zeroY - (kbscale_level_at(p, x) * box.size.h * 0.45)
+    };
+}
+
+static uint32_t kbscale_depth_from_pointer(tModuleKey key, tRectangle graphBox, tCoord pointer, int32_t item) {
+    return graph_sweep_value(key, graphBox, pointer, item, (item == 0) ? KBSCALE_LEFT_DEPTH_PARAM : KBSCALE_RIGHT_DEPTH_PARAM,
+                             kbscale_handle_at, true);
+}
+
+static uint32_t kbscale_break_from_pointer(tModuleKey key, tRectangle graphBox, tCoord pointer, int32_t item) {
+    return graph_sweep_value(key, graphBox, pointer, item, KBSCALE_BREAK_PARAM, kbscale_handle_at, false);
+}
+
 static void render_operator_kbscale_graph(tRectangle rectangle, tModule * module) {
-    const tGraphLocation * graphLoc   = find_graph_location_nth(module->type, 1);
+    const tGraphLocation * graphLoc  = find_graph_location_nth(module->type, 1);
 
     if ((module->type != moduleTypeOperator) || (graphLoc == NULL)) {
         return;
     }
-    uint32_t               variation  = gPatchDescr[module->key.slot].activeVariation;
-    tParam *               p          = module->param[variation];
-    tRectangle             graphRect  = adjust_rectangle(rectangle, graphLoc->rectangle, graphLoc->anchor, module);
-    double                 zeroY      = graphRect.coord.y + (graphRect.size.h / 2.0);
-    double                 swing      = graphRect.size.h * 0.45;
-    double                 breakAt    = fmin(fmax(((double)p[17].value - KBSCALE_LOWEST_NOTE) / KBSCALE_NOTE_SPAN, 0.0), 1.0);
-    double                 breakX     = graphRect.coord.x + (breakAt * graphRect.size.w);
-    // The depths are menus whose top value is full depth, whatever the table gives as their range.
-    double                 leftMax    = (double)paramLocationList[p[19].paramRef].range - 1.0;
-    double                 rightMax   = (double)paramLocationList[p[21].paramRef].range - 1.0;
-    double                 leftDepth  = (leftMax > 0.0) ? ((double)p[19].value / leftMax) : 0.0;
-    double                 rightDepth = (rightMax > 0.0) ? ((double)p[21].value / rightMax) : 0.0;
-    tCoord                 prev       = {graphRect.coord.x, 0.0};
+    uint32_t               variation = gPatchDescr[module->key.slot].activeVariation;
+    const tParam *         p         = module->param[variation];
+    tRectangle             graphRect = adjust_rectangle(rectangle, graphLoc->rectangle, graphLoc->anchor, module);
+    double                 zeroY     = graphRect.coord.y + (graphRect.size.h / 2.0);
+    double                 swing     = graphRect.size.h * 0.45;
+    double                 breakX    = graphRect.coord.x + (kbscale_break_at(p) * graphRect.size.w);
+    tCoord                 prev      = {graphRect.coord.x, 0.0};
+    tRectangle             screen    = render_graph_box(graphRect);
 
-    render_graph_box(graphRect);
     set_rgb_colour((tRgb)RGB_YELLOW_7);
     render_line(moduleArea, (tCoord){graphRect.coord.x, zeroY}, (tCoord){graphRect.coord.x + graphRect.size.w, zeroY}, 1.0);
     set_rgb_colour((tRgb)RGB_GREY_5);
@@ -3084,16 +3310,22 @@ static void render_operator_kbscale_graph(tRectangle rectangle, tModule * module
     set_rgb_colour((tRgb)RGB_GREEN_ON);
 
     for (int step = 0; step <= (2 * KBSCALE_STEPS); step++) {
-        double x        = (double)step / (double)(2 * KBSCALE_STEPS);
-        bool   left     = (x < breakAt);
-        double distance = fmin((left ? (breakAt - x) : (x - breakAt)) / KBSCALE_FULL_SPAN, 1.0);
-        double offset   = left ? kbscale_offset(p[18].value, leftDepth, distance) : kbscale_offset(p[20].value, rightDepth, distance);
-        tCoord point    = {graphRect.coord.x + (x * graphRect.size.w), zeroY - (fmin(fmax(offset, -1.0), 1.0) * swing)};
+        double x     = (double)step / (double)(2 * KBSCALE_STEPS);
+        tCoord point = {graphRect.coord.x + (x * graphRect.size.w), zeroY - (kbscale_level_at(p, x) * swing)};
 
         if (step > 0) {
             render_line(moduleArea, prev, point, 1.5);
         }
         prev = point;
+    }
+
+    for (int32_t i = 0; i < 3; i++) {
+        tCoord at = kbscale_handle_at(p, graphRect, i);
+
+        graph_handle_draw(at, true);
+        graph_handle_register(module, KBSCALE_FIRST_HANDLE + (uint32_t)i,
+                              (i == 1) ? KBSCALE_BREAK_PARAM : ((i == 0) ? KBSCALE_LEFT_DEPTH_PARAM : KBSCALE_RIGHT_DEPTH_PARAM),
+                              (i == 1) ? kbscale_break_from_pointer : kbscale_depth_from_pointer, 0u, NULL, i, graphRect, screen, at);
     }
 }
 
@@ -3254,6 +3486,7 @@ void render_module_common(tRectangle rectangle, tModule * module) {
     }
     render_envelope_graph(rectangle, module);
     render_filter_response_graph(rectangle, module);
+    render_svf_response_graph(rectangle, module);
     render_shaper_transfer_graph(rectangle, module);
     render_eq_response_graph(rectangle, module);
     render_comb_response_graph(rectangle, module);

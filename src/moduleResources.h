@@ -4405,7 +4405,9 @@ const tGraphLocation     graphLocationList[] = {
     {moduleTypeLevScaler,  {{  -12,   3}, {  40, 10}}, anchorTopRight  },
     {moduleTypeEnvADSR,    {{   20,   8}, {  60, 16}}, anchorTopLeft   },
     {moduleTypeFltClassic, {{    0,  10}, {  30, 10}}, anchorTopMiddle },
-    // Of the seven filter modules, FltVoice and FltMulti draw no graph (CT); FltStatic's is below.
+    // FltMulti and FltVoice draw theirs across the top of the face (moduleGraphics notes §108); FltStatic's is below.
+    {moduleTypeFltMulti,   {{    5,   7}, {  44, 17}}, anchorTopLeft   },
+    {moduleTypeFltVoice,   {{    5,   7}, {  66, 13}}, anchorTopLeft   },
     //
     // A 20.4% box inset 8.2% from the right on the four- and five-row filters, and a 12.5% box
     // inset 21.6% on the two-row FltLP and FltHP. A response curve needs to be wider than it is
