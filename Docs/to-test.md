@@ -1278,3 +1278,4 @@ from a capture, so they are the ones most likely to be right.
 - No drawing while hidden (2026-12-12): app minimised/covered draws nothing and redraws on return; G2Alike and Alike plug-in editors closed or covered stop their meters and scope (audio tap pauses after 0.25 s) and show live meters again within a frame on reopening
 - Top bar scope stays up under a steady held note in a patch with no meters, and the meters fall to the floor after release (graphics notes §49, 2026-12-12)
 - Shaded look: MixFader's level meter half height; Compressor's LEDs full width with no black box; jack-to-dial grooves stop short of the dial skirt (2026-12-12)
+- Undo/Redo as circular-arrow buttons at the menu bar's right end (2026-12-16; SynthLib menuBar notes §2), in place of the topbar's Undo and Redo text buttons: grey with nothing to undo, white otherwise, and each click undoes or redoes one patch edit as Cmd-Z does

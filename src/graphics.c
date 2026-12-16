@@ -1021,9 +1021,27 @@ static const tSynthLibPopup gAppPopups[] = {
     {"floatingPanels", SYNTHLIB_POPUP_LAYER_CONTEXT_MENU - 10, false, NULL, floating_panels_render,       NULL, floating_panels_mouse, floating_panels_key, floating_panels_scroll, NULL},
 };
 
+// SynthLib menuBar notes §2: Undo and Redo at the menu bar's right end, where every plug-in has them
+static bool menu_bar_can_undo(bool redo) {
+    return redo ? undo_can_redo() : undo_can_undo();
+}
+
+static void menu_bar_undo(bool redo) {
+    if (redo) {
+        undo_redo();
+    } else {
+        undo_undo();
+    }
+}
+
+static const tMenuBarUndo   gMenuBarUndo = {
+    menu_bar_can_undo, menu_bar_undo
+};
+
 static void register_app_popups(void) {
     synthlib_popups_register(gAppPopups, (uint32_t)(sizeof(gAppPopups) / sizeof(gAppPopups[0])));
     synthlib_popups_set_menu_bar(gAppMenuBar, app_menu_bar_rect);
+    menu_bar_set_undo(&gMenuBarUndo);
 }
 
 // Renders one full frame and swaps buffers. Extracted from do_graphics_loop's inlined render block

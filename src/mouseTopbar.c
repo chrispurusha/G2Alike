@@ -121,18 +121,6 @@ static void handle_button(tTopbarControlId controlId) {
             synthlib_request_redraw();
             break;
         }
-        case topbarUndoId:
-        {
-            undo_undo();
-            synthlib_request_redraw();
-            break;
-        }
-        case topbarRedoId:
-        {
-            undo_redo();
-            synthlib_request_redraw();
-            break;
-        }
         default:
             break;
     }

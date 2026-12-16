@@ -75,6 +75,7 @@ SOURCES+=(
     "$ROOT/../SynthLib/plugin/synthlibLog.c"
     "$ROOT/../SynthLib/plugin/synthlibPluginRegistry.c"
     "$ROOT/../SynthLib/plugin/synthlibPluginState.c"
+    "$ROOT/../SynthLib/plugin/synthlibUndo.c"
 )
 CXX_SOURCES+=(
     "$SYNTHLIB_SRC/bankBrowser.cpp"
