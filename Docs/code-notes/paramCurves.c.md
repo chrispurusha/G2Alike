@@ -718,3 +718,25 @@ It replaced "4 + dial/127 x 4 Hz", which was within 0.7% everywhere (engine law 
 
 The depth needed no change: the dial reads cents, 1 cent a step, full at full controller - which is
 the instrument's to within 1%.
+
+## 46. Readout-only laws
+
+`osc_note_hz()`, `osc_factor_ratio()`, `osc_partial_sub_hz()`, `delay_dial_seconds()`,
+`reverb_time_seconds()`, `logic_time_seconds()`, `lfo_rate_display_hz()`, `phaser_freq_hz()`,
+`drum_noise_filter_hz()`, `drum_master_display_hz()` and `glide_lin_seconds_per_octave()` give what a
+dial READS (renderParams.c's notes §21 to §28). The engine does not call them. Where the engine has a
+law of its own for the same dial and the two differ, the engine's was left alone:
+
+- Tune in Partial below 33: the engine plays 0.0040 Hz .. 5.150 Hz (sound-engine reference §6.1a); the dial
+  reads 1.757 Hz .. 2266 Hz, 440 times that. Both are right: the readout is not the oscillator's frequency.
+- Tune in Freq and Factor: `osc_freq_hz()` and `osc_freq_factor()` interpolate between end points
+  (12.55 kHz top, x1.0002 at 64) where the dial reads the note scale (12.54 kHz, x1.0000) - 0.03 % or
+  less, under half a cent.
+- LFO Rate Lo: the engine runs Hi / 16 (0.015969 Hz at 0), the dial reads 0.0159 Hz - 0.4 %.
+- DrumSynth Master: `20 x 2^(0.041675 v)` against `20.02 x 2^(v/24)` - at most 0.23 %.
+- DlyStereo on 1.35 s: 1020 samples a step against 1021.
+- FltPhase Freq: the engine's centre is `flt_cutoff_hz(v + 12)`, measured at one setting (1.11 kHz
+  at 64); the dial reads 100 x 160^(v/127) (1.29 kHz at 64).
+- Pulse / logic Delay: the engine's fitted cubic gives 0.83 ms at 0 on Lo where the dial reads 1.04 ms;
+  they agree from the middle of the dial up.
+

@@ -27,9 +27,10 @@
 
 // notes §1
 
-#define MUTATOR_NUM_BOXES              8    // 0=Mother, 1-6=Children, 7=Father
+#define MUTATOR_NUM_BOXES              8                        // 0=Mother, 1-6=Children, 7=Father
+#define MUTATOR_AUDITION_VARIATION     (NUM_VARIATIONS_USB - 1) // 9: played, never saved
 #define MUTATOR_NUM_REAL_VARIATIONS    8
-#define MUTATOR_NUM_STORAGE            24   // 3 rows of 8, per the manual
+#define MUTATOR_NUM_STORAGE            24                       // 3 rows of 8, per the manual
 
 typedef enum {
     mutatorFocusNone   = -1,
@@ -55,16 +56,15 @@ typedef struct {
     uint8_t             genome[MUTATOR_NUM_BOXES][MUTATOR_MAX_SCHEMA];
     bool                genomeValid[MUTATOR_NUM_BOXES];
 
-    int32_t             focus; // mutatorFocusNone, or 0..7 (tMutatorFocusKind / child index 1-6)
+    int32_t             focus;             // mutatorFocusNone, or 0..7 (tMutatorFocusKind / child index 1-6)
 
-    bool                auditionBackupValid;
-    uint32_t            auditionVariation;
-    uint8_t             auditionBackup[MUTATOR_MAX_SCHEMA];
+    bool                auditioning;       // mutatorUI.c notes §13: a box plays in variation 9
+    uint32_t            auditionVariation; // the variation to go back to
 
-    double              mutateProb;  // 0..1
-    double              mutateRange; // 0..1
+    double              mutateProb;        // 0..1
+    double              mutateRange;       // 0..1
     bool                linkProbRange;
-    double              crossProb;   // 0..1
+    double              crossProb;         // 0..1
 
     tMutatorLocks       locks;
 

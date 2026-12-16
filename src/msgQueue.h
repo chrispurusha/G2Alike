@@ -111,7 +111,8 @@ typedef enum {
     eMsgCmdSetMutationLock,
     eMsgCmdPlayNote,
     eMsgCmdSendCtrlSnapshot,
-    eMsgCmdGetCurrentNote
+    eMsgCmdGetCurrentNote,
+    eMsgCmdWriteVariation      // variationData: one variation as a single acked dump (usbComms notes §81)
     //eMsgCmdReloadAllPatchData
 } eMsgCmd;
 

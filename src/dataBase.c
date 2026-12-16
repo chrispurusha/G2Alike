@@ -53,7 +53,7 @@ void database_write_unlock(void) {
 uint32_t patch_settings_variation(uint32_t slot) {
     uint32_t variation = (slot < MAX_SLOTS) ? gPatchDescr[slot].activeVariation : 0u;
 
-    return (variation < NUM_VARIATIONS) ? variation : 0u;
+    return (variation < NUM_VARIATIONS_USB) ? variation : 0u;   // 9 too: the Mutator's audition plays there
 }
 
 tModule * get_module_slot(uint32_t slot, uint32_t location, uint32_t index) {

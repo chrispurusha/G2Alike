@@ -150,7 +150,9 @@ void set_exclusive_button_highlight(tTopbarControlId first, tTopbarControlId las
         gTopbarControls[i].colour = (tRgb)RGB_BACKGROUND_GREY;
     }
 
-    gTopbarControls[active].colour = (tRgb)RGB_GREEN_ON;
+    if ((active >= first) && (active <= last)) {   // variation 9, the Mutator's audition, has no button
+        gTopbarControls[active].colour = (tRgb)RGB_GREEN_ON;
+    }
 }
 
 #ifdef __cplusplus

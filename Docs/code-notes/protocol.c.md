@@ -378,3 +378,11 @@ its own. Now `write_current_note_2()` and `write_current_note_2_perf()` write th
 is whole (its count's entries fit in what was read), and fall back to the default otherwise: a new patch, an Init, a
 cleared slot. The G2 takes a section whose entry count differs from the patch's voices (the other editor's default is
 two entries, whatever the voices), so a voice count changed after reading needs no rewrite.
+
+## 31. The variation a patch records (`write_patch_descr()`, 2026-12-16)
+Variation 9 is the Patch Mutator's audition: the G2 plays it, but it is never part of a patch. While it plays, the
+patch description - in a saved file and in a whole-slot push alike - records `plainVariation`, the last of 0-8 that
+played (the Mutator sets it when an audition starts, and a select from the G2 sets it when another editor moves to 9),
+so a push does not move the G2 off the audition and a saved patch reopens on a real variation. Files carry variations
+0-8 only (`NUM_VARIATIONS`); `write_param_list_variation()` and `write_morph_params_variation()` write one variation
+alone, for the audition dump (usbComms notes on `send_write_variation()`).

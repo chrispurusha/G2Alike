@@ -246,6 +246,12 @@ ones the dial itself prints (renderParams.c), shared rather than restated:
 | 2 Factor | 0.0248x to 38.072x of the note | `64 + 12 log2(factor)` |
 | 3 Partial | 0 silent; 1-32 sub-audio hertz; 33-63 the ratio 1:(65-tune); 64-127 the ratio (tune-63):1 | `64 + 12 log2(ratio)` |
 
+**Partial 1-32 are the Freq scale's note 4(tune - 1) divided by 2048** (2026-12-16, revert record row 182): the
+oscillator reads the same pitch table as Freq, four notes a step, and shifts the increment right by 11 bits -
+0.0040 Hz at 1 to 5.150 Hz at 32, at E4. The engine had joined the two end points with one exponential, which
+ran up to 25 % fast at the bottom. The dial's own readout for these steps is a different figure, 440 times this
+(1.757 Hz to 2266 Hz, renderParams notes): it does not say what the oscillator plays.
+
 **Freq and Partial's sub-audio end name the pitch AT E4, and Kbt tracks from there** (2026-10-16), as for
 Semi, Factor and Partial's ratios - the manual gives their ranges "if KBT is not active". Until then they were
 treated as absolute, Kbt forced off. CONFIRMED ON THE G2: AdditiveG2 (variation 2), whose sync master is in Freq

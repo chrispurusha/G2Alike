@@ -619,7 +619,7 @@ static void recreate_module(uint32_t slot, uint32_t location, tClipboardModule *
     uint32_t  paramCount = module_param_count(cm->type);
     uint32_t  modeCount  = module_mode_count(cm->type);
 
-    for (uint32_t v = 0; v < NUM_VARIATIONS; v++) {  // NUM_VARIATIONS (9), not 10 — variation 9 is the G2's private init reference
+    for (uint32_t v = 0; v < NUM_VARIATIONS; v++) {  // NUM_VARIATIONS (9), not 10 - 8 is Init, 9 the Mutator's audition, never saved
         for (uint32_t pi = 0; pi < paramCount; pi++) {
             dbMod->param[v][pi] = cm->param[v][pi];
             send_param_value(slot, key, pi, v, cm->param[v][pi].value);

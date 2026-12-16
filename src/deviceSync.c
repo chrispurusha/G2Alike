@@ -64,6 +64,7 @@ static bool command_changes_patch(uint32_t cmd) {
         case eMsgCmdAssignMidiCC:
         case eMsgCmdDeassignMidiCC:
         case eMsgCmdCopyVariation:
+        case eMsgCmdWriteVariation:
         case eMsgCmdSetParamLabel:
         case eMsgCmdSetCustomData:
         case eMsgCmdSetMutationLock:
@@ -82,7 +83,9 @@ uint32_t device_sync_drain_offline_edits(void) {
     while (msg_receive(&gToUsbThread, eRcvPoll, &messageContent) == EXIT_SUCCESS) {
         discarded++;
 
-        if (command_changes_patch(messageContent.cmd) && (messageContent.slot < MAX_SLOTS)) {
+        bool audition = (messageContent.cmd == eMsgCmdWriteVariation) && (messageContent.variationData.variation >= NUM_VARIATIONS);
+
+        if (command_changes_patch(messageContent.cmd) && !audition && (messageContent.slot < MAX_SLOTS)) {
             slotMask |= (1u << messageContent.slot);
         }
         memset(&messageContent, 0, sizeof(messageContent));

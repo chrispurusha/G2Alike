@@ -988,6 +988,10 @@ static void parse_select_variation(uint32_t slot, uint8_t * buff, uint32_t * bit
     if (sound_engine_active() == true) {
         return;
     }
+
+    if ((variation >= NUM_VARIATIONS) && (gPatchDescr[slot].activeVariation < NUM_VARIATIONS)) {
+        gPatchDescr[slot].plainVariation = gPatchDescr[slot].activeVariation;   // protocol notes §31
+    }
     gPatchDescr[slot].activeVariation = variation;
     set_exclusive_button_highlight(topbarVariation1Id, topbarVariationInitId,
                                    (tTopbarControlId)(topbarVariation1Id + variation));
@@ -3467,6 +3471,21 @@ static int send_ctrl_snapshot(uint32_t slot) {
     return send_and_receive(buff, BIT_TO_BYTE(bitPos), SUB_RESPONSE_OK, USB_RECV_ACK_MS);
 }
 
+// notes §81
+static int send_write_variation(uint32_t slot, uint32_t variation) {
+    uint8_t  buff[SEND_MESSAGE_SIZE] = {0};
+    uint32_t bitPos                  = BYTE_TO_BIT(COMMAND_OFFSET);
+
+    write_bit_stream(buff, &bitPos, 8, 0x01);   // usb_cmd_slot's header: the first section's type is the command
+    write_bit_stream(buff, &bitPos, 8, COMMAND_REQ | COMMAND_SLOT | (uint8_t)slot);
+    write_bit_stream(buff, &bitPos, 8, (uint8_t)gGlobalSettings.slot[slot].patchVersion);
+    write_param_list_variation(slot, locationMorph, buff, &bitPos, variation);
+    write_param_list_variation(slot, locationVa, buff, &bitPos, variation);
+    write_param_list_variation(slot, locationFx, buff, &bitPos, variation);
+    write_morph_params_variation(slot, buff, &bitPos, variation);
+    return send_and_receive(buff, BIT_TO_BYTE(bitPos), SUB_RESPONSE_OK, USB_RECV_ACK_MS);
+}
+
 static int send_copy_variation(uint32_t slot, uint32_t fromVariation, uint32_t toVariation) {
     uint8_t  buff[SEND_MESSAGE_SIZE] = {0};
     uint32_t bitPos                  = BYTE_TO_BIT(COMMAND_OFFSET);
@@ -4428,6 +4447,12 @@ static int send_write_data(tMessageContent * messageContent) {
         case eMsgCmdSendCtrlSnapshot:
         {
             retVal = send_ctrl_snapshot(messageContent->slot);
+            break;
+        }
+
+        case eMsgCmdWriteVariation:
+        {
+            retVal = send_write_variation(messageContent->slot, messageContent->variationData.variation);
             break;
         }
 

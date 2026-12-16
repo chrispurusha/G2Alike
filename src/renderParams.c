@@ -53,34 +53,192 @@ void set_param_render_area(tArea area) {
     gParamRenderArea = area;
 }
 
+static uint32_t param_row_index(tModuleType moduleType, uint32_t paramRef);
+
+static uint32_t param_now(tModule * module, uint32_t index) {
+    return module->param[gPatchDescr[module->key.slot].activeVariation][index].value;
+}
+
+// The 0..100 reading most dials share: whole at the quarters and at the top step.
+static void format_percent(char * buff, int buffSize, int raw) {
+    if ((raw == 0) || (raw == 32) || (raw == 64) || (raw == 96) || (raw >= 127)) {
+        snprintf(buff, buffSize, "%.0f", (raw >= 127) ? 100.0 : (raw * 100.0) / 128.0);
+    } else {
+        snprintf(buff, buffSize, "%.1f", round((raw * 1000.0) / 128.0) / 10.0);
+    }
+}
+
+static void format_bipolar_pinned(char * buff, int buffSize, int raw) {
+    snprintf(buff, buffSize, "%d", (raw >= 127) ? 64 : (raw - 64));
+}
+
+static void format_units(char * buff, int buffSize, int raw) {
+    if (raw >= 127) {
+        snprintf(buff, buffSize, "64.0");
+    } else {
+        snprintf(buff, buffSize, "%d.%c", raw >> 1, ((raw & 1) == 0) ? '0' : '5');
+    }
+}
+
+// notes §4
+static void format_mix_db(char * buff, int buffSize, int raw) {
+    if (raw <= 0) {
+        snprintf(buff, buffSize, "-oo");
+    } else if (raw == 1) {
+        snprintf(buff, buffSize, "-99.9dB");
+    } else if (raw == 2) {
+        snprintf(buff, buffSize, "-99.0dB");
+    } else if (raw >= 127) {
+        snprintf(buff, buffSize, "-0dB");
+    } else {
+        snprintf(buff, buffSize, "%.1fdB", mix_level_db((double)raw));
+    }
+}
+
+// Hz with the precision falling as the number grows, kHz from 1000.
+static void format_hz(char * buff, int buffSize, double hz) {
+    if (hz < 100.0) {
+        snprintf(buff, buffSize, "%.2fHz", hz);
+    } else if (hz < 1000.0) {
+        snprintf(buff, buffSize, "%.1fHz", hz);
+    } else if (hz < 10000.0) {
+        snprintf(buff, buffSize, "%.2fkHz", hz / 1000.0);
+    } else {
+        snprintf(buff, buffSize, "%.1fkHz", hz / 1000.0);
+    }
+}
+
+// An oscillator's frequency: two more digits than format_hz().
+static void format_osc_hz(char * buff, int buffSize, double hz) {
+    if (hz < 10.0) {
+        snprintf(buff, buffSize, "%.4fHz", hz);
+    } else if (hz < 100.0) {
+        snprintf(buff, buffSize, "%.3fHz", hz);
+    } else if (hz < 1000.0) {
+        snprintf(buff, buffSize, "%.2fHz", hz);
+    } else if (hz < 10000.0) {
+        snprintf(buff, buffSize, "%.3fkHz", hz / 1000.0);
+    } else {
+        snprintf(buff, buffSize, "%.2fkHz", hz / 1000.0);
+    }
+}
+
+// "m" for milliseconds, as the delays print it.
+static void format_delay_time(char * buff, int buffSize, double seconds) {
+    if (seconds < 0.01) {
+        snprintf(buff, buffSize, "%.2fm", seconds * 1000.0);
+    } else if (seconds < 0.1) {
+        snprintf(buff, buffSize, "%.1fm", seconds * 1000.0);
+    } else if (seconds < 1.0) {
+        snprintf(buff, buffSize, "%.0fm", seconds * 1000.0);
+    } else {
+        snprintf(buff, buffSize, "%.3fs", seconds);
+    }
+}
+
+static void format_time_ms(char * buff, int buffSize, double seconds, const char * suffix) {
+    if (seconds < 0.01) {
+        snprintf(buff, buffSize, "%.2fms%s", seconds * 1000.0, suffix);
+    } else if (seconds < 0.1) {
+        snprintf(buff, buffSize, "%.1fms%s", seconds * 1000.0, suffix);
+    } else if (seconds < 1.0) {
+        snprintf(buff, buffSize, "%.0fms%s", seconds * 1000.0, suffix);
+    } else if (seconds < 10.0) {
+        snprintf(buff, buffSize, "%.2fs%s", seconds, suffix);
+    } else {
+        snprintf(buff, buffSize, "%.1fs%s", seconds, suffix);
+    }
+}
+
+// notes §20 - which param picks Exp/Lin/dB on each mixer, and which of its dials are levels.
+typedef struct {
+    tModuleType type;
+    uint32_t    curveParam;
+    uint32_t    levelMask;   // bit i: param i is a level
+} tMixerCurve;
+
+static const tMixerCurve kMixerCurves[] = {
+    {moduleTypeMix4to1B,  4, 0x0fu},
+    {moduleTypeMix2to1B,  4, 0x0au},
+    {moduleTypeMix4to1C,  9, 0x0fu},
+    {moduleTypeMix4to1S,  8, 0x0fu},
+    {moduleTypeMix1to1A,  2, 0x01u},
+    {moduleTypeMix1to1S,  2, 0x01u},
+    {moduleTypeMix2to1A,  4, 0x05u},
+    {moduleTypeMix8to1B,  8, 0xffu},
+    {moduleTypeMixFader, 16, 0xffu},
+};
+
+// True if the param is a mixer level and its mixer's Curve is dB.
+static bool mixer_level_in_db(tModule * module, uint32_t index) {
+    for (uint32_t i = 0; i < (sizeof(kMixerCurves) / sizeof(kMixerCurves[0])); i++) {
+        if (kMixerCurves[i].type == module->type) {
+            return ((kMixerCurves[i].levelMask & (1u << index)) != 0u) && (param_now(module, kMixerCurves[i].curveParam) == 2u);
+        }
+    }
+
+    return false;
+}
+
+static const char *      gNoteNames[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+
+// The Operator's frequency from Coarse and Fine, by Ratio/Fixed - paramCurves.c's notes §41.
+static void format_operator_freq(tModule * module, uint32_t coarse, uint32_t fine, char * buff, int buffSize) {
+    if (param_now(module, OPERATOR_RATIO_FIXED_PARAM) == 0) {
+        snprintf(buff, buffSize, "x%.2f", operator_ratio(coarse, fine));
+    } else {
+        format_hz(buff, buffSize, round(operator_fixed_hz(coarse, fine) * 100.0) / 100.0);
+    }
+}
+
 tRectangle render_paramType1Freq(tModule * module, tRectangle rectangle, char * label, char * buff, int buffSize, double paramValue, uint32_t range, uint32_t morphRange, tRgb colour, uint32_t paramRef) {
     double freq = 0.0;
 
-    if (module->type == moduleTypeOperator) {
-        // paramCurves.c's notes §41: the DX7's own reading of Coarse with Fine, by Ratio/Fixed.
-        tParam * p = module->param[gPatchDescr[module->key.slot].activeVariation];
-
-        if (p[OPERATOR_RATIO_FIXED_PARAM].value == 0) {
-            snprintf(buff, buffSize, "x%.2f", operator_ratio((uint32_t)paramValue, p[OPERATOR_FINE_PARAM].value));
+    switch (module->type) {
+        case moduleTypeOperator:
+        {
+            format_operator_freq(module, (uint32_t)paramValue, param_now(module, OPERATOR_FINE_PARAM), buff, buffSize);
             return render_dial_with_text(gParamRenderArea, rectangle, label, buff, (double)STANDARD_BUTTON_TEXT_HEIGHT, paramValue, paramLocationList[paramRef].range, morphRange, colour);
         }
-        freq = operator_fixed_hz((uint32_t)paramValue, p[OPERATOR_FINE_PARAM].value);
-    } else if (module->type == moduleTypeEqPeak) {
-        freq = eq_peak_centre_hz(paramValue);   // §11.3 - not the filters' curve
-    } else {
-        freq = flt_cutoff_hz(paramValue);
+        case moduleTypeWahWah:      // notes §21 - Sweep M, LP and HP are levels, not cutoffs
+        case moduleTypeDelayB:
+        case moduleTypeDlyStereo:
+        {
+            format_percent(buff, buffSize, (int)paramValue);
+            return render_dial_with_text(gParamRenderArea, rectangle, label, buff, (double)STANDARD_BUTTON_TEXT_HEIGHT, paramValue, paramLocationList[paramRef].range, morphRange, colour);
+        }
+        case moduleTypeRandomA:
+        case moduleTypeRandomB:
+        {
+            return render_paramType1LFORate(module, rectangle, label, buff, buffSize, paramValue, range, morphRange, colour, paramRef);
+        }
+        case moduleTypeFltComb:
+        {
+            format_osc_hz(buff, buffSize, osc_note_hz(paramValue));
+            return render_dial_with_text(gParamRenderArea, rectangle, label, buff, (double)STANDARD_BUTTON_TEXT_HEIGHT, paramValue, paramLocationList[paramRef].range, morphRange, colour);
+        }
+        case moduleTypeEqPeak:
+        {
+            freq = eq_peak_centre_hz(paramValue);   // §11.3 - not the filters' curve
+            break;
+        }
+        case moduleTypeFltPhase:
+        {
+            freq = phaser_freq_hz(paramValue);
+            break;
+        }
+        case moduleTypeDrumSynth:
+        {
+            freq = drum_noise_filter_hz(paramValue);
+            break;
+        }
+        default:
+        {
+            freq = flt_cutoff_hz(paramValue);
+            break;
+        }
     }
-    freq = round(freq * 100.0) / 100.0;
-
-    if (freq < 100) {
-        snprintf(buff, buffSize, "%.2fHz", freq);
-    } else if (freq < 1000) {
-        snprintf(buff, buffSize, "%.1fHz", freq);
-    } else if (freq < 10000) {
-        snprintf(buff, buffSize, "%.2fkHz", freq / 1000.0);
-    } else {
-        snprintf(buff, buffSize, "%.1fkHz", freq / 1000.0);
-    }
+    format_hz(buff, buffSize, round(freq * 100.0) / 100.0);
     return render_dial_with_text(gParamRenderArea, rectangle, label, buff, (double)STANDARD_BUTTON_TEXT_HEIGHT, paramValue, paramLocationList[paramRef].range, morphRange, colour);
 }
 
@@ -104,26 +262,16 @@ tRectangle render_paramType1OscFreq(tModule * module, tRectangle rectangle, char
             snprintf(buff, buffSize, "%.1f", res);
             break;
         }
-        case 1:   // Freq. 8.1758 Hz to 12.55 kHz
+        case 1:   // Freq. The Semi scale's note, 8.1758 Hz to 12.54 kHz - notes §22
         {
-            double res = osc_freq_hz(paramValue);
-
-            if (res < 100) {
-                snprintf(buff, buffSize, "%.2fHz", res);
-            } else if (res < 1000) {
-                snprintf(buff, buffSize, "%.1fHz", res);
-            } else if (res < 10000) {
-                snprintf(buff, buffSize, "%.2fkHz", res / 1000.0);
-            } else {
-                snprintf(buff, buffSize, "%.1fkHz", res / 1000.0);
-            }
+            format_osc_hz(buff, buffSize, osc_note_hz(paramValue));
             break;
         }
-        case 2:   // Factor. 0->0.0248, 127 -> 38.072
+        case 2:   // Factor. A semitone a step, x1 at 64
         {
-            double res = osc_freq_factor(paramValue);
+            double res = osc_factor_ratio(paramValue);
 
-            snprintf(buff, buffSize, "%.4fx", res);
+            snprintf(buff, buffSize, (res <= 10.0) ? "%.4fx" : "%.3fx", res);
             break;
         }
         case 3:   // Partial. Displays partials for values from 33 upwards, Hz below.
@@ -132,11 +280,8 @@ tRectangle render_paramType1OscFreq(tModule * module, tRectangle rectangle, char
 
             if (paramValue == 0.0) {
                 snprintf(buff, buffSize, "0 Hz");
-            } else if (paramValue < 33.0) { // show value as Hz
-                double min_freq = 0.005;
-                double max_freq = 5.153;
-                res = exp(((double)paramValue - 1.0) / 31.0 * log(max_freq / min_freq)) * min_freq;
-                snprintf(buff, buffSize, "%.3fHz", res);
+            } else if (paramValue < 33.0) { // notes §22
+                snprintf(buff, buffSize, "%.3fHz", osc_partial_sub_hz(paramValue));
             } else if (paramValue < 64.0) {
                 res = 64.0 - paramValue + 1.0;
                 snprintf(buff, buffSize, "1:%.0f", res);
@@ -223,28 +368,20 @@ tRectangle render_paramType1LfoShape(tModule * module, tRectangle rectangle, cha
 tRectangle render_paramType1FreqDrum(tModule * module, tRectangle rectangle, char * label, char * buff, int buffSize, double paramValue, uint32_t range, uint32_t morphRange, tRgb colour, uint32_t paramRef) {
     double freq = 0.0;
 
-    // §39 - the engine plays the same curve; see paramCurves.h.
-    freq = round(drum_master_hz((double)paramValue) * 100.0) / 100.0;
+    freq = drum_master_display_hz((double)paramValue);   // notes §25
 
-    if (freq < 100) {
-        snprintf(buff, buffSize, "%.2fHz", freq);
-    } else {
-        snprintf(buff, buffSize, "%.1fHz", freq);
-    }
+    snprintf(buff, buffSize, (freq < 100.0) ? "%.1fHz" : "%.0fHz", freq);
     return render_dial_with_text(gParamRenderArea, rectangle, (char *)paramLocationList[paramRef].label, buff, (double)STANDARD_BUTTON_TEXT_HEIGHT, paramValue, paramLocationList[paramRef].range, morphRange, colour);
 }
 
-// notes §17 - the Slave oscillator's pitch RATIO to the Master, never a frequency. 2^(value/48), so
-// 1:1 at 0 and 6.26 at 127 - exactly the range the manual gives. Printed as "N:1" at the dial position
-// nearest a whole-number ratio and "x2.51" everywhere else, which is what the instrument does.
+// notes §19 - the Slave oscillator's pitch RATIO to the Master, never a frequency. 2^(value/48), so
+// 1:1 at 0 and 6.26 at 127 - exactly the range the manual gives. "N:1" on a whole ratio, "x2.51" elsewhere.
 tRectangle render_paramType1DrumSlaveRatio(tModule * module, tRectangle rectangle, char * label, char * buff, int buffSize, double paramValue, uint32_t range, uint32_t morphRange, tRgb colour, uint32_t paramRef) {
-    double ratio    = drum_slave_ratio(paramValue);   // §39 - shared with the engine
-    double nearest  = round(ratio);
-    // Half the step to the next dial position. Inside that, THIS position is the closest one to the
-    // whole number, which is when a ratio rather than a multiplier is the honest reading.
-    double halfStep = (ratio * (pow(2.0, 1.0 / 48.0) - 1.0)) / 2.0;
+    double ratio   = drum_slave_ratio(paramValue);   // §39 - shared with the engine
+    double nearest = round(ratio);
 
-    if ((nearest >= 1.0) && (fabs(ratio - nearest) < halfStep)) {
+    // Within 1/128 semitone of a whole number - in practice only the octaves.
+    if ((nearest >= 1.0) && (fabs(12.0 * log2(ratio / nearest)) <= (1.0 / 128.0))) {
         snprintf(buff, buffSize, "%d:1", (int)nearest);
     } else {
         snprintf(buff, buffSize, "x%.2f", ratio);
@@ -279,6 +416,16 @@ tRectangle render_paramType1LFORate(tModule * module, tRectangle rectangle, char
             rateModeParamIndex = 2;
             break;
         }
+        case moduleTypeRandomA:
+        {
+            rateModeParamIndex = 3;
+            break;
+        }
+        case moduleTypeRandomB:
+        {
+            rateModeParamIndex = 7;
+            break;
+        }
         default:
         {
             rateModeParamIndex = 0;
@@ -303,7 +450,7 @@ tRectangle render_paramType1LFORate(tModule * module, tRectangle rectangle, char
 
         case 1: // Rate Lo -- compute rate in s
         {
-            rate = 1.0 / lfo_rate_hz(1, (double)paramValue);
+            rate = 1.0 / lfo_rate_display_hz(1, (double)paramValue);   // notes §23
 
             if (rate > 10.0) {
                 snprintf(buff, buffSize, "%.1fs", rate);
@@ -353,10 +500,15 @@ tRectangle render_paramType1LFORate(tModule * module, tRectangle rectangle, char
 }
 
 tRectangle render_paramType1Int(tModule * module, tRectangle rectangle, char * label, char * buff, int buffSize, double paramValue, uint32_t range, uint32_t morphRange, tRgb colour, uint32_t paramRef) {
-    int val = 0;
+    int val = (int)paramValue;
 
-    val = paramValue;
-    snprintf(buff, buffSize, "%u", val);
+    if ((module->type == moduleTypeOperator) && (param_row_index(module->type, paramRef) == OPERATOR_FINE_PARAM)) {
+        format_operator_freq(module, param_now(module, OPERATOR_COARSE_PARAM), (uint32_t)val, buff, buffSize);
+    } else if (module->type == moduleTypeDlyClock) {
+        snprintf(buff, buffSize, "%d", val + 1);   // a count of samples, 1 to 128
+    } else {
+        snprintf(buff, buffSize, "%u", val);
+    }
     return render_dial_with_text(gParamRenderArea, rectangle, (char *)paramLocationList[paramRef].label, buff, (double)STANDARD_BUTTON_TEXT_HEIGHT, paramValue, paramLocationList[paramRef].range, morphRange, colour);
 }
 
@@ -403,54 +555,22 @@ tRectangle render_paramType1dB(tModule * module, tRectangle rectangle, char * la
 }
 
 tRectangle render_paramType1MixLevel(tModule * module, tRectangle rectangle, char * label, char * buff, int buffSize, double paramValue, uint32_t range, uint32_t morphRange, tRgb colour, uint32_t paramRef) {
-    //double       level      = 0.0;
-
-    int      expLinDBparam = 0;
-    uint32_t slot          = module->key.slot;
-    uint32_t variation     = gPatchDescr[slot].activeVariation;
-
-    switch (module->type) {
-        case moduleTypeMix8to1B:
-        {
-            expLinDBparam = 8;
-            break;
-        }
-        default:
-        {
-            break;
-        }
-    }
-    //level = paramValue;
-
-    if (module->param[variation][expLinDBparam].value == 2) { // display dB
-        // notes §4
-        int raw = (int)paramValue;
-
-        if (raw <= 0) {
-            snprintf(buff, buffSize, "-oo");
-        } else if (raw == 1) {
-            snprintf(buff, buffSize, "-99.9dB");
-        } else if (raw == 2) {
-            snprintf(buff, buffSize, "-99.0dB");
-        } else if (raw >= 127) {
-            snprintf(buff, buffSize, "-0dB");
-        } else {
-            snprintf(buff, buffSize, "%.1fdB", mix_level_db(paramValue));
-        }
+    if (mixer_level_in_db(module, param_row_index(module->type, paramRef))) {
+        format_mix_db(buff, buffSize, (int)paramValue);
+    } else {
+        format_percent(buff, buffSize, (int)paramValue);
     }
     return render_dial_with_text(gParamRenderArea, rectangle, (char *)paramLocationList[paramRef].label, buff, (double)STANDARD_BUTTON_TEXT_HEIGHT, paramValue, paramLocationList[paramRef].range, morphRange, colour);
 }
 
 tRectangle render_paramType1Time(tModule * module, tRectangle rectangle, char * label, char * buff, int buffSize, double paramValue, uint32_t range, uint32_t morphRange, tRgb colour, uint32_t paramRef) {
-    double time     = 0.0;
-    double min_time = 0;
-    double max_time = 0.0;
-
     switch (module->type) {
         case moduleTypeGlide:
         {
-            min_time = 0.002;
-            max_time = 22.4;
+            // 2 ms to 22.4 s, exponentially
+            double time = exp((double)paramValue / 127 * log(22.4 / 0.002)) * 0.002;
+
+            snprintf(buff, buffSize, (time < 1.0) ? "%.0fms" : "%.1fs", (time < 1.0) ? time * 1000.0 : time);
             break;
         }
         case moduleTypeDlySingleA:
@@ -459,65 +579,15 @@ tRectangle render_paramType1Time(tModule * module, tRectangle rectangle, char * 
         case moduleTypeDlyEight:
         case moduleTypeDlyStereo:
         {
-            min_time = 0.001;
-
-            switch (module->mode[0].value) {
-                case 0:
-                {
-                    max_time = 0.005;
-                    break;
-                }
-                case 1:
-                {
-                    max_time = 0.025;
-                    break;
-                }
-                case 2:
-                {
-                    max_time = 0.100;
-                    break;
-                }
-                case 3:
-                {
-                    max_time = 0.500;
-                    break;
-                }
-                case 4:
-                {
-                    max_time = 1.0;
-                    break;
-                }
-                case 5:
-                {
-                    max_time = 2.0;
-                    break;
-                }
-                case 6:
-                {
-                    max_time = 2.7;
-                    break;
-                }
-            }
+            // notes §24 - linear in the dial, as the engine plays it
+            format_delay_time(buff, buffSize, delay_dial_seconds(module->type, module->mode[0].value, paramValue));
             break;
         }
         default:
         {
-            max_time = 0.0;
+            snprintf(buff, buffSize, "???");
             LOG_ERROR("paramType1Time missing module->type implementation");
         }
-    }
-
-    // scale 0 -> min_time and 127 -> max_time, exponentially
-    if (min_time <= 0.0 || max_time <= 0.0) {
-        snprintf(buff, buffSize, "???");
-    } else {
-        time = exp((double)paramValue / 127 * log(max_time / min_time)) * min_time;
-    }
-
-    if (time < 1.0) {
-        snprintf(buff, buffSize, "%.0fms", time * 1000);
-    } else {
-        snprintf(buff, buffSize, "%.1fs", time);
     }
     return render_dial_with_text(gParamRenderArea, rectangle, (char *)paramLocationList[paramRef].label, buff, (double)STANDARD_BUTTON_TEXT_HEIGHT, paramValue, paramLocationList[paramRef].range, morphRange, colour);
 }
@@ -542,8 +612,7 @@ tRectangle render_paramType1TimeClk(tModule * module, tRectangle rectangle, char
         }
     }
 
-    double time     = 0.0;
-    double max_time = 0.0;
+    double time = 0.0;
 
     switch (module->type) {
         case moduleTypeDelayQuad:
@@ -551,7 +620,7 @@ tRectangle render_paramType1TimeClk(tModule * module, tRectangle rectangle, char
         case moduleTypeDelayB:
         case moduleTypeDlyStereo:
         {
-            max_time = delay_range_max_seconds(module->type, module->mode[0].value);
+            time = delay_dial_seconds(module->type, module->mode[0].value, paramValue);
             break;
         }
         default:
@@ -559,20 +628,10 @@ tRectangle render_paramType1TimeClk(tModule * module, tRectangle rectangle, char
             LOG_ERROR("paramType1TimeClk missing module->type implementation, %u", module->type);
         }
     }
-    time = delay_time_seconds(max_time, paramValue);
-
     // "m", not "ms" - and the precision falls as the value grows, so the readout stays about the
     // same width whatever it holds. Seconds only once the time actually reaches 1.0, which on a
     // Range of 1.0s is the single topmost value of the dial.
-    if (time < 0.01) {
-        snprintf(buff, buffSize, "%.2fm", time * 1000.0);
-    } else if (time < 0.1) {
-        snprintf(buff, buffSize, "%.1fm", time * 1000.0);
-    } else if (time < 1.0) {
-        snprintf(buff, buffSize, "%.0fm", time * 1000.0);
-    } else {
-        snprintf(buff, buffSize, "%.3fs", time);
-    }
+    format_delay_time(buff, buffSize, time);
     return render_dial_with_text(gParamRenderArea, rectangle, (char *)paramLocationList[paramRef].label, buff, (double)STANDARD_BUTTON_TEXT_HEIGHT, paramValue, paramLocationList[paramRef].range, morphRange, colour);
 }
 
@@ -592,51 +651,18 @@ tRectangle render_paramType1ADRTime(tModule * module, tRectangle rectangle, char
     return render_dial_with_text(gParamRenderArea, rectangle, (char *)paramLocationList[paramRef].label, buff, (double)STANDARD_BUTTON_TEXT_HEIGHT, paramValue, paramLocationList[paramRef].range, morphRange, colour);
 }
 
+// notes §26 - Range (param 2) moves the whole scale a decade: Sub a tenth of Lo, Hi ten times.
+#define LOGIC_RANGE_PARAM    (2)
+#define LOGIC_RANGE_LO       (1u)
+
 tRectangle render_paramType1PulseTime(tModule * module, tRectangle rectangle, char * label, char * buff, int buffSize, double paramValue, uint32_t range, uint32_t morphRange, tRgb colour, uint32_t paramRef) {
-#if 0
-    // Declared inside the disabled block, not above it: outside, they are three unused variables and
-    // three warnings, and the block is meant to be revivable in one step rather than needing its
-    // declarations put back by hand.
-    double   time_to_display;
-    uint32_t slot      = module->key.slot;
-    uint32_t variation = gPatchDescr[slot].activeVariation;
+    uint32_t rangeValue = param_now(module, LOGIC_RANGE_PARAM);
 
-    time_to_display = pulseLoTime[(int)paramValue]; // in s
-
-    switch (module->param[variation][2].value) {
-        case 0:   // Sub
-        {
-            time_to_display /= 10.0;
-            break;
-        }
-        case 1:   // Lo
-        {
-            break;
-        }
-        case 2:   // Hi
-        {
-            time_to_display *= 10.0;
-            break;
-        }
-        default:
-        {
-            LOG_ERROR("Wrong range in paramType1PulseTime: %u", module->param[variation][2].value);
-        }
-    }
-
-    if (time_to_display < 0.01) {
-        snprintf(buff, buffSize, "%.2fms", time_to_display * 1000);
-    } else if (time_to_display < 0.1) {
-        snprintf(buff, buffSize, "%.1fms", time_to_display * 1000);
-    } else if (time_to_display < 1.0) {
-        snprintf(buff, buffSize, "%.0fms", time_to_display * 1000);
-    } else if (time_to_display < 10.0) {
-        snprintf(buff, buffSize, "%.2fs", time_to_display);
+    if (rangeValue == LOGIC_RANGE_LO) {
+        snprintf(buff, buffSize, "%s", pulseLoTimeStrMap[(int)paramValue]);
     } else {
-        snprintf(buff, buffSize, "%.1fs", time_to_display);
+        format_time_ms(buff, buffSize, logic_time_seconds(paramValue, rangeValue), "");
     }
-#endif
-    snprintf(buff, buffSize, "%s", pulseLoTimeStrMap[(int)paramValue]);
     return render_dial_with_text(gParamRenderArea, rectangle, (char *)paramLocationList[paramRef].label, buff, (double)STANDARD_BUTTON_TEXT_HEIGHT, paramValue, paramLocationList[paramRef].range, morphRange, colour);
 }
 
@@ -717,28 +743,40 @@ tRectangle render_paramType1Partials(tModule * module, tRectangle rectangle, cha
     return render_dial_with_text(gParamRenderArea, rectangle, (char *)paramLocationList[paramRef].label, buff, (double)STANDARD_BUTTON_TEXT_HEIGHT, paramValue, paramLocationList[paramRef].range, morphRange, colour);
 }
 
+#define ENVMULTI_OUTPUT_TYPE_PARAM       (10)
+#define ENVMULTI_FIRST_BIPOLAR_OUTPUT    (4u)
+
 tRectangle render_paramType1UniPol(tModule * module, tRectangle rectangle, char * label, char * buff, int buffSize, double paramValue, uint32_t range, uint32_t morphRange, tRgb colour, uint32_t paramRef) {
     // 0 to 64 'units' level: raw/2
     // shown as N.0 (even raw) or N.5 (odd raw), with raw 127 special-cased to
     // "64.0". Used for EnvADSR Sustain etc. (manual: "Range: 0 to 64 units").
     int raw = (int)paramValue;
 
-    if (raw >= 127) {
-        snprintf(buff, buffSize, "64.0");
-    } else if ((raw & 1) == 0) {
-        snprintf(buff, buffSize, "%d.0", raw >> 1);
+    // EnvMulti's levels read -64..64 once its output type (param 10) is a bipolar one.
+    if ((module->type == moduleTypeEnvMulti) && (param_now(module, ENVMULTI_OUTPUT_TYPE_PARAM) >= ENVMULTI_FIRST_BIPOLAR_OUTPUT)) {
+        format_bipolar_pinned(buff, buffSize, raw);
     } else {
-        snprintf(buff, buffSize, "%d.5", raw >> 1);
+        format_units(buff, buffSize, raw);
     }
     return render_dial_with_text(gParamRenderArea, rectangle, (char *)paramLocationList[paramRef].label, buff, (double)STANDARD_BUTTON_TEXT_HEIGHT, paramValue, paramLocationList[paramRef].range, morphRange, colour);
 }
 
+#define LEVAMP_TYPE_PARAM    (1)
+#define LEVAMP_TYPE_DB       (1u)
+
 tRectangle render_paramType1LevAmpDial(tModule * module, tRectangle rectangle, char * label, char * buff, int buffSize, double paramValue, uint32_t range, uint32_t morphRange, tRgb colour, uint32_t paramRef) {
-    // 0.25 to 4.0
-    double lev = round(lev_amp_gain((double)paramValue) * 100.0) / 100.0;
+    // 0 to 4.0; in dB when the Type (param 1) says so
+    double gain = lev_amp_gain((double)paramValue);
 
-    snprintf(buff, buffSize, "%.2fx", lev);
-
+    if (param_now(module, LEVAMP_TYPE_PARAM) == LEVAMP_TYPE_DB) {
+        if (gain <= 0.0) {
+            snprintf(buff, buffSize, "-oo");
+        } else {
+            snprintf(buff, buffSize, "%.1fdB", 20.0 * log10(gain));
+        }
+    } else {
+        snprintf(buff, buffSize, "%.2fx", round(gain * 100.0) / 100.0);
+    }
     return render_dial_with_text(gParamRenderArea, rectangle, (char *)paramLocationList[paramRef].label, buff, (double)STANDARD_BUTTON_TEXT_HEIGHT, paramValue, paramLocationList[paramRef].range, morphRange, colour);
 }
 
@@ -766,12 +804,26 @@ tRectangle render_paramType1BipolarPinned(tModule * module, tRectangle rectangle
 // A SYMMETRIC range: the 0..64 units scale, but shown as the ± span it sets rather than as a single
 // bound, so a quantiser's Range reads "+/-32.0" and covers that far either side of centre.
 tRectangle render_paramType1PlusMinusUnits(tModule * module, tRectangle rectangle, char * label, char * buff, int buffSize, double paramValue, uint32_t range, uint32_t morphRange, tRgb colour, uint32_t paramRef) {
-    int raw = (int)paramValue;
+    int          raw      = (int)paramValue;
+    const char * interval = "";
+
+    // NoteScaler names the octaves, fifths and sevenths it spans.
+    if (module->type == moduleTypeNoteScaler) {
+        switch ((raw + 120) % 24) {
+            case 0:  interval = "-Oct";
+                break;
+            case 14: interval = "-5th";
+                break;
+            case 20: interval = "-7th";
+                break;
+            default: break;
+        }
+    }
 
     if (raw >= 127) {
-        snprintf(buff, buffSize, "+/-64.0");
+        snprintf(buff, buffSize, "+/-64.0%s", interval);
     } else {
-        snprintf(buff, buffSize, "+/-%d.%c", raw >> 1, ((raw & 1) == 0) ? '0' : '5');
+        snprintf(buff, buffSize, "+/-%d.%c%s", raw >> 1, ((raw & 1) == 0) ? '0' : '5', interval);
     }
     return render_dial_with_text(gParamRenderArea, rectangle, (char *)paramLocationList[paramRef].label, buff, (double)STANDARD_BUTTON_TEXT_HEIGHT, paramValue, paramLocationList[paramRef].range, morphRange, colour);
 }
@@ -944,11 +996,214 @@ static uint32_t param_row_index(tModuleType moduleType, uint32_t paramRef) {
     return index;
 }
 
+#define CLKGEN_ACTIVE_PARAM    (1)
+#define CLKGEN_SOURCE_PARAM    (2)
+
+// notes §28 - the common dials whose reading is not a plain 0..100: true if buff was written.
+static bool common_dial_text(tModule * module, uint32_t paramRef, int raw, char * buff, int buffSize) {
+    uint32_t index = 0;
+
+    switch (module->type) {
+        case moduleTypeOscD:
+        case moduleTypeOscPM:
+        case moduleTypeOscDual:
+        case moduleTypeRndPattern:
+        case moduleTypeRandomB:
+        case moduleTypeRndClkA:
+        case moduleTypeRndClkB:
+        case moduleTypeRndTrig:
+        case moduleTypeClkDiv:
+        case moduleTypeFade1to2:
+        case moduleTypeFade2to1:
+        case moduleTypeLevScaler:
+        case moduleTypeLevMod:
+        case moduleTypeReverb:
+        case moduleTypeClkGen:
+        case moduleTypeConstSwT:
+        case moduleTypeConstSwM:
+        case moduleTypeLevAdd:
+        case moduleTypeMix4to1B:
+        case moduleTypeMix2to1B:
+        case moduleTypeMix4to1C:
+        case moduleTypeMix4to1S:
+        case moduleTypeMix1to1A:
+        case moduleTypeMix1to1S:
+        case moduleTypeMix2to1A:
+        {
+            index = param_row_index(module->type, paramRef);
+            break;
+        }
+        default:
+        {
+            return false;
+        }
+    }
+
+    if (mixer_level_in_db(module, index)) {
+        format_mix_db(buff, buffSize, raw);
+        return true;
+    }
+
+    switch (module->type) {
+        case moduleTypeOscD:
+        case moduleTypeOscPM:
+        {
+            if (index != 1u) {
+                return false;
+            }
+            snprintf(buff, buffSize, "%.1f", osc_fine_cents((double)raw));   // Cent
+            return true;
+        }
+        case moduleTypeOscDual:
+        {
+            if (index != 11u) {
+                return false;
+            }
+            snprintf(buff, buffSize, "%.0f%%", osc_shape_percent((double)raw));   // PW, 50% .. 99%
+            return true;
+        }
+        case moduleTypeRndPattern:
+        {
+            if (index <= 1u) {
+                format_bipolar_pinned(buff, buffSize, raw);          // PatA, PatB
+            } else if (index == 2u) {
+                snprintf(buff, buffSize, "%d%%", (raw * 100) / 127); // Step
+            } else if (index == 3u) {
+                snprintf(buff, buffSize, "%d", raw + 1);             // Loop count
+            } else {
+                return false;
+            }
+            return true;
+        }
+        case moduleTypeRandomB:
+        case moduleTypeRndClkA:
+        case moduleTypeRndClkB:
+        case moduleTypeRndTrig:
+        {
+            if (index != ((module->type == moduleTypeRandomB) ? 4u : 0u)) {
+                return false;
+            }
+            snprintf(buff, buffSize, "%d%%", (raw * 100) / 127);   // Step probability, truncated
+            return true;
+        }
+        case moduleTypeClkDiv:
+        {
+            if (index != 0u) {
+                return false;
+            }
+            snprintf(buff, buffSize, "%d", raw + 1);   // Divider
+            return true;
+        }
+        case moduleTypeFade1to2:
+        case moduleTypeFade2to1:
+        {
+            char side = (module->type == moduleTypeFade1to2) ? 'O' : 'I';
+
+            if (index != 0u) {
+                return false;
+            }
+
+            if (raw == 64) {
+                snprintf(buff, buffSize, "Mute");
+            } else if (raw <= 0) {
+                snprintf(buff, buffSize, "%c1:127", side);
+            } else if (raw >= 127) {
+                snprintf(buff, buffSize, "%c2:127", side);
+            } else if (raw < 64) {
+                snprintf(buff, buffSize, "%c1:%d", side, (64 - raw) * 2);
+            } else {
+                snprintf(buff, buffSize, "%c2:%d", side, (raw * 2) - 128);
+            }
+            return true;
+        }
+        case moduleTypeLevScaler:
+        {
+            if (index != 1u) {
+                return false;
+            }
+            snprintf(buff, buffSize, "%s%d", gNoteNames[raw % 12], (raw / 12) - 1);   // BP, a note
+            return true;
+        }
+        case moduleTypeLevMod:
+        {
+            if (index != 1u) {
+                return false;
+            }
+            snprintf(buff, buffSize, "%s", (raw == 0) ? "None" : (raw == 64) ? "Am" : (raw >= 127) ? "Rm" : "");
+
+            if (buff[0] == '\0') {
+                snprintf(buff, buffSize, "%d", raw);
+            }
+            return true;
+        }
+        case moduleTypeReverb:
+        {
+            double seconds = 0.0;
+
+            if (index != 0u) {
+                return false;
+            }
+            seconds = reverb_time_seconds((double)raw, module->mode[0].value);   // Time, by room type
+
+            if (seconds < 0.1) {
+                snprintf(buff, buffSize, "%.1fms", seconds * 1000.0);
+            } else if (seconds < 1.0) {
+                snprintf(buff, buffSize, "%.0fms", seconds * 1000.0);
+            } else if (seconds < 10.0) {
+                snprintf(buff, buffSize, "%.3fs", seconds);
+            } else {
+                snprintf(buff, buffSize, "%.2fs", seconds);
+            }
+            return true;
+        }
+        case moduleTypeClkGen:
+        {
+            if (index != 0u) {
+                return false;
+            }
+
+            if (param_now(module, CLKGEN_ACTIVE_PARAM) == 0u) {
+                snprintf(buff, buffSize, "--");
+            } else if (param_now(module, CLKGEN_SOURCE_PARAM) != 0u) {
+                snprintf(buff, buffSize, "Master");
+            } else {
+                snprintf(buff, buffSize, "%.0fBPM", lfo_rate_hz(3, (double)raw) * 60.0);
+            }
+            return true;
+        }
+        case moduleTypeConstSwT:
+        case moduleTypeConstSwM:
+        case moduleTypeLevAdd:
+        {
+            uint32_t bipUniParam = (module->type == moduleTypeLevAdd) ? 1u : 2u;
+
+            if (index != 0u) {
+                return false;
+            }
+
+            if (param_now(module, bipUniParam) == 0u) {
+                format_bipolar_pinned(buff, buffSize, raw);
+            } else {
+                format_units(buff, buffSize, raw);
+            }
+            return true;
+        }
+        default:
+        {
+            return false;
+        }
+    }
+}
+
 tRectangle render_paramType1Resonance(tModule * module, tRectangle rectangle, char * label, char * buff, int buffSize, double paramValue, uint32_t range, uint32_t morphRange, tRgb colour, uint32_t paramRef) {
     // notes §10
     int    raw    = (int)paramValue;
     double maxVal = 100.0;
     double res    = 0.0;
+
+    if (common_dial_text(module, paramRef, raw, buff, buffSize)) {
+        return render_dial_with_text(gParamRenderArea, rectangle, label, buff, (double)STANDARD_BUTTON_TEXT_HEIGHT, paramValue, paramLocationList[paramRef].range, morphRange, colour);
+    }
 
     if (module->type == moduleTypeCompress) {
         // paramCurves.c's notes §42: Thr, Ratio and RefLvl as the instrument reads them.
@@ -980,8 +1235,6 @@ tRectangle render_paramType1Resonance(tModule * module, tRectangle rectangle, ch
     return render_dial_with_text(gParamRenderArea, rectangle, label, buff, (double)STANDARD_BUTTON_TEXT_HEIGHT, paramValue, paramLocationList[paramRef].range, morphRange, colour);
 }
 
-static const char * gNoteNames[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
-
 tRectangle render_paramType1Slider(tModule * module, tRectangle rectangle, char * label, char * buff, int buffSize, double paramValue, uint32_t range, uint32_t morphRange, tRgb colour, uint32_t paramRef) {
     double     textH        = 8.0;
     tRgb       black        = {0.0, 0.0, 0.0};
@@ -1006,9 +1259,13 @@ tRectangle render_paramType1Slider(tModule * module, tRectangle rectangle, char 
         snprintf(topStr, sizeof(topStr), "%s", gNoteNames[note]);
         snprintf(bottomStr, sizeof(bottomStr), "%d", octave);
     } else if (module->type == moduleTypeMixFader) {
-        // Display 0-100, matching the CommonDial-type mix level dials (e.g. Mix4-1C)
-        double level = (paramValue < 127) ? round(((double)paramValue * 100.0 * 10.0) / 128.0) / 10.0 : 100.0;
-        snprintf(buff, buffSize, "%.1f", level);
+        // Display 0-100, matching the CommonDial-type mix level dials (e.g. Mix4-1C), or dB
+        if (mixer_level_in_db(module, param_row_index(module->type, paramRef))) {
+            format_mix_db(buff, buffSize, (int)paramValue);
+        } else {
+            double level = (paramValue < 127) ? round(((double)paramValue * 100.0 * 10.0) / 128.0) / 10.0 : 100.0;
+            snprintf(buff, buffSize, "%.1f", level);
+        }
     } else {
         uint32_t bipParamIdx = 0;
         bool     hasBipolar  = false;
@@ -1052,10 +1309,24 @@ tRectangle render_paramType1Slider(tModule * module, tRectangle rectangle, char 
     return draw_slider(gParamRenderArea, rectangle, (uint32_t)paramValue, range, morphRange, colour);
 }
 
+#define GLIDE_SHAPE_PARAM    (2)
+#define GLIDE_SHAPE_LIN      (1u)
+
 tRectangle render_paramType1StrMap(tModule * module, tRectangle rectangle, char * label, char * buff, int buffSize, double paramValue, uint32_t range, uint32_t morphRange, tRgb colour, uint32_t paramRef) {
     const char ** strMap = paramLocationList[paramRef].strMap;
 
-    if (strMap && (uint32_t)paramValue < array_size_str_map(strMap)) {
+    if ((module->type == moduleTypeGlide) && (param_now(module, GLIDE_SHAPE_PARAM) == GLIDE_SHAPE_LIN)) {
+        // notes §27 - Lin glides at a rate: time per octave
+        double seconds = glide_lin_seconds_per_octave(paramValue);
+
+        if (seconds < 0.01) {
+            snprintf(buff, buffSize, "%.1fm/oct", seconds * 1000.0);
+        } else if (seconds < 1.0) {
+            snprintf(buff, buffSize, "%.0fm/oct", seconds * 1000.0);
+        } else {
+            snprintf(buff, buffSize, "%.1fs/oct", seconds);
+        }
+    } else if (strMap && (uint32_t)paramValue < array_size_str_map(strMap)) {
         snprintf(buff, buffSize, "%s", strMap[(int)paramValue]);
     } else {
         snprintf(buff, buffSize, "%d", (int)paramValue);

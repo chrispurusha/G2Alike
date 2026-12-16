@@ -28,6 +28,8 @@
 #include "moduleResourcesAccess.h"
 #include "protocol.h"
 #include "undo.h"
+#include "msgQueue.h"
+#include "globalVars.h"
 
 // ─── Classification ─────────────────────────────────────────────────────────
 
@@ -192,10 +194,11 @@ void mutator_read_genome(const tMutatorSchemaEntry * schema, uint32_t count, uin
     }
 }
 
-void mutator_apply_genome(const tMutatorSchemaEntry * schema, uint32_t count, uint32_t slot, uint32_t variation, const uint8_t * values, bool pushUndo) {
-    uint32_t i = 0;
+// Into the database only; true if anything changed
+bool mutator_write_genome(const tMutatorSchemaEntry * schema, uint32_t count, uint32_t slot, uint32_t variation, const uint8_t * values, bool pushUndo) {
+    bool changed = false;
 
-    for (i = 0; i < count; i++) {
+    for (uint32_t i = 0; i < count; i++) {
         tModuleKey key        = schema[i].moduleKey;
         key.slot = slot;
         tModule *  module     = get_module_slot(key.slot, key.location, key.index);
@@ -211,10 +214,46 @@ void mutator_apply_genome(const tMutatorSchemaEntry * schema, uint32_t count, ui
             continue;
         }
         set_param_value(module, variation, paramIndex, (uint8_t)newValue);
-        send_param_value(slot, key, paramIndex, variation, newValue);
+        changed  = true;
 
         if (pushUndo) {
             undo_push_param_change(key, paramIndex, variation, oldValue, newValue);
+        }
+    }
+
+    return changed;
+}
+
+// usbComms notes §81: the whole variation as one acked edit
+void mutator_send_variation(uint32_t slot, uint32_t variation) {
+    tMessageContent msg = {0};
+
+    msg.cmd                     = eMsgCmdWriteVariation;
+    msg.slot                    = slot;
+    msg.variationData.variation = variation;
+    msg_send(&gToUsbThread, &msg);
+}
+
+void mutator_apply_genome(const tMutatorSchemaEntry * schema, uint32_t count, uint32_t slot, uint32_t variation, const uint8_t * values, bool pushUndo) {
+    if (mutator_write_genome(schema, count, slot, variation, values, pushUndo)) {
+        mutator_send_variation(slot, variation);
+    }
+}
+
+// Every parameter and morph range of one variation into another, in the database only (the patch settings too)
+void mutator_copy_variation(uint32_t slot, uint32_t from, uint32_t to) {
+    for (uint32_t loc = 0; loc < (uint32_t)locationMax; loc++) {
+        for (uint32_t i = 0; i < MAX_NUM_MODULES; i++) {
+            tModule * module = get_module_slot(slot, loc, i);
+
+            if ((module == NULL) || !module->active) {
+                continue;
+            }
+
+            for (uint32_t p = 0; p < MAX_NUM_PARAMETERS; p++) {
+                set_param_value(module, to, p, module->param[from][p].value);
+                memcpy(module->param[to][p].morphRange, module->param[from][p].morphRange, sizeof(module->param[to][p].morphRange));
+            }
         }
     }
 }

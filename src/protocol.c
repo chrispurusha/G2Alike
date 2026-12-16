@@ -192,7 +192,8 @@ void write_patch_descr(uint32_t slot, uint8_t * buff, uint32_t * bitPos) {
     write_bit_stream(buff, bitPos, 1, gPatchDescr[slot].visible[5]);
     write_bit_stream(buff, bitPos, 1, gPatchDescr[slot].visible[6]);
     write_bit_stream(buff, bitPos, 2, gPatchDescr[slot].monoPoly);
-    write_bit_stream(buff, bitPos, 8, gPatchDescr[slot].activeVariation);
+    // notes §31
+    write_bit_stream(buff, bitPos, 8, (gPatchDescr[slot].activeVariation < NUM_VARIATIONS) ? gPatchDescr[slot].activeVariation : gPatchDescr[slot].plainVariation);
     write_bit_stream(buff, bitPos, 8, gPatchDescr[slot].category);
     write_bit_stream(buff, bitPos, 12, gPatchDescr[slot].unknown4);
 
@@ -503,7 +504,18 @@ void parse_param_list(uint32_t slot, uint8_t * buff, uint32_t * subOffset) {
     }
 }
 
+// Variations first .. first + numVariations - 1; a patch writes from 0, the Mutator's audition 9 alone
+static void write_param_list_from(uint32_t slot, tLocation location, uint8_t * buff, uint32_t * bitPos, uint32_t first, uint32_t numVariations);
+
 void write_param_list(uint32_t slot, tLocation location, uint8_t * buff, uint32_t * bitPos, uint32_t numVariations) {
+    write_param_list_from(slot, location, buff, bitPos, 0, numVariations);
+}
+
+void write_param_list_variation(uint32_t slot, tLocation location, uint8_t * buff, uint32_t * bitPos, uint32_t variation) {
+    write_param_list_from(slot, location, buff, bitPos, variation, 1);
+}
+
+static void write_param_list_from(uint32_t slot, tLocation location, uint8_t * buff, uint32_t * bitPos, uint32_t first, uint32_t numVariations) {
     uint32_t moduleCount       = 0;
     uint32_t sizeBitPos        = 0;
     uint32_t moduleCountBitPos = 0;
@@ -548,7 +560,7 @@ void write_param_list(uint32_t slot, tLocation location, uint8_t * buff, uint32_
             write_bit_stream(buff, bitPos, 8, module->key.index);
             write_bit_stream(buff, bitPos, 7, paramCount);
 
-            for (uint32_t v = 0; v < numVariations; v++) {
+            for (uint32_t v = first; v < (first + numVariations); v++) {
                 write_bit_stream(buff, bitPos, 8, v);
 
                 for (j = 0; j < paramCount; j++) {
@@ -625,7 +637,17 @@ void parse_morph_params(uint32_t slot, uint8_t * buff, uint32_t * subOffset) {
     }
 }
 
+static void write_morph_params_from(uint32_t slot, uint8_t * buff, uint32_t * bitPos, uint32_t first, uint32_t numVariations);
+
 void write_morph_params(uint32_t slot, uint8_t * buff, uint32_t * bitPos, uint32_t numVariations) {
+    write_morph_params_from(slot, buff, bitPos, 0, numVariations);
+}
+
+void write_morph_params_variation(uint32_t slot, uint8_t * buff, uint32_t * bitPos, uint32_t variation) {
+    write_morph_params_from(slot, buff, bitPos, variation, 1);
+}
+
+static void write_morph_params_from(uint32_t slot, uint8_t * buff, uint32_t * bitPos, uint32_t first, uint32_t numVariations) {
     uint32_t sizeBitPos            = 0;
     uint32_t morphParamCountBitPos = 0;
     uint32_t morphParamCount       = 0;
@@ -646,7 +668,7 @@ void write_morph_params(uint32_t slot, uint8_t * buff, uint32_t * bitPos, uint32
         write_bit_stream(buff, bitPos, 2, 0);  // keyboard morph assign (zero)
     }
 
-    for (i = 0; i < numVariations; i++) {
+    for (i = first; i < (first + numVariations); i++) {
         write_bit_stream(buff, bitPos, 8, i);  // Variation number
 
         for (m = 0; m < gMorphCount[slot]; m++) {

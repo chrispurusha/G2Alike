@@ -9,7 +9,7 @@ been checked against the value the G2 itself shows.
   GAP   the renderer has no branch for this module, so it shows an error
   --    not yet checked
 
-532 of 918 parameters validated (0 flagged GAP).
+495 of 918 parameters validated (0 flagged GAP); 37 went back to -- on 2026-12-16, when their text changed.
 
 ==============================================================================
 
@@ -27,7 +27,7 @@ been checked against the value the G2 itself shows.
 
 OscB   [module type 7]
 ----------------------
-   0. Tune        OscFreq       --   
+   0. Tune        OscFreq       --   Semi -64..+63; Freq 440*2^((v-69)/12); Factor 2^((v-64)/12); Partial 1..32 = 55/256 of the note 4(v-1) up, then 1:n / n:1   [text changed 2026-12-16, check on the G2]
    1. Cent        Fine          OK   cents = (v-64)*50/64
    2. Kbt         Toggle        --   
    3. Pitch       CommonDial    OK   percent = raw*100/128, no decimal at 0/25/50/75/100
@@ -41,7 +41,7 @@ OscB   [module type 7]
 
 OscShpB   [module type 8]
 -------------------------
-   0. Tune        OscFreq       --   
+   0. Tune        OscFreq       --   Semi -64..+63; Freq 440*2^((v-69)/12); Factor 2^((v-64)/12); Partial 1..32 = 55/256 of the note 4(v-1) up, then 1:n / n:1   [text changed 2026-12-16, check on the G2]
    1. Cent        Fine          OK   cents = (v-64)*50/64
    2. Kbt         Toggle        --   
    3. Pitch       CommonDial    --   
@@ -54,7 +54,7 @@ OscShpB   [module type 8]
 
 OscC   [module type 9]
 ----------------------
-   0. Tune       OscFreq       --   
+   0. Tune       OscFreq       --   Semi -64..+63; Freq 440*2^((v-69)/12); Factor 2^((v-64)/12); Partial 1..32 = 55/256 of the note 4(v-1) up, then 1:n / n:1   [text changed 2026-12-16, check on the G2]
    1. Cent       Fine          OK   cents = (v-64)*50/64
    2. Kbt        Toggle        --   
    3. Tune Mode  Menu          --   enumerated selector - name list not yet cross-checked
@@ -65,14 +65,14 @@ OscC   [module type 9]
 
 Reverb   [module type 12]
 -------------------------
-   0. Time        CommonDial    --   
+   0. Time        CommonDial    --   seconds, linear: 3 s full scale on Small, 6 s Medium, 9 s Large, 12 s Hall   [text changed 2026-12-16, check on the G2]
    1. Brightness  CommonDial    --   
    2. DryWet      CommonDial    --   
    3. Bypass      Bypass        OK   confirmed by the owner
 
 OscString   [module type 13]
 ----------------------------
-   0. OscString Tune        OscFreq       --   
+   0. OscString Tune        OscFreq       --   Semi -64..+63; Freq 440*2^((v-69)/12); Factor 2^((v-64)/12); Partial 1..32 = 55/256 of the note 4(v-1) up, then 1:n / n:1   [text changed 2026-12-16, check on the G2]
    1. Cent                  Fine          OK   cents = (v-64)*50/64
    2. OscString Kbt         Toggle        --   
    3. Pitch                 CommonDial    OK   percent = raw*100/128, no decimal at 0/25/50/75/100
@@ -97,10 +97,10 @@ X-Fade   [module type 18]
 
 Mix4-1B   [module type 19]
 --------------------------
-   0. Lev1      CommonDial    --   
-   1. Lev2      CommonDial    --   
-   2. Lev3      CommonDial    --   
-   3. Lev4      CommonDial    --   
+   0. Lev1      CommonDial    --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
+   1. Lev2      CommonDial    --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
+   2. Lev3      CommonDial    --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
+   3. Lev4      CommonDial    --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
    4. ExpLinDB  Menu          OK   selector names match the G2 exactly
 
 EnvvADSR   [module type 20]
@@ -133,7 +133,7 @@ ModADSR   [module type 23]
 
 LfoC   [module type 24]
 -----------------------
-   0. Rate     LFORate       OK   all four Range settings; BPM confirmed twice, independently
+   0. Rate     LFORate       --   all four Range settings, BPM confirmed twice; Lo now 0.0159 * 2^(v/12) Hz   [text changed 2026-12-16, check on the G2]
    1. Mode     Menu          OK   selector names match the G2 exactly
    2. OutType  Menu          --   enumerated selector - name list not yet cross-checked
    3. Range    Menu          --   enumerated selector - name list not yet cross-checked
@@ -141,7 +141,7 @@ LfoC   [module type 24]
 
 LfoShpA   [module type 25]
 --------------------------
-   0. Rate     LFORate       OK   all four Range settings; BPM confirmed twice, independently
+   0. Rate     LFORate       --   all four Range settings, BPM confirmed twice; Lo now 0.0159 * 2^(v/12) Hz   [text changed 2026-12-16, check on the G2]
    1. Range    Menu          --   enumerated selector - name list not yet cross-checked
    2. Kbt      Menu          --   enumerated selector - name list not yet cross-checked
    3. Rate M   CommonDial    OK   percent = raw*100/128, no decimal at 0/25/50/75/100
@@ -173,7 +173,7 @@ LfoShpA   [module type 25]
 
 LfoA   [module type 26]
 -----------------------
-   0. Rate     LFORate       OK   all four Range settings; BPM confirmed twice, independently
+   0. Rate     LFORate       --   all four Range settings, BPM confirmed twice; Lo now 0.0159 * 2^(v/12) Hz   [text changed 2026-12-16, check on the G2]
    1. Mode     Menu          OK   selector names match the G2 exactly
    2. Kbt      Menu          --   enumerated selector - name list not yet cross-checked
    3. Rate M   CommonDial    OK   percent = raw*100/128, no decimal at 0/25/50/75/100
@@ -184,7 +184,7 @@ LfoA   [module type 26]
 
 OscMaster   [module type 27]
 ----------------------------
-   0. Pitch      OscFreq       --   
+   0. Pitch      OscFreq       --   Semi -64..+63; Freq 440*2^((v-69)/12); Factor 2^((v-64)/12); Partial 1..32 = 55/256 of the note 4(v-1) up, then 1:n / n:1   [text changed 2026-12-16, check on the G2]
    1. Cent       Fine          OK   cents = (v-64)*50/64
    2. Kbt        Toggle        --   
    3. Tune mode  Menu          --   enumerated selector - name list not yet cross-checked
@@ -248,20 +248,20 @@ SwOnOffM   [module type 36]
 
 Pulse   [module type 38]
 ------------------------
-   0. Time     PulseTime     --   
+   0. Time     PulseTime     --   Lo a table, 1.04 ms .. 10.0 s; Sub a tenth of it, Hi ten times   [text changed 2026-12-16, check on the G2]
    1. TimeMod  CommonDial    --   
    2. Range    Menu          --   enumerated selector - name list not yet cross-checked
 
 Mix8-1B   [module type 40]
 --------------------------
-   0. In1       MixLevel      --   
-   1. In2       MixLevel      --   
-   2. In3       MixLevel      --   
-   3. In4       MixLevel      --   
-   4. In5       MixLevel      --   
-   5. In6       MixLevel      --   
-   6. In7       MixLevel      --   
-   7. In8       MixLevel      --   
+   0. In1       MixLevel      --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
+   1. In2       MixLevel      --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
+   2. In3       MixLevel      --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
+   3. In4       MixLevel      --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
+   4. In5       MixLevel      --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
+   5. In6       MixLevel      --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
+   6. In7       MixLevel      --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
+   7. In8       MixLevel      --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
    8. ExpLinDB  Menu          OK   selector names match the G2 exactly
    9. Pad       Menu          OK   selector names match the G2 exactly
 
@@ -272,7 +272,7 @@ EnvH   [module type 41]
 
 Delay (Logic Delay)   [module type 42]
 --------------------------------------
-   0. Time     PulseTime     --   
+   0. Time     PulseTime     --   Lo a table, 1.04 ms .. 10.0 s; Sub a tenth of it, Hi ten times   [text changed 2026-12-16, check on the G2]
    1. TimeMod  CommonDial    --   
    2. Range    Menu          --   enumerated selector - name list not yet cross-checked
 
@@ -338,7 +338,7 @@ FltMulti   [module type 49]
 
 ConstSwT   [module type 50]
 ---------------------------
-   0. Value    CommonDial    --   declared as LevBipUni, but rendered as the plain percent dial - check
+   0. Value    CommonDial    --   -64..+64 bipolar, 0..64 units unipolar   [text changed 2026-12-16, check on the G2]
    1. Switch   Toggle        OK   selector names match the G2 exactly
    2. Bip/Uni  Menu          --   enumerated selector - name list not yet cross-checked
 
@@ -357,10 +357,10 @@ FltNord   [module type 51]
 
 EnvMulti   [module type 52]
 ---------------------------
-   0. L1       UniPol        OK   raw/2 shown as N.0 / N.5, top step 64.0
-   1. L2       UniPol        OK   raw/2 shown as N.0 / N.5, top step 64.0
-   2. L3       UniPol        OK   raw/2 shown as N.0 / N.5, top step 64.0
-   3. L4       UniPol        OK   raw/2 shown as N.0 / N.5, top step 64.0
+   0. L1       UniPol        --   0..64 units, or -64..+64 when the output type is bipolar   [text changed 2026-12-16, check on the G2]
+   1. L2       UniPol        --   same as L1   [text changed 2026-12-16, check on the G2]
+   2. L3       UniPol        --   same as L1   [text changed 2026-12-16, check on the G2]
+   3. L4       UniPol        --   same as L1   [text changed 2026-12-16, check on the G2]
    4. T1       ADRTime       OK   seconds = 45.0*((v+40.167)/167.167)^8, all 128 readings   [computed, 2026-08-10]
    5. T2       ADRTime       OK   seconds = 45.0*((v+40.167)/167.167)^8, all 128 readings   [computed, 2026-08-10]
    6. T3       ADRTime       OK   seconds = 45.0*((v+40.167)/167.167)^8, all 128 readings   [computed, 2026-08-10]
@@ -386,7 +386,7 @@ EnvD   [module type 55]
 
 Resonator (hidden module)   [module type 56]
 --------------------------------------------
-   0. Tune        OscFreq       --   
+   0. Tune        OscFreq       --   Semi -64..+63; Freq 440*2^((v-69)/12); Factor 2^((v-64)/12); Partial 1..32 = 55/256 of the note 4(v-1) up, then 1:n / n:1   [text changed 2026-12-16, check on the G2]
    1. Cent        Fine          OK   cents = (v-64)*50/64
    2. Kbt         Toggle        --   
    3. Pitch       CommonDial    OK   percent = raw*100/128, no decimal at 0/25/50/75/100
@@ -406,14 +406,14 @@ Automate *** We lack an UI element for the CTRL selector   [module type 57]
 
 Drumsynth — 4 rows: MasterOsc(y=17) | NoiseFilter(y=33) | SlaveOsc(y=49) | Bend/Click/Noise(y=65)   [module type 58]
 --------------------------------------------------------------------------------------------------------------------
-   0. Master Freq       FreqDrum      OK   Hz = 20 * 2^(v*0.041675): 20.0 at 0 and 784.0 at 127, the manual's own range
-   1. Slave Ratio       DrumSlaveRatio OK  ratio = 2^(v/48): 1:1 at 0 and x6.26 at 127, the manual's own range. Was the
+   0. Master Freq       FreqDrum      --   Hz = 440 * 2^((v/2 - 53.5)/12): 20.02 Hz at 0, 784 Hz at 127   [text changed 2026-12-16, check on the G2]
+   1. Slave Ratio       DrumSlaveRatio --   ratio = 2^(v/48); "N:1" only within 1/128 semitone of a whole ratio (the octaves)   [text changed 2026-12-16, check on the G2]
                                            plain percent dial, which read "11.7" for a ratio  [fixed 2026-09-18]
    2. Dcy               ADRTime       OK   seconds = 45.0*((v+40.167)/167.167)^8, all 128 readings   [computed, 2026-08-10]
    3. Dcy               ADRTime       OK   seconds = 45.0*((v+40.167)/167.167)^8, all 128 readings   [computed, 2026-08-10]
    4. Lev               CommonDial    OK   percent = raw*100/128, no decimal at 0/25/50/75/100
    5. Lev               CommonDial    OK   percent = raw*100/128, no decimal at 0/25/50/75/100
-   6. Freq              Freq          OK   Hz = 13.75 * 2^(v/12)
+   6. Freq              Freq          --   Hz = 13.75 * 2^((v-5)/12), the cutoff scale five steps down   [text changed 2026-12-16, check on the G2]
    7. Res               Resonance     OK   percent = v*100/128, no decimal at 0/25/50/75/100  [corrected 2026-08-10]
    8. Swp               CommonDial    OK   percent = raw*100/128, no decimal at 0/25/50/75/100
    9. Dcy               ADRTime       OK   seconds = 45.0*((v+40.167)/167.167)^8, all 128 readings   [computed, 2026-08-10]
@@ -457,14 +457,14 @@ Scratch   [module type 63]
 Mix2-1B   [module type 66]
 --------------------------
    0. Inv1      Menu          --   enumerated selector - name list not yet cross-checked
-   1. Lvl1      CommonDial    --   
+   1. Lvl1      CommonDial    --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
    2. Inv2      Menu          --   enumerated selector - name list not yet cross-checked
-   3. Lvl2      CommonDial    --   
+   3. Lvl2      CommonDial    --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
    4. ExpLinDB  Menu          OK   selector names match the G2 exactly
 
 ClkGen   [module type 68]
 -------------------------
-   0. Tempo *** needs new dial 24-214 BPM  CommonDial    --   declared as RateBpm, but rendered as the plain percent dial - check
+   0. Tempo *** needs new dial 24-214 BPM  CommonDial    --   24..214 BPM; "--" when off, "Master" when synced   [text changed 2026-12-16, check on the G2]
    1. Bypass                               Bypass        OK   confirmed by the owner
    2. Source                               Menu          --   enumerated selector - name list not yet cross-checked
    3. Sync every                           Menu          --   enumerated selector - name list not yet cross-checked
@@ -472,16 +472,16 @@ ClkGen   [module type 68]
 
 ClkDiv   [module type 69]
 -------------------------
-   0. Divider *** needs other UI element  CommonDial    --   
+   0. Divider *** needs other UI element  CommonDial    --   a count, raw+1 (1..128)   [text changed 2026-12-16, check on the G2]
 
 EnvFollow   [module type 71]
 ----------------------------
-   0. Attack   StrMap        --   cross-checked against a second independent editor, all 128 entries
+   0. Attack   StrMap        --   table; 0 reads "Fast"   [text changed 2026-12-16, check on the G2]
    1. Release  StrMap        --   cross-checked against a second independent editor, all 128 entries
 
 NoteScaler   [module type 72]
 -----------------------------
-   0. Range  PlusMinusUnits OK   +/- (raw/2) units, top step 64.0   [hardware-read 2026-08-10]
+   0. Range  PlusMinusUnits --   +/- (raw/2) units, top step 64.0; "-Oct", "-5th", "-7th" on those spans   [text changed 2026-12-16, check on the G2]
 
 WaveWrap   [module type 74]
 ---------------------------
@@ -508,7 +508,7 @@ Sw4-1   [module type 79]
 
 LevAmp   [module type 81]
 -------------------------
-   0. Gain  LevAmpDial    OK   gain = 0.25 * 2^(v/32), top step 4.0    [corrected 2026-08-10]
+   0. Gain  LevAmpDial    --   x0.00..x4.00, or dB (-oo, 0.0 at 64, 12.0 at the top) when Type is dB   [text changed 2026-12-16, check on the G2]
    1. Type  Menu          --   enumerated selector - name list not yet cross-checked
 
 Rect   [module type 82]
@@ -577,15 +577,15 @@ StChorus   [module type 94]
 
 OscD   [module type 96]
 -----------------------
-   0. Tune    Freq          OK   Hz = 13.75 * 2^(v/12)
-   1. Cent    CommonDial    --   
+   0. Tune    OscFreq       --   by Pitch Type, as OscB's Tune   [text changed 2026-12-16, check on the G2]
+   1. Cent    CommonDial    --   cents = (v-64)*50/64   [text changed 2026-12-16, check on the G2]
    2. Kbt     Toggle        OK   selector names match the G2 exactly
-   3. Pitch   CommonDial    --   
+   3. Type    Menu          --   Pitch Type: Semi/Freq/Factor/Partial (engine reference §6.1a); was drawn as a "Pitch" dial   [changed 2026-12-16]
    4. Bypass  Bypass        OK   confirmed by the owner
 
 OscA   [module type 97]
 -----------------------
-   0. Tune        OscFreq       --   
+   0. Tune        OscFreq       --   Semi -64..+63; Freq 440*2^((v-69)/12); Factor 2^((v-64)/12); Partial 1..32 = 55/256 of the note 4(v-1) up, then 1:n / n:1   [text changed 2026-12-16, check on the G2]
    1. Cent        Fine          OK   cents = (v-64)*50/64
    2. Kbt         Toggle        --   
    3. Pitch       CommonDial    OK   percent = raw*100/128, no decimal at 0/25/50/75/100
@@ -607,7 +607,7 @@ Sw2-1   [module type 100]
 FltPhase   [module type 102]
 ----------------------------
    0. Pitch     CommonDial    OK   percent = raw*100/128, no decimal at 0/25/50/75/100
-   1. Freq      Freq          OK   Hz = 13.75 * 2^(v/12)
+   1. Freq      Freq          --   Hz = 100 * 160^(v/127), 100 Hz .. 16 kHz   [text changed 2026-12-16, check on the G2]
    2. Spread M  CommonDial    OK   percent = raw*100/128, no decimal at 0/25/50/75/100
    3. FB        Bipolar       OK   raw - 64, so -64 to +63 with 0 at the centre   [hardware-confirmed 2026-08-10]
    4. Notch     Menu          --   enumerated selector - name list not yet cross-checked
@@ -632,7 +632,7 @@ ValSw2-1   [module type 105]
 
 OscNoise   [module type 106]
 ----------------------------
-   0. Tune        OscFreq       --   
+   0. Tune        OscFreq       --   Semi -64..+63; Freq 440*2^((v-69)/12); Factor 2^((v-64)/12); Partial 1..32 = 55/256 of the note 4(v-1) up, then 1:n / n:1   [text changed 2026-12-16, check on the G2]
    1. Cent        Fine          OK   cents = (v-64)*50/64
    2. Kbt         Toggle        OK   selector names match the G2 exactly
    3. Pitch       CommonDial    OK   percent = raw*100/128, no decimal at 0/25/50/75/100
@@ -664,23 +664,23 @@ Vocoder   [module type 108]
 
 LevAdd   [module type 112]
 --------------------------
-   0. Constant  CommonDial    --   declared as LevBipUni, but rendered as the plain percent dial - check
+   0. Constant  CommonDial    --   -64..+64 bipolar, 0..64 units unipolar   [text changed 2026-12-16, check on the G2]
    1. Bip/Uni   Menu          --   enumerated selector - name list not yet cross-checked
 
 Fade1-2   [module type 113]
 ---------------------------
-   0. Mix    CommonDial    --   
+   0. Mix    CommonDial    --   O1:127 .. Mute at 64 .. O2:127   [text changed 2026-12-16, check on the G2]
    1. Mix M  CommonDial    --   
 
 Fade2-1   [module type 114]
 ---------------------------
-   0. Mix    CommonDial    --   
+   0. Mix    CommonDial    --   I1:127 .. Mute at 64 .. I2:127   [text changed 2026-12-16, check on the G2]
    1. Mix M  CommonDial    --   
 
 LevScaler   [module type 115]
 -----------------------------
    0. L    dB            OK   dB = (v-64)*18/64, one decimal, top step 128  [corrected 2026-08-10]
-   1. BP   CommonDial    --   declared as FreqCoarse, but rendered as the plain percent dial - check
+   1. BP   CommonDial    --   a note, C-1 at 0   [text changed 2026-12-16, check on the G2]
    2. R    dB            OK   dB = (v-64)*18/64, one decimal, top step 128  [corrected 2026-08-10]
    3. Kbt  Toggle        OK   selector names match the G2 exactly
 
@@ -691,7 +691,7 @@ Mix8-1A   [module type 116]
 LevMod   [module type 117]
 --------------------------
    0. ModDepth  CommonDial    OK   percent = raw*100/128, no decimal at 0/25/50/75/100
-   1. ModType   CommonDial    --   declared as LevModAmRm, but rendered as the plain percent dial - check
+   1. ModType   CommonDial    --   None at 0, Am at 64, Rm at 127, the number between   [text changed 2026-12-16, check on the G2]
 
 Digitizer   [module type 118]
 -----------------------------
@@ -758,10 +758,10 @@ SeqNote - params 0-15: note sliders, 16-31: step enables, 32: Cycle, 33: Length,
 
 Mix4-1C   [module type 123]
 ---------------------------
-   0. L1       CommonDial    --   
-   1. L2       CommonDial    --   
-   2. L3       CommonDial    --   
-   3. L4       CommonDial    --   
+   0. L1       CommonDial    --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
+   1. L2       CommonDial    --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
+   2. L3       CommonDial    --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
+   3. L4       CommonDial    --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
    4. Enable1  Enable        --   enumerated selector - name list not yet cross-checked
    5. Enable2  Enable        --   enumerated selector - name list not yet cross-checked
    6. Enable3  Enable        --   enumerated selector - name list not yet cross-checked
@@ -771,7 +771,7 @@ Mix4-1C   [module type 123]
 
 WahWah   [module type 125]
 --------------------------
-   0. Sweep M  Freq          OK   Hz = 13.75 * 2^(v/12)
+   0. Sweep M  Freq          --   percent = raw*100/128, not a cutoff   [text changed 2026-12-16, check on the G2]
    1. Sweep    CommonDial    OK   percent = raw*100/128, no decimal at 0/25/50/75/100
    2. Bypass   Bypass        OK   confirmed by the owner
 
@@ -790,10 +790,10 @@ FltHP   [module type 134]
 
 Mix4-1S   [module type 140]
 ---------------------------
-   0. L1       CommonDial    --   
-   1. L2       CommonDial    --   
-   2. L3       CommonDial    --   
-   3. L4       CommonDial    --   
+   0. L1       CommonDial    --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
+   1. L2       CommonDial    --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
+   2. L3       CommonDial    --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
+   3. L4       CommonDial    --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
    4. Enable1  Enable        --   enumerated selector - name list not yet cross-checked
    5. Enable2  Enable        --   enumerated selector - name list not yet cross-checked
    6. Enable3  Enable        --   enumerated selector - name list not yet cross-checked
@@ -1035,20 +1035,20 @@ LevConv   [module type 157]
 
 Glide   [module type 158]
 -------------------------
-   0. Time          StrMap        --   cross-checked against a second independent editor, all 128 entries
+   0. Time          StrMap        --   Log: time to close the gap (table); Lin: time per octave, 480m/oct at 64   [text changed 2026-12-16, check on the G2]
    1. Glide on/off  Menu          OK   selector names match the G2 exactly
    2. Shape         Menu          OK   selector names match the G2 exactly
 
 MixFader   [module type 161]
 ----------------------------
-   0. Lev1   Slider        OK   bipolar raw-64 (top step 64, skipping 63); unipolar 0.0..64.0 in halves   [hardware-read 2026-08-10]
-   1. Lev2   Slider        OK   bipolar raw-64 (top step 64, skipping 63); unipolar 0.0..64.0 in halves   [hardware-read 2026-08-10]
-   2. Lev3   Slider        OK   bipolar raw-64 (top step 64, skipping 63); unipolar 0.0..64.0 in halves   [hardware-read 2026-08-10]
-   3. Lev4   Slider        OK   bipolar raw-64 (top step 64, skipping 63); unipolar 0.0..64.0 in halves   [hardware-read 2026-08-10]
-   4. Lev5   Slider        OK   bipolar raw-64 (top step 64, skipping 63); unipolar 0.0..64.0 in halves   [hardware-read 2026-08-10]
-   5. Lev6   Slider        OK   bipolar raw-64 (top step 64, skipping 63); unipolar 0.0..64.0 in halves   [hardware-read 2026-08-10]
-   6. Lev7   Slider        OK   bipolar raw-64 (top step 64, skipping 63); unipolar 0.0..64.0 in halves   [hardware-read 2026-08-10]
-   7. Lev8   Slider        OK   bipolar raw-64 (top step 64, skipping 63); unipolar 0.0..64.0 in halves   [hardware-read 2026-08-10]
+   0. Lev1   Slider        --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
+   1. Lev2   Slider        --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
+   2. Lev3   Slider        --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
+   3. Lev4   Slider        --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
+   4. Lev5   Slider        --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
+   5. Lev6   Slider        --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
+   6. Lev7   Slider        --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
+   7. Lev8   Slider        --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
    8. On1    Enable        --   enumerated selector - name list not yet cross-checked
    9. On2    Enable        --   enumerated selector - name list not yet cross-checked
   10. On3    Enable        --   enumerated selector - name list not yet cross-checked
@@ -1062,7 +1062,7 @@ MixFader   [module type 161]
 
 FltComb   [module type 162]
 ---------------------------
-   0. Freq    Freq          OK   Hz = 13.75 * 2^(v/12)
+   0. Freq    Freq          --   Hz = 440 * 2^((v-69)/12), the oscillator note scale   [text changed 2026-12-16, check on the G2]
    1. Pitch   CommonDial    OK   percent = raw*100/128, no decimal at 0/25/50/75/100
    2. Kbt     Menu          --   enumerated selector - name list not yet cross-checked
    3. FB      Bipolar       OK   raw - 64, so -64 to +63 with 0 at the centre   [hardware-confirmed 2026-08-10]
@@ -1073,7 +1073,7 @@ FltComb   [module type 162]
 
 OscShpA   [module type 163]
 ---------------------------
-   0. Pitch           OscFreq       --   
+   0. Pitch           OscFreq       --   Semi -64..+63; Freq 440*2^((v-69)/12); Factor 2^((v-64)/12); Partial 1..32 = 55/256 of the note 4(v-1) up, then 1:n / n:1   [text changed 2026-12-16, check on the G2]
    1. Cent            Fine          OK   cents = (v-64)*50/64
    2. Kbt             Toggle        OK   selector names match the G2 exactly
    3. Pitch           CommonDial    OK   percent = raw*100/128, no decimal at 0/25/50/75/100
@@ -1087,7 +1087,7 @@ OscShpA   [module type 163]
 
 OscDual   [module type 164]
 ---------------------------
-   0. Pitch   OscFreq       --   
+   0. Pitch   OscFreq       --   Semi -64..+63; Freq 440*2^((v-69)/12); Factor 2^((v-64)/12); Partial 1..32 = 55/256 of the note 4(v-1) up, then 1:n / n:1   [text changed 2026-12-16, check on the G2]
    1. Cent    Fine          OK   cents = (v-64)*50/64
    2. Kbt     Toggle        OK   selector names match the G2 exactly
    3. Pitch   CommonDial    OK   percent = raw*100/128, no decimal at 0/25/50/75/100
@@ -1098,7 +1098,7 @@ OscDual   [module type 164]
    8. Phase   Phase         OK   degrees = raw*360/128, 0 to 357   [was showing the raw number, 2026-08-10]
    9. ubLvl   CommonDial    OK   percent = raw*100/128, no decimal at 0/25/50/75/100
   10. Bypass  Bypass        OK   confirmed by the owner
-  11. Sqr M   CommonDial    --   declared as PW, but rendered as the plain percent dial - check
+  11. Sqr M   CommonDial    --   percent = v*49/127 + 50, rounded   [text changed 2026-12-16, check on the G2]
   12. Saw M   CommonDial    OK   percent = raw*100/128, no decimal at 0/25/50/75/100
   13. Soft    Menu          OK   selector names match the G2 exactly
 
@@ -1140,18 +1140,18 @@ ModAHD   [module type 169]
 
 DlySingleA   [module type 172]
 ------------------------------
-   0. Time  Time          --   
+   0. Time  Time          --   linear: (v*step + 1) samples at 96 kHz, step = range max / 127 in samples   [text changed 2026-12-16, check on the G2]
 
 DlySingleB   [module type 173]
 ------------------------------
-   0. Time    Time          --   
+   0. Time    Time          --   linear, as DlySingleA   [text changed 2026-12-16, check on the G2]
    1. Time M  CommonDial    --   
 
 DelayDual   [module type 174]
 -----------------------------
-   0. Time1   Time          --   
+   0. Time1   Time          --   linear, as DlySingleA   [text changed 2026-12-16, check on the G2]
    1. Time M  CommonDial    --   
-   2. Time2   Time          --   
+   2. Time2   Time          --   linear, as DlySingleA   [text changed 2026-12-16, check on the G2]
    3. Time M  CommonDial    --   
 
 DelayQuad   [module type 175]
@@ -1179,17 +1179,17 @@ DelayB   [module type 177]
 --------------------------
    0. Time         TimeClk       OK   confirmed on the hardware (DelayB, Range 1.0s + all 32 Clk slots)
    1. FB           CommonDial    --   
-   2. LP           Freq          OK   Hz = 13.75 * 2^(v/12)
+   2. LP           Freq          --   percent = raw*100/128, not a cutoff   [text changed 2026-12-16, check on the G2]
    3. Dry/Wet      CommonDial    --   
    4. Time/Clk     Menu          --   enumerated selector - name list not yet cross-checked
    5. FB Mod       CommonDial    --   
    6. Dry/Wet Mod  CommonDial    --   
    7. Bypass       Bypass        OK   confirmed by the owner
-   8. HP           Freq          OK   Hz = 13.75 * 2^(v/12)
+   8. HP           Freq          --   percent = raw*100/128, not a cutoff   [text changed 2026-12-16, check on the G2]
 
 DlyClock   [module type 178]
 ----------------------------
-   0. Sample delay  Int           OK   plain 0..127 integer, one-to-one with the value sent
+   0. Sample delay  Int           --   samples, raw+1 (1..128)   [text changed 2026-12-16, check on the G2]
 
 Operator   [module type 180]
 ----------------------------
@@ -1197,7 +1197,7 @@ Operator   [module type 180]
    1. Sync         Menu          OK   selector names match the G2 exactly
    2. RatioFixes   Menu          OK   selector names match the G2 exactly
    3. Coarse       Freq          --   DX7 law with Fine: Ratio x0.50/x1-x31 * (1+Fine/100), Fixed 10^(v%4) * 10^(Fine/100) Hz (paramCurves.c notes §41) - not yet compared with the G2's own display
-   4. Fine         Int           OK   plain 0..127 integer, one-to-one with the value sent
+   4. Fine         Int           --   the Operator frequency, as Coarse: x ratio, or Hz when Fixed   [text changed 2026-12-16, check on the G2]
    5. Detune       Menu          --   enumerated selector - name list not yet cross-checked
    6. Vel          Menu          --   enumerated selector - name list not yet cross-checked
    7. RateScale    Menu          --   enumerated selector - name list not yet cross-checked
@@ -1221,26 +1221,26 @@ Operator   [module type 180]
 
 DlyEight   [module type 181]
 ----------------------------
-   0. Time  Time          --   
+   0. Time  Time          --   linear, as DlySingleA, divided by 8 (one tap)   [text changed 2026-12-16, check on the G2]
 
 DlyStereo   [module type 182]
 -----------------------------
-   0. Left      TimeClk       OK   confirmed on the hardware (DelayB, Range 1.0s + all 32 Clk slots)
-   1. Right     TimeClk       OK   confirmed on the hardware (DelayB, Range 1.0s + all 32 Clk slots)
+   0. Left      TimeClk       --   linear; the 1.35 s range steps 1021 samples   [text changed 2026-12-16, check on the G2]
+   1. Right     TimeClk       --   linear; the 1.35 s range steps 1021 samples   [text changed 2026-12-16, check on the G2]
    2. FB L      CommonDial    --   
    3. FB R      CommonDial    --   
    4. X-FB L    CommonDial    --   
    5. X-FB R    CommonDial    --   
    6. Time/Clk  Menu          --   enumerated selector - name list not yet cross-checked
-   7. LP        Freq          OK   Hz = 13.75 * 2^(v/12)
+   7. LP        Freq          --   percent = raw*100/128, not a cutoff   [text changed 2026-12-16, check on the G2]
    8. Dry/Wet   CommonDial    --   
    9. Bypass    Bypass        OK   confirmed by the owner
-  10. HP        Freq          OK   Hz = 13.75 * 2^(v/12)
+  10. HP        Freq          --   percent = raw*100/128, not a cutoff   [text changed 2026-12-16, check on the G2]
 
 OscPM   [module type 183]
 -------------------------
-   0. Tune       OscFreq       --   
-   1. Cent       CommonDial    --   
+   0. Tune       OscFreq       --   Semi -64..+63; Freq 440*2^((v-69)/12); Factor 2^((v-64)/12); Partial 1..32 = 55/256 of the note 4(v-1) up, then 1:n / n:1   [text changed 2026-12-16, check on the G2]
+   1. Cent       CommonDial    --   cents = (v-64)*50/64   [text changed 2026-12-16, check on the G2]
    2. Kbt        Toggle        OK   selector names match the G2 exactly
    3. Tune Mode  Menu          --   enumerated selector - name list not yet cross-checked
    4. PhM        CommonDial    --   
@@ -1249,13 +1249,13 @@ OscPM   [module type 183]
 
 Mix1-1A   [module type 184]
 ---------------------------
-   0. Level    CommonDial    --   
+   0. Level    CommonDial    --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
    1. Enable1  Enable        --   enumerated selector - name list not yet cross-checked
    2. Exp      Menu          OK   selector names match the G2 exactly
 
 Mix1-1S   [module type 185]
 ---------------------------
-   0. Level    CommonDial    --   
+   0. Level    CommonDial    --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
    1. Enable1  Enable        --   enumerated selector - name list not yet cross-checked
    2. Exp      Menu          OK   selector names match the G2 exactly
 
@@ -1269,20 +1269,20 @@ Sw2-1M   [module type 187]
 
 ConstSwM   [module type 188]
 ----------------------------
-   0. Level                              CommonDial    --   declared as LevBipUni, but rendered as the plain percent dial - check
+   0. Level                              CommonDial    --   -64..+64 bipolar, 0..64 units unipolar   [text changed 2026-12-16, check on the G2]
    1. Selector *** needs new UI element  Menu          OK   selector names match the G2 exactly
    2. Bip/Uni                            Menu          --   enumerated selector - name list not yet cross-checked
 
 NoiseGate   [module type 189]
 -----------------------------
-   0. Threshold  StrMap        --   
+   0. Threshold  StrMap        --   table; 0 reads "-oo"   [text changed 2026-12-16, check on the G2]
    1. Attack     StrMap        --   
-   2. Release    StrMap        --   cross-checked against a second independent editor, all 128 entries
+   2. Release    StrMap        --   table; 110 reads 576ms   [text changed 2026-12-16, check on the G2]
    3. Bypass     Bypass        OK   confirmed by the owner
 
 LfoB   [module type 190]
 ------------------------
-   0. Rate     LFORate       OK   all four Range settings; BPM confirmed twice, independently
+   0. Rate     LFORate       --   all four Range settings, BPM confirmed twice; Lo now 0.0159 * 2^(v/12) Hz   [text changed 2026-12-16, check on the G2]
    1. Rate M   CommonDial    OK   percent = raw*100/128, no decimal at 0/25/50/75/100
    2. Range    Menu          --   enumerated selector - name list not yet cross-checked
    3. Kbt      Menu          --   enumerated selector - name list not yet cross-checked
@@ -1302,9 +1302,9 @@ Phaser   [module type 192]
 
 Mix2-1A   [module type 194]
 ---------------------------
-   0. L1       CommonDial    --   
+   0. L1       CommonDial    --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
    1. Enable1  Enable        --   enumerated selector - name list not yet cross-checked
-   2. L2       CommonDial    --   
+   2. L2       CommonDial    --   percent in Exp/Lin; dB in dB (-oo, -99.9, -99.0, the curve, -0)   [text changed 2026-12-16, check on the G2]
    3. Enable2  Enable        --   enumerated selector - name list not yet cross-checked
    4. Exp      Menu          OK   selector names match the G2 exactly
 
@@ -1317,7 +1317,7 @@ ModAmt   [module type 195]
 
 OscPerc   [module type 196]
 ---------------------------
-   0. Tune       OscFreq       --   
+   0. Tune       OscFreq       --   Semi -64..+63; Freq 440*2^((v-69)/12); Factor 2^((v-64)/12); Partial 1..32 = 55/256 of the note 4(v-1) up, then 1:n / n:1   [text changed 2026-12-16, check on the G2]
    1. Cent       Fine          OK   cents = (v-64)*50/64
    2. Tune Mode  Menu          --   enumerated selector - name list not yet cross-checked
    3. Kbt        Toggle        OK   selector names match the G2 exactly
@@ -1337,7 +1337,7 @@ MonoKey   [module type 199]
 
 RandomA   [module type 200]
 ---------------------------
-   0. Rate            Freq          OK   Hz = 13.75 * 2^(v/12)
+   0. Rate            Freq          --   an LFO rate by Range: Sub a period, Lo/Hi Hz, BPM, Clk   [text changed 2026-12-16, check on the G2]
    1. Poly/Mono mode  Menu          OK   selector names match the G2 exactly
    2. OutType         Menu          OK   selector names match the G2 exactly
    3. Range           Menu          --   enumerated selector - name list not yet cross-checked
@@ -1347,11 +1347,11 @@ RandomA   [module type 200]
 
 RandomB   [module type 202]
 ---------------------------
-   0. Rate            Freq          OK   Hz = 13.75 * 2^(v/12)
+   0. Rate            Freq          --   an LFO rate by Range: Sub a period, Lo/Hi Hz, BPM, Clk   [text changed 2026-12-16, check on the G2]
    1. Poly/Mono mode  Menu          OK   selector names match the G2 exactly
    2. Kbt             Menu          --   enumerated selector - name list not yet cross-checked
    3. Rate            CommonDial    OK   percent = raw*100/128, no decimal at 0/25/50/75/100
-   4. Step            CommonDial    OK   percent = raw*100/128, no decimal at 0/25/50/75/100
+   4. Step            CommonDial    --   percent = raw*100/127, rounded down   [text changed 2026-12-16, check on the G2]
    5. Bypass          Bypass        OK   confirmed by the owner
    6. OutType         Menu          OK   selector names match the G2 exactly
    7. Range           Menu          --   enumerated selector - name list not yet cross-checked
@@ -1359,7 +1359,7 @@ RandomB   [module type 202]
 
 RndClkA   [module type 204]
 ---------------------------
-   0. Step    CommonDial    OK   percent = raw*100/128, no decimal at 0/25/50/75/100
+   0. Step    CommonDial    --   percent = raw*100/127, rounded down   [text changed 2026-12-16, check on the G2]
    1. Mode    Menu          --   enumerated selector - name list not yet cross-checked
    2. Dice    Menu          --   enumerated selector - name list not yet cross-checked
    3. Out     Menu          OK   selector names match the G2 exactly
@@ -1367,14 +1367,14 @@ RndClkA   [module type 204]
 
 RndTrig   [module type 205]
 ---------------------------
-   0. Step    CommonDial    OK   percent = raw*100/128, no decimal at 0/25/50/75/100
+   0. Step    CommonDial    --   percent = raw*100/127, rounded down   [text changed 2026-12-16, check on the G2]
    1. StepM   CommonDial    OK   percent = raw*100/128, no decimal at 0/25/50/75/100
    2. On/Off  Bypass        OK   confirmed by the owner
    3. Mode    Menu          --   enumerated selector - name list not yet cross-checked
 
 RndClkB   [module type 206]
 ---------------------------
-   0. Step    CommonDial    --   
+   0. Step    CommonDial    --   percent = raw*100/127, rounded down   [text changed 2026-12-16, check on the G2]
    1. Out     Menu          OK   selector names match the G2 exactly
    2. On/Off  Bypass        OK   confirmed by the owner
    3. Mode    Menu          --   enumerated selector - name list not yet cross-checked
@@ -1382,10 +1382,10 @@ RndClkB   [module type 206]
 
 RndPattern   [module type 208]
 ------------------------------
-   0. PatA    CommonDial    --   
-   1. PatB    CommonDial    --   
-   2. Step    CommonDial    --   
-   3. Loop    CommonDial    --   
+   0. PatA    CommonDial    --   raw-64, top step 64   [text changed 2026-12-16, check on the G2]
+   1. PatB    CommonDial    --   raw-64, top step 64   [text changed 2026-12-16, check on the G2]
+   2. Step    CommonDial    --   percent = raw*100/127, rounded down   [text changed 2026-12-16, check on the G2]
+   3. Loop    CommonDial    --   a count, raw+1   [text changed 2026-12-16, check on the G2]
    4. StepM   CommonDial    --   
    5. Out     Menu          OK   selector names match the G2 exactly
    6. On/Off  Bypass        OK   confirmed by the owner

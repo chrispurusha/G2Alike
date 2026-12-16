@@ -32,7 +32,7 @@ The top step is 128, not 127, which is what makes the dial reach exactly +18.0 r
 the +17.72 that 127 gives. Confirmed for the Eq bands; LevScaler's smaller 8 dB range is
 assumed to share the shape, not verified.
 
-## 4. in `render_paramType1MixLevel()`
+## 4. `format_mix_db()` (was in `render_paramType1MixLevel()`)
 
 COMPUTED, not looked up - mix_level_db() reproduces the printed scale exactly except at
 the three lowest steps, which the synth names rather than derives: silence, and two
@@ -188,12 +188,92 @@ The law is `2^(value/48)` - the value is quarter-semitones - which gives exactly
 at 127, the two ends the manual quotes. The instrument reads the dial as a semitone count in the top
 six bits and a quarter-semitone in the bottom two, which is the same number.
 
-TWO FORMS, and the choice between them is the interesting part. The instrument prints `N:1` when the
-ratio is near a whole number and `x2.51` otherwise, and "near" is not a fixed tolerance: it is whether
-THIS dial position is the closest one to the whole number, i.e. the error is under half the step to
-the next position. So raw 75 reads x2.95 and raw 76 reads 3:1. Whole ratios land at 0, 48, 76, 96 and
-111 (1 to 5); 6 would need raw 124, but the dial's own 2:1-at-48 spacing puts 127 at 6.26, so the top
-of the dial is a multiplier rather than 6:1.
+TWO FORMS: `N:1` when the ratio is a whole number to within 1/128 of a semitone, `x2.51` everywhere
+else. On a quarter-semitone dial only the octaves qualify - 1:1 at 0, 2:1 at 48, 4:1 at 96 - so raw
+76 reads x3.00, 111 x4.97 and 124 x5.99 (2026-12-16; until then any position nearest a whole number
+read as one, which put 3:1, 5:1 and 6:1 on the dial).
 
 The second display box the manual describes - Master pitch in Hz beside Slave ratio - is not
 drawn: we draw the value under each dial instead, which says the same thing.
+
+## 20. `kMixerCurves`, `mixer_level_in_db()`
+
+A mixer's Curve selector (Exp / Lin / dB) changes what its level dials READ, not just how they
+sound: Exp and Lin read 0..100, dB reads the gain in dB (`-oo`, `-99.9`, `-99.0`, then the curve, `-0`
+at the top). The selector is a different param on each mixer, and on Mix2-1B and Mix2-1A the levels
+are interleaved with the inverters, hence a mask of which params are levels. Mix8-1B used to write
+its text only in dB, leaving Exp and Lin blank.
+
+## 21. `render_paramType1Freq()` - dials that are not a filter cutoff
+
+WahWah's Sweep M and the LP/HP of DelayB and DlyStereo are drawn as frequency dials but read a plain
+0..100. FltPhase's Freq is its own scale, 100 Hz at 0 to 16 kHz at 127 (`100 x 160^(v/127)`); FltComb's
+is the oscillators' note scale (`329.63Hz` at 64); DrumSynth's noise filter is the cutoff scale five
+steps down (`415.3Hz` at 64). RandomA/B's Rate is an LFO rate and reads through the LFO formatter,
+following its Range.
+
+## 22. Oscillator Tune in Freq, Factor and Partial
+
+Freq is the Semi scale's note: `440 x 2^((v - 69)/12)`, 8.1758 Hz at 0 and 12.54 kHz at 127, printed to
+six figures. Factor is a semitone a step, `2^((v - 64)/12)`, exactly x1 at 64 and x38.05 at the top.
+Partial 1..32 reads 55/256 of the note `4(v - 1)` semitones above C-1, so 1.757 Hz at 1,
+56.21 Hz at 16 and 2266 Hz at 32 - two octaves per four steps. That is the G2's own readout, not what the
+oscillator plays, which is 440 times lower (0.0040 Hz to 5.150 Hz, sound-engine reference §6.1a). These are display laws
+(`osc_note_hz()`, `osc_factor_ratio()`, `osc_partial_sub_hz()`); the engine keeps its own, see
+paramCurves.c's notes §46.
+
+OscD's parameter 3 is its Pitch Type, as the engine has read it since 2026-09-28 (sound-engine reference
+§6.1a); until 2026-12-16 its face drew a "Pitch" dial there and Tune on the filter-cutoff curve. It is now
+the Pitch Type selector, and Tune follows it like every other oscillator's.
+
+## 23. LFO Rate Lo
+
+Rate Lo reads `0.0159 x 2^(v/12)` Hz, the period below 0.1 Hz: 62.9 s at 0, 0.64 Hz at 64. Sub, Hi, BPM
+and Clk are unchanged.
+
+## 24. Delay Time (DlySingleA/B, DelayDual, DlyEight)
+
+Linear in the dial, like the TimeClk delays: `(v x step + 1)` samples at 96 kHz, `step` being the
+range's maximum over 127 in whole samples. DlyEight's dial reads one tap's spacing, an eighth of
+that. The text used to be an exponential from 1 ms, which agreed only at the ends; the engine was
+already linear. DlyStereo's 1.35 s range steps 1021 samples, not the 1020 that 1.35 s rounds to.
+
+## 25. DrumSynth Master
+
+A quarter-tone a step: `440 x 2^((v/2 - 53.5)/12)`, 20.02 Hz at 0 and 784 Hz at 127, printed to one
+decimal below 100 Hz and whole above.
+
+## 26. `render_paramType1PulseTime()` - Range
+
+Pulse and the logic Delay share one time scale and Range moves it a decade: Sub a tenth of Lo, Hi
+ten times. Lo keeps its table; Sub and Hi use the closed form the table follows,
+`1 / (96000 x (0.933269244944 - 0.000643966018031 v)^100)` seconds x 0.1 / 1 / 10.
+
+## 27. Glide Time in Lin
+
+Log reads the time to close the gap (the table). Lin glides at a constant rate, so it reads the time
+per octave: the envelope step for the same dial, truncated to a whole 2^-23, taking 15/32 of a full
+ramp - 480m/oct at 64.
+
+## 28. `common_dial_text()`
+
+The common dials whose reading is not 0..100, by module and param:
+
+| Module | Param | Reading |
+|---|---|---|
+| OscD, OscPM | Cent | cents, -50.0 .. +49.2 |
+| OscDual | PW | 50% .. 99% |
+| RndPattern | PatA, PatB | -64 .. +64 |
+| RandomB, RndClkA/B, RndTrig, RndPattern | Step | probability, whole percent rounded down (1 reads 0%) |
+| ClkDiv, RndPattern | Divider, Loop | a count, 1 .. 128 |
+| Fade1-2 / Fade2-1 | Mix | `O1:127` .. `Mute` .. `O2:127` (`I` for Fade2-1) |
+| LevScaler | BP | a note, C-1 at 0 |
+| LevMod | Type | `None` at 0, `Am` at 64, `Rm` at 127, the number between |
+| Reverb | Time | seconds, linear, 3 / 6 / 9 / 12 s full scale for Small / Medium / Large / Hall |
+| ClkGen | Rate | 24 .. 214 BPM; `--` when off, `Master` when synced to the master clock |
+| ConstSwT, ConstSwM, LevAdd | Level | -64 .. +64 bipolar, 0 .. 64 units unipolar |
+| the mixers | levels | see §20 |
+
+EnvMulti's L1..L4 likewise read -64..+64 once its output type is bipolar, and LevAmp's Gain reads dB
+when its Type says so.
+

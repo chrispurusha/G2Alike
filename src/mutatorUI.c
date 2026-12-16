@@ -41,6 +41,7 @@ extern "C" {
 #include "inputState.h"
 #include "mouseHandle.h"
 #include "graphics.h"
+#include "msgQueue.h"
 
 tMutatorState            gMutator                       = {0};
 
@@ -93,30 +94,63 @@ void open_mutator_panel(uint32_t slot) {
     gMutator.focus                           = mutatorFocusMother;
 }
 
-void close_mutator_panel(void) {
-    if (gMutator.auditionBackupValid) {
-        mutator_apply_genome(gMutator.schema, gMutator.schemaCount, gMutator.slot,
-                             gMutator.auditionVariation, gMutator.auditionBackup, false);
+// Is the focused box what plays? Only while variation 9 is still selected: a variation picked since takes over.
+static bool auditioning(void) {
+    return gMutator.auditioning && (gPatchDescr[gMutator.slot].activeVariation == MUTATOR_AUDITION_VARIATION);
+}
+
+// Edits made while a box plays land in variation 9: take them back into the box
+static void sync_focused(void) {
+    if (auditioning() && (gMutator.focus >= 0) && (gMutator.focus < MUTATOR_NUM_BOXES) && gMutator.genomeValid[gMutator.focus]) {
+        mutator_read_genome(gMutator.schema, gMutator.schemaCount, gMutator.slot, MUTATOR_AUDITION_VARIATION, gMutator.genome[gMutator.focus]);
     }
-    gMutator.active = false;
+}
+
+static void select_variation(uint32_t variation) {
+    tMessageContent msg = {0};
+
+    gPatchDescr[gMutator.slot].activeVariation = (uint8_t)variation;
+    set_exclusive_button_highlight(topbarVariation1Id, topbarVariationInitId, (tTopbarControlId)((uint32_t)topbarVariation1Id + variation));
+    msg.cmd                                    = eMsgCmdSelectVariation;
+    msg.slot                                   = gMutator.slot;
+    msg.variationData.variation                = variation;
+    msg_send(&gToUsbThread, &msg);
+}
+
+void close_mutator_panel(void) {
+    sync_focused();
+
+    if (auditioning()) {
+        select_variation(gMutator.auditionVariation);
+    }
+    gMutator.auditioning = false;
+    gMutator.active      = false;
 }
 
 // ─── Audition ────────────────────────────────────────────────────────────────
 
+// notes §13
 static void audition(int32_t boxIndex) {
     if ((boxIndex < 0) || (boxIndex >= MUTATOR_NUM_BOXES) || !gMutator.genomeValid[boxIndex]) {
         return;
     }
+    sync_focused();
 
-    if (!gMutator.auditionBackupValid) {
-        gMutator.auditionVariation   = gPatchDescr[gMutator.slot].activeVariation;
-        mutator_read_genome(gMutator.schema, gMutator.schemaCount, gMutator.slot,
-                            gMutator.auditionVariation, gMutator.auditionBackup);
-        gMutator.auditionBackupValid = true;
+    if (!auditioning()) {
+        uint32_t now = gPatchDescr[gMutator.slot].activeVariation;
+
+        gMutator.auditionVariation                = (now < NUM_VARIATIONS) ? now : gPatchDescr[gMutator.slot].plainVariation;
+        gPatchDescr[gMutator.slot].plainVariation = (uint8_t)gMutator.auditionVariation;   // protocol notes §31
     }
-    mutator_apply_genome(gMutator.schema, gMutator.schemaCount, gMutator.slot,
-                         gMutator.auditionVariation, gMutator.genome[boxIndex], false);
-    gMutator.focus = boxIndex;
+    mutator_copy_variation(gMutator.slot, gMutator.auditionVariation, MUTATOR_AUDITION_VARIATION);
+    (void)mutator_write_genome(gMutator.schema, gMutator.schemaCount, gMutator.slot, MUTATOR_AUDITION_VARIATION, gMutator.genome[boxIndex], false);
+    mutator_send_variation(gMutator.slot, MUTATOR_AUDITION_VARIATION);
+
+    if (!auditioning()) {
+        select_variation(MUTATOR_AUDITION_VARIATION);
+    }
+    gMutator.auditioning = true;
+    gMutator.focus       = boxIndex;
 }
 
 // ─── Operators ───────────────────────────────────────────────────────────────

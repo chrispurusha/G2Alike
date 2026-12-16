@@ -960,6 +960,7 @@ typedef struct {
     uint8_t  monoPoly;
     uint8_t  activeVariation;
     uint8_t  category;
+    uint8_t  plainVariation;   // the last of 0-8 played: what a save records while 9 auditions
     uint16_t unknown4;
 } tPatchDescr;
 

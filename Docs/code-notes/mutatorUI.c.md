@@ -90,3 +90,18 @@ Continuous drag controls (panel title bar, dials) still act immediately on press
 they aren't discrete "click" actions.
 Title bar, or anywhere on the panel with Ctrl held — the shared rule, which also keeps the
 close button out of the drag handle it sits inside.
+
+## 13. Auditioning in variation 9 (`audition()`, `close_mutator_panel()`, 2026-12-16)
+A box plays the way the G2 plays a Mutator audition (confirmed on the hardware by another editor): the variation
+that was playing is copied into variation 9, the box's genome is written over it, variation 9 goes to the G2 as one
+acknowledged edit (usbComms notes §81) and 9 is selected. Later boxes rewrite 9 the same way, from the same variation,
+without selecting again. Closing the panel selects the variation it came from. Before, a box was written over the
+playing variation itself, one unacknowledged SET_PARAM per parameter, and the old values written back on close:
+bursts lost values, an edit made while auditioning was undone on close, and a save while auditioning kept the
+candidate in a real variation.
+
+Variation 9 is never part of the patch: files carry 0-8, and the patch description records the variation the audition
+came from (protocol notes §31). An edit made while a box plays lands in 9 and is taken back into the box when the
+focus moves on or the panel closes (`sync_focused()`), as edits to a focused box should. Picking a variation on the
+topbar ends the audition: from then on that variation plays, and closing the panel leaves it. Commit to a variation
+goes as one edit too (`mutator_apply_genome()`), and its undo as before.

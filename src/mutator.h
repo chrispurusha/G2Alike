@@ -74,6 +74,9 @@ void mutator_read_genome(const tMutatorSchemaEntry * schema, uint32_t count, uin
 
 // notes §5
 void mutator_apply_genome(const tMutatorSchemaEntry * schema, uint32_t count, uint32_t slot, uint32_t variation, const uint8_t * values, bool pushUndo);
+bool mutator_write_genome(const tMutatorSchemaEntry * schema, uint32_t count, uint32_t slot, uint32_t variation, const uint8_t * values, bool pushUndo);
+void mutator_send_variation(uint32_t slot, uint32_t variation);
+void mutator_copy_variation(uint32_t slot, uint32_t from, uint32_t to);
 
 // Operators - all pure functions of (base genome(s), schema, locks) -> out genome. out may not
 // alias base/mother/father. All produce exactly one child; callers wanting six children (per the

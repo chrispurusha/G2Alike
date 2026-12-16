@@ -833,3 +833,11 @@ The only sender that comes near is bank restore, which puts a whole performance 
 `send_bank_download_push()` answers `BANK_PUSH_TOO_LARGE` before sending, `restore_bank()` skips that entry, leaves the
 location as it was, carries on, and names the skipped entries in its report (Restore Everything counts them and names
 them in the log). A patch or performance written from the editor goes one slot at a time, far below the limit.
+
+## 81. One variation as one edit (`send_write_variation()`, `eMsgCmdWriteVariation`, 2026-12-16)
+Sends a single variation the way a patch carries all of them: the Parameters section (0x4d) for the patch settings,
+the VA and the FX, then the Morph section (0x65), each holding that variation alone, as one slot edit the G2
+acknowledges with OK. The first section's type byte stands where a command would, as for any slot edit. This is how
+the G2 itself takes a Patch Mutator audition (variation 9) - confirmed on the hardware by another editor - and it
+replaces the burst of unacknowledged SET_PARAMs the Mutator used to send, which lost values. A write to 9 is not an
+edit to the patch: an offline one does not mark the slot as diverged (`deviceSync.c`).
