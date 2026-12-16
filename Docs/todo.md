@@ -216,7 +216,6 @@ ARCHITECTURE AND SHARED CODE
 
 BUILD
 - Linux build - Windows cross-builds since 2026-10-04 (windows-port-plan.md); the render backend seam is in place, the rest is not
-- On the Windows VM: G2AlikeMaths' test_fx_input sometimes renders the FX-area Phaser as silence on Windows (MSYS2 gcc) - CI run 5 at 2e6bdd2 failed tests/test_g2am.c:432 ("the Phaser passes nothing", 678/679), the same code passed in run 6; macOS and Linux never fail. Run the test in a loop there; suspect uninitialised memory or the engine's worker threads
 
 DO NOT RE-TRY (conclusions from completed work — the reasoning is gone from this file, the constraint is not)
 
