@@ -1,0 +1,83 @@
+#!/bin/bash
+#
+# Is the engine in the G2AlikeMaths checkout bit-identical to a committed one? Builds tools/regress twice - once
+# from a git ref of G2AlikeMaths (default HEAD), once from the working tree - renders every patch in the folders
+# given (default ../PatchTestFiles) in each mode below, and reports any patch whose output hash differs, with the
+# render time of both. Exit status is the verdict. See Docs/code-notes/regress.c.md.
+#
+#   ./do-regress-check [--ref REF] [--jobs N] [FOLDER...]
+#
+# Modes: 48 kHz; 96 kHz (no output decimation); the slot's worker serial; drawn-frame rebuilds with a dial edit;
+# and the plug-in build. Timings run in parallel and wobble by a percent or two - for a gain, time one --list run
+# of each build serially instead.
+
+set -e
+set -u
+set -o pipefail
+
+HERE="$(cd "$(dirname "$0")/.." && pwd)"
+G2AM="${G2AM_DIR:-$HERE/../G2AlikeMaths}"
+REF="HEAD"
+JOBS=6
+FOLDERS=()
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --ref)  REF="$2"; shift 2 ;;
+        --jobs) JOBS="$2"; shift 2 ;;
+        *)      FOLDERS+=("$1"); shift ;;
+    esac
+done
+[ ${#FOLDERS[@]} -gt 0 ] || FOLDERS=("$HERE/PatchTestFiles")
+
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/g2regress.XXXXXX")"
+trap 'rm -rf "$WORK"' EXIT
+
+mkdir "$WORK/ref"
+git -C "$G2AM" archive "$REF" | tar -x -C "$WORK/ref"
+
+for f in "${FOLDERS[@]}"; do
+    find "$(cd "$f" && pwd)" -name '*.pch2'
+done | sort > "$WORK/list.txt"
+echo "$(wc -l < "$WORK/list.txt" | tr -d ' ') patches; G2AlikeMaths $REF against the working tree"
+
+G2AM_DIR="$WORK/ref" nice "$HERE/tools/do-regress" "$WORK/base"  >/dev/null
+nice "$HERE/tools/do-regress" "$WORK/new" >/dev/null
+G2AM_DIR="$WORK/ref" nice "$HERE/tools/do-regress" "$WORK/baseP" --plugin-build >/dev/null
+nice "$HERE/tools/do-regress" "$WORK/newP" --plugin-build >/dev/null
+
+# one line per patch, "hash time<TAB>path", JOBS patches at a time
+render_all() {
+    local bin="$1" out="$2"; shift 2
+    tr '\n' '\0' < "$WORK/list.txt" \
+        | xargs -0 -P "$JOBS" -n 1 sh -c 'r=$(nice "$0" "$1" '"$*"' 2>/dev/null | tail -1); printf "%s\t%s\n" "$r" "$1"' "$bin" \
+        | sort -t "$(printf '\t')" -k2 > "$out"
+}
+
+failed=0
+
+compare() {
+    local name="$1" base="$2" new="$3"; shift 3
+    render_all "$WORK/$base" "$WORK/$name.base" "$@"
+    render_all "$WORK/$new" "$WORK/$name.new" "$@"
+    join -t "$(printf '\t')" -1 2 -2 2 "$WORK/$name.base" "$WORK/$name.new" | awk -F'\t' -v name="$name" '
+        { split($2, a, " "); split($3, b, " ")
+          if (a[1] == "LOADFAIL") { skipped++; next }
+          if (a[1] != b[1]) { differ++; print "  DIFFERS " $1 }
+          ta += a[2]; tb += b[2] }
+        END { printf "%-12s %d differ, %d not loaded; render %.2f s -> %.2f s (%+.1f%%)\n",
+                     name, differ, skipped, ta, tb, (ta > 0) ? 100 * (tb - ta) / ta : 0
+              exit (differ > 0) }' || failed=1
+}
+
+compare 48k        base  new
+compare 96k        base  new  --rate 96000
+compare serial     base  new  --split 0
+compare frames     base  new  --frames
+compare plugin     baseP newP --frames
+
+if [ $failed -ne 0 ]; then
+    echo "do-regress-check: FAIL"
+    exit 1
+fi
+echo "do-regress-check: PASS"

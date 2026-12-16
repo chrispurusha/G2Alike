@@ -4087,3 +4087,48 @@ its first block. Without it, a render can outrun the worker by any amount: G2Ali
 whole second silent on Windows CI, and two slots came alive in different blocks, their LFOs apart. For a host's
 offline bounce (VST3 `kOffline`, the AU's `kAudioUnitProperty_OfflineRender`) G2Alike's plug-in could set it too;
 it does not yet. Never on the real-time thread: the reset is the work §212 moved off it.
+
+## 231. Engine work done for nothing, and the engine index handed down (2026-12-16)
+Profiled with macOS `sample` on offline renders of the factory banks and the test patches through the engine, and
+through G2AlikeMaths (eight held voices of OscB, FltNord, two EnvADSRs and an LfoA). Every change leaves the output
+bit-identical; none changes a law, so none is in the revert record.
+
+- **Filters.** `filter_step()` worked out the cutoff in hertz (`flt_cutoff_hz()`, an exp2) and the old ladder's
+  coefficient (an exp) for every filter on every sample, but FltNord, and FltLP and FltHP outside the legacy filters,
+  never read either: they take their own coefficient from the control (`flt_stage_half()`). Both are now computed only
+  for the filters that use them.
+- **Lamps.** `publish_module_lamps()` did an atomic exchange - a locked write - for the metered voice's lamp on every
+  sample. It reads the word first and returns when the lamp is unchanged, which is nearly always, and it and
+  `publish_module_led()` are inline.
+- **Meters.** `meter_node()` was called for every module every sample and returned at once for all but nine kinds; the
+  kind test is now `node_metered()`, made at the call.
+- **The engine index (§221 carried through).** About a hundred functions that looked the engine index up themselves
+  (`SE_LOCAL`, one or two thread-local reads, each a call through `_tlv_get_addr` on macOS) take it from their caller
+  (`SE_ARG`): every per-sample module step, the stages, the voice allocation and the snapshot build. A function keeps
+  `SE_LOCAL` where a caller has no index in scope, or switches slot or document (`FOR_EACH_SLOT_ENGINE`, the slot's
+  worker), so the index it is handed is always the one it would have looked up. What thread-local reading remains per
+  sample is `gSampleRate` (`sCtlRate`, which must stay per thread: one engine's voice and FX passes run on two threads)
+  and `sEvalVoice`.
+- **The block's parameters.** `engine_render_slot()` copied the whole snapshot every block (`params =
+  *read_params()`), only to clamp the voice count. It uses `read_params()`'s copy in place and copies only when the
+  clamp bites. And `update_from_patch_one()` republished an unchanged snapshot every drawn frame, which made the
+  audio thread copy it again; it now publishes only when the comparison finds a change.
+- **LevScaler** (§70.12) took three exp2s a sample on whole semitone steps; `gLevScalerGain` holds 2^(k/12) for
+  k = -128..+96, filled by `engine_prime()` from the same expression - the instrument's own semitone table.
+- **The patch Volume glide** (§63) took an exp every sample on the sample rate; its step is kept with the rate it was
+  worked out for, as the output coupling pole is (§198).
+
+Checked: 413 patches (the four factory banks and the test files) rendered offline - a chord, a morph and bend move,
+a release, a single note and its tail - with the output hashed, before and after, at 48 and 96 kHz, with the slot's
+worker threaded and serial, with the snapshot rebuilt every 16 ms and a dial edited halfway, and in the plug-in
+build: identical throughout. The library's 928 checks pass, also under ThreadSanitizer; auval passes.
+
+Gains: G2AlikeMaths' eight-voice patch 213 to 185 us a block (-13%); the 75-patch serial set in the plug-in build
+47.1 to 42.2 s (-10%); the whole corpus 7-10% (in the application's build, which reads one thread-local where the
+plug-in reads two, a little less).
+
+Tried and left out, for no measurable gain: listing the Voice Area's nodes once a sample in `stage_voices()`, and an
+inline `signal_in()`. What remains is the per-node dispatch (`eval_node()`, about 40% of the render), the smoothing
+(`stage_smooth()`, 10%; skipping it at target was measured before at +0.6%) and the oscillators' exp2 (a cache was
+not worth its memory) - the short-block restructure is the next real step. In the threaded split the FX thread
+spin-waits for the voices (`split_pause()`); that costs a core's time, not the block's.

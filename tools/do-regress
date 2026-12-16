@@ -1,0 +1,54 @@
+#!/bin/bash
+#
+# Builds tools/regress — renders a patch offline and prints a hash of every output sample, so an engine change can
+# be proved bit-identical. See regress.c and Docs/code-notes/regress.c.md; do-regress-check drives it.
+#
+#   ./do-regress [OUT] [--plugin-build]
+#
+# The file list is do-morphcheck's: the engine, the patch database and the offline .pch2 reader, and nothing that
+# draws or opens a device. --plugin-build defines SYNTHLIB_PLUGIN_BUILD, as the plug-ins and G2AlikeMaths are built:
+# the engine then finds its document per thread as well as its slot. G2AM_DIR picks the engine's checkout.
+
+set -e
+set -u
+set -o pipefail
+
+HERE="$(cd "$(dirname "$0")/.." && pwd)"
+G2AM="${G2AM_DIR:-$HERE/../G2AlikeMaths}"
+OUT="$HERE/tools/regress"
+DEFINES=()
+
+for arg in "$@"; do
+    case "$arg" in
+        --plugin-build) DEFINES+=(-DSYNTHLIB_PLUGIN_BUILD) ;;
+        *)              OUT="$arg" ;;
+    esac
+done
+
+SOURCES=(
+    "$HERE/tools/regress.c"
+    "$G2AM/engine/soundEngine.c"
+    "$G2AM/engine/paramCurves.c"
+    "$G2AM/engine/waveModels.c"
+    "$G2AM/engine/nordSample.c"
+    "$G2AM/engine/cableChain.c"
+    "$G2AM/engine/noteStack.c"
+    "$HERE/src/dataBase.c"
+    "$HERE/src/globalVars.c"
+    "$HERE/src/moduleResourcesAccess.c"
+    "$HERE/src/patchParamsResources.c"
+    "$HERE/src/protocol.c"
+    "$HERE/src/slotSets.c"
+    "$HERE/src/patchWrite.c"
+    "$HERE/plugin/g2HostIo.c"
+    "$HERE/plugin/g2Patch.c"
+    "$HERE/../SynthLib/build/libSynthLib.a"
+)
+
+"$HERE/../SynthLib/do-build" >/dev/null
+
+cc -O2 -g -std=gnu11 -Wall -Wextra -Werror -Wno-unused-parameter -Wno-sign-compare ${DEFINES[@]+"${DEFINES[@]}"} \
+   -I"$HERE/src" -I"$G2AM/engine" -I"$HERE/../SynthLib/src" -I"$HERE/plugin" \
+   -o "$OUT" "${SOURCES[@]}" -lm
+
+echo "built $OUT"
