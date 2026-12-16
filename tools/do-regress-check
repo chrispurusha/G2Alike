@@ -8,7 +8,9 @@
 #   ./do-regress-check [--ref REF] [--jobs N] [FOLDER...]
 #
 # Modes: 48 kHz; 96 kHz (no output decimation); the slot's worker serial; drawn-frame rebuilds with a dial edit;
-# and the plug-in build. Timings run in parallel and wobble by a percent or two - for a gain, time one --list run
+# the plug-in build - each with the worker inline, which is repeatable - and the worker threaded, as the
+# application runs it. Threaded, a patch can render differently run to run (notes §4): a patch that differs there
+# has its reference rendered again, and is listed as unrepeatable rather than failed if those renders disagree. Timings run in parallel and wobble by a percent or two - for a gain, time one --list run
 # of each build serially instead.
 
 set -e
@@ -60,21 +62,43 @@ compare() {
     local name="$1" base="$2" new="$3"; shift 3
     render_all "$WORK/$base" "$WORK/$name.base" "$@"
     render_all "$WORK/$new" "$WORK/$name.new" "$@"
-    join -t "$(printf '\t')" -1 2 -2 2 "$WORK/$name.base" "$WORK/$name.new" | awk -F'\t' -v name="$name" '
+    join -t "$(printf '\t')" -1 2 -2 2 "$WORK/$name.base" "$WORK/$name.new" > "$WORK/$name.joined"
+    echo "-" > "$WORK/$name.unrepeatable"   # never empty, or awk would read the results as this list
+
+    # notes §4 - threaded, a difference counts only if the reference renders the same every time and never as the
+    # new build does
+    if [ "$name" = "threaded" ]; then
+        awk -F'\t' '{ split($2, a, " "); split($3, b, " "); if ((a[1] != "LOADFAIL") && (a[1] != b[1])) print $1 }' \
+            "$WORK/$name.joined" | while IFS= read -r patch; do
+            want="$(grep -F "$patch" "$WORK/$name.base" | head -1 | cut -c1-16)"
+            got="$(grep -F "$patch" "$WORK/$name.new" | head -1 | cut -c1-16)"
+            for i in 1 2 3 4; do
+                again="$(nice "$WORK/$base" "$patch" "$@" 2>/dev/null | tail -1 | cut -c1-16)"
+                if [ "$again" != "$want" ] || [ "$again" = "$got" ]; then
+                    printf '%s\n' "$patch" >> "$WORK/$name.unrepeatable"
+                    break
+                fi
+            done
+        done
+    fi
+    awk -F'\t' -v name="$name" '
+        FNR == NR { unrepeatable[$0] = 1; next }
         { split($2, a, " "); split($3, b, " ")
           if (a[1] == "LOADFAIL") { skipped++; next }
+          if ((a[1] != b[1]) && ($1 in unrepeatable)) { unsteady++; print "  UNREPEATABLE " $1; next }
           if (a[1] != b[1]) { differ++; print "  DIFFERS " $1 }
           ta += a[2]; tb += b[2] }
-        END { printf "%-12s %d differ, %d not loaded; render %.2f s -> %.2f s (%+.1f%%)\n",
-                     name, differ, skipped, ta, tb, (ta > 0) ? 100 * (tb - ta) / ta : 0
-              exit (differ > 0) }' || failed=1
+        END { printf "%-12s %d differ, %d unrepeatable, %d not loaded; render %.2f s -> %.2f s (%+.1f%%)\n",
+                     name, differ, unsteady, skipped, ta, tb, (ta > 0) ? 100 * (tb - ta) / ta : 0
+              exit (differ > 0) }' "$WORK/$name.unrepeatable" "$WORK/$name.joined" || failed=1
 }
 
-compare 48k        base  new
-compare 96k        base  new  --rate 96000
+compare 48k        base  new  --split 1
+compare 96k        base  new  --split 1 --rate 96000
 compare serial     base  new  --split 0
-compare frames     base  new  --frames
-compare plugin     baseP newP --frames
+compare frames     base  new  --split 1 --frames
+compare plugin     baseP newP --split 1 --frames
+compare threaded   base  new  --split 2
 
 if [ $failed -ne 0 ]; then
     echo "do-regress-check: FAIL"

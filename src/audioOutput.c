@@ -321,8 +321,8 @@ void audio_output_load_settings(void) {
     }
     gBufferFrames = (uint32_t)prefs_get_int(PREF_KEY_BUFFER, 0);
     gAheadMs      = (uint32_t)prefs_get_int(PREF_KEY_AHEAD, 0);
-    // soundEngine notes §202 - on unless switched off here
-    sound_engine_set_split_mode((prefs_get_int(PREF_KEY_VOICETHREAD, 1) != 0) ? eSplitThreaded : eSplitSerial);
+    // soundEngine notes §202 - off unless switched on here
+    sound_engine_set_split_mode((prefs_get_int(PREF_KEY_VOICETHREAD, 0) != 0) ? eSplitThreaded : eSplitSerial);
     sound_engine_set_economy(prefs_get_int(PREF_KEY_ECONOMY, 0) != 0);   // soundEngine notes §205 - off unless chosen
 }
 
@@ -624,7 +624,7 @@ void audio_output_select_render_ahead_ms(uint32_t ms) {
 
 // soundEngine notes §202 - the voices on a thread of their own; the next block follows a change
 bool audio_output_voice_thread(void) {
-    return prefs_get_int(PREF_KEY_VOICETHREAD, 1) != 0;
+    return prefs_get_int(PREF_KEY_VOICETHREAD, 0) != 0;
 }
 
 void audio_output_select_voice_thread(bool on) {

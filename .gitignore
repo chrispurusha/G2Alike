@@ -22,6 +22,8 @@ tools/capture
 tools/g2_note
 tools/modulestatus
 tools/morphcheck
+tools/regress
+tools/regress.dSYM/
 tools/render
 tools/tone
 tools/vst3host

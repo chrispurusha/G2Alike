@@ -47,7 +47,7 @@ SOURCES=(
 
 "$HERE/../SynthLib/do-build" >/dev/null
 
-cc -O2 -g -std=gnu11 -Wall -Wextra -Werror -Wno-unused-parameter -Wno-sign-compare ${DEFINES[@]+"${DEFINES[@]}"} \
+cc -O2 -std=gnu11 -Wall -Wextra -Werror -Wno-unused-parameter -Wno-sign-compare ${DEFINES[@]+"${DEFINES[@]}"} \
    -I"$HERE/src" -I"$G2AM/engine" -I"$HERE/../SynthLib/src" -I"$HERE/plugin" \
    -o "$OUT" "${SOURCES[@]}" -lm
 

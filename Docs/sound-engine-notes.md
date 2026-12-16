@@ -3344,12 +3344,13 @@ A graph is played serially instead when splitting it would change what it does:
 - a loop leg between the two passes, or a voice node reading one after the mix;
 - more than SPLIT_MAX_PAIRS values to cross, or nothing after the mix at all.
 
-In the application, Settings > Audio > Multi-threading switches it On (the default) or Off - the one switch
+In the application, Settings > Audio > Multi-threading switches it On or Off (Off the default since 2026-12-16, CT:
+a host does not always welcome a plug-in that takes a second core) - the one switch
 for every thread the engine adds, this and those to come - saved as the preference `engineVoiceThread`. The
 plug-in has the same switch in its Settings menu (2026-10-11), per instance - the mode is banked per engine -
 saved with the host project as `threads=`, the preference giving new instances their default. `sound_engine_set_split_mode()` (or `G2_ENGINE_SPLIT=0/1/2` in the environment at
 start, which wins) picks serial,
-inline - the same pipeline on one thread - or threaded, the default. CHECKED 2026-10-04: threaded is
+inline - the same pipeline on one thread - or threaded; an engine nobody sets plays serially. CHECKED 2026-10-04: threaded is
 bit-identical to inline on seven patches, which is the test that the threads share nothing they both
 write; split equals serial delayed by the lag exactly where the FX area keeps no clock of its own (a
 static FX chain: zero difference), and differs by the lag in the FX area's own modulation elsewhere.
@@ -4132,3 +4133,23 @@ inline `signal_in()`. What remains is the per-node dispatch (`eval_node()`, abou
 (`stage_smooth()`, 10%; skipping it at target was measured before at +0.6%) and the oscillators' exp2 (a cache was
 not worth its memory) - the short-block restructure is the next real step. In the threaded split the FX thread
 spin-waits for the voices (`split_pause()`); that costs a core's time, not the block's.
+
+## 232. The latest note's rows, as the FX pass sees them (`gFxRow`) (2026-12-16)
+A node after the mix that a velocity or keyboard morph moves plays the latest note's rows (§26.2), and where both
+morphs move it, a merge built for those rows (`gMergedLast`). Both used to be the voice pass's own: a note starting
+wrote `gLastRow` and rebuilt `gMergedLast` there and then. Serially that is right. With the voices on their own thread
+(§202) the FX pass read them while the voice thread wrote them - the row a byte at a time, the merge a whole node
+struct - so what it played depended on where the two threads were: factory patch BraBrassNL1 rendered differently
+run to run, and never as with the worker inline. Found by `tools/do-regress-check`; ThreadSanitizer names it at once
+(`voice_start_note()` against `voice_morph_node()`).
+
+Now `gLastRow` stays the voice pass's, and each sample's record in the split's ring carries it across (`rows`), as
+the voice sum is carried. The FX pass keeps its own copy, `gFxRow`, takes the record's rows at the sample it
+consumes, and rebuilds `gMergedLast` itself when they change (`stage_fx()`); serially `stage_fx()` is handed
+`gLastRow` directly. A re-primed ring is filled with the rows already in force, so the lag does not fall back to row
+0. So the FX pass sees a new note's rows at the sample the note started, threaded or not - inline it used to see them
+the split's lag early.
+
+Checked: serially, and in every mode on the other 412 factory and test patches, bit-identical with the engine before;
+BraBrassNL1 changes with the worker inline and threaded, as it should. Threaded rendering is now repeatable on all
+413 patches and identical with inline. The library's 928 checks pass.
