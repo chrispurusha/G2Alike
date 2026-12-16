@@ -4066,3 +4066,24 @@ has; the block's own copy (`params = *read_params()`) stays, because `params` is
 and is written to. Measured through G2AlikeMaths at 48 kHz, 128-frame blocks: a one-oscillator patch 38.3 to 31.8 us a
 block silent and 60.8 to 52.2 with a note held; with a Reverb in the FX area 64.4 to 59.1 silent, 79.3 to 72.2 with a
 note. Output bit-identical over 8 s of notes, releases and parameter changes; the library's 679 checks pass.
+
+## 230. Waiting for the slot's worker: detach, and offline rendering (`split_wait_idle()`, `sound_engine_set_offline()`) (2026-12-16)
+A job handed to a slot's worker - a §212 reset, or a block of voices - carries the document it was asked for in
+`sp->doc`, and the worker selects it as its own `gDoc` before touching any bank. The worker is detached and outlives
+its owner, so `sound_engine_detach()` could release the engine, and the caller free the document, while a job was
+still queued: the worker then read `gDoc->engineIndex` from freed memory. It needs only a worker scheduled late,
+which a busy Windows CI runner does (no real-time priority off Apple): G2AlikeMaths's tests crashed in
+`reset_node_state()` on every run with the worker held back 50 ms before its job. Detaching now marks the engines
+inactive, so nothing new is asked, and then waits for each slot's worker to finish.
+
+The wait is an event, not a poll: `split_wait_idle()` counts itself in `idleWaiters` and sleeps on `idleCond` until
+`busy` clears, and the worker, after clearing `busy`, signals only when that count is not zero - so the audio path
+never takes the mutex. Both the store of `busy` and the count are sequentially consistent: either the waiter sees
+`busy` clear, or the worker sees the waiter and signals under the mutex the waiter holds until it sleeps.
+
+**Offline** (`sound_engine_set_offline()`, per engine): a render faster than real time does not wait for the §212
+reset, it does it itself - after `split_wait_idle()`, in case a job was asked for before - so a new graph sounds from
+its first block. Without it, a render can outrun the worker by any amount: G2AlikeMaths's Phaser test rendered its
+whole second silent on Windows CI, and two slots came alive in different blocks, their LFOs apart. For a host's
+offline bounce (VST3 `kOffline`, the AU's `kAudioUnitProperty_OfflineRender`) G2Alike's plug-in could set it too;
+it does not yet. Never on the real-time thread: the reset is the work §212 moved off it.
