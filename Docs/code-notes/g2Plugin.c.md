@@ -98,7 +98,8 @@ queued notes one per internal sample, so a chord still spreads over consecutive 
 TWO OUTPUT BUSES (2026-10-07, CT): "Out 1/2" and "Out 3/4", the G2's two pairs of sockets, so a DAW can
 route a patch's Out 3/4 (ChorusSaw's chorus, a drum voice) to its own track. The engine renders four
 channels; the second bus is written only where the host gave it buffers. The VST3 has both; the Audio
-Unit offers Out 1/2 alone until SynthLib's AU wrapper renders more than one output element.
+Unit had Out 1/2 alone until SynthLib's AU wrapper rendered every output element (2026-12-20), and since then
+offers every bus too, each as real buffers (not yet tried in a host).
 
 EIGHT SINCE 2026-10-11 (CT: drum and percussion voices need their own DAW channels): Out 5/6 to Out 15/16
 are destinations a 2-Out has only in the engine (sound-engine-notes §217), and each is a bus of its own,
