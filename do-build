@@ -1,0 +1,67 @@
+#!/bin/zsh
+#
+# Builds G2Alike.app (Release, universal arm64 + x86_64, ad-hoc signed)
+# and installs it in Applications.
+#
+#   ./do-build                 build, then replace /Applications/G2Alike.app
+#   ./do-build --no-install    build only
+#
+# Incremental: the derived data stays in build/dd between runs. do-release is the clean build for a .dmg.
+# G2ALIKE_INSTALL points the install elsewhere. It never quits a running copy.
+
+set -e
+
+cd ${0:a:h}
+
+INSTALL=1
+
+for arg in "$@"; do
+    case "$arg" in
+        --no-install) INSTALL=0 ;;
+        *)
+            print -u2 "usage: ${0:t} [--no-install]"
+            exit 2
+            ;;
+    esac
+done
+
+APP_NAME="G2Alike"
+INSTALL_DIR="${G2ALIKE_INSTALL:-/Applications}"
+DERIVED="build/dd"
+mkdir -p build
+
+xcodebuild \
+    -project G2Alike.xcodeproj \
+    -scheme G2Alike \
+    -configuration Release \
+    -derivedDataPath $DERIVED \
+    ARCHS="arm64 x86_64" \
+    ONLY_ACTIVE_ARCH=NO \
+    CODE_SIGN_IDENTITY="-" \
+    CODE_SIGN_STYLE=Manual \
+    DEVELOPMENT_TEAM="" \
+    build > "$DERIVED.log" 2>&1 && built=1 || built=0
+
+grep -E "^/.*(error|warning):|BUILD (SUCCEEDED|FAILED)" "$DERIVED.log" | sort -u || true
+app="${DERIVED:a}/Build/Products/Release/$APP_NAME.app"
+
+if [[ $built -ne 1 || ! -d $app ]]; then
+    print -u2 "error: the build failed - the whole log is in $DERIVED.log"
+    exit 1
+fi
+
+
+codesign --force --sign - "$app" 2>/dev/null || print -u2 "warning: ad-hoc signing failed for $app"
+print "Built: $app  ($(lipo -archs "$app/Contents/MacOS/$APP_NAME"))"
+
+if [[ $INSTALL -eq 1 ]]; then
+    if pgrep -xq "$APP_NAME"; then
+        # Never kill it: it holds the G2 and its MIDI ports, and quitting is the user's call.
+        print "Not installing: $APP_NAME is running - quit it and run ${0:t} again."
+    else
+        rm -rf "${INSTALL_DIR:?}/$APP_NAME.app"
+        cp -R "$app" "$INSTALL_DIR/"
+        xattr -dr com.apple.quarantine "$INSTALL_DIR/$APP_NAME.app" 2>/dev/null || true
+        print "Installed: $INSTALL_DIR/$APP_NAME.app"
+    fi
+fi
