@@ -52,6 +52,7 @@ SYNTHLIB_SRC=$ROOT/../SynthLib/src
 SOURCES+=(
     "$ROOT/plugin/g2ViewWin.c"
     "$SYNTHLIB_SRC/alertDialog.c"
+    "$SYNTHLIB_SRC/buttonPress.c"
     "$SYNTHLIB_SRC/clickRegion.c"
     "$SYNTHLIB_SRC/contextMenu.c"
     "$SYNTHLIB_SRC/floatingPanel.c"
