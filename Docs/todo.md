@@ -119,6 +119,7 @@ FILTERS
 - FltNord Res 127 peak reads +70 dB with GC on: not credible, needs a better Q estimator before use
 - Q estimator cannot resolve above ~20: log binning is 36/decade, ~65 Hz at 1 kHz
 - Re-check FltComb FB 127 and FltPhase FB 127 with the level-tracking test, as FltClassic/FltNord were
+- IDEA (owner 2026-12-21): an engine-only module (as the Sampler, type 209), the Minimoog Voyager's ladder filters by circuit emulation: both filters, dual low-pass with Spacing and high-pass/low-pass, one module with a mode; a dedicated ladder model (Newton on the four differential pairs, cheap enough for poly), checked against SynthLib's circuitSolver on the full netlist and against VoyAlike's Voyager captures; one file in G2AlikeMaths' engine, shared with VoyAlike
 
 SOUND ENGINE
 - DrumSynth noise more prominent on the engine than on the G2 (CT 2026-10-25): check its noise path for a feedback or filter stage the engine lacks - FltStatic's HP turned out to have one (reference §10.4a)
