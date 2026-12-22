@@ -36,8 +36,8 @@ Third-party libraries are maintained in [SynthLib](https://github.com/chrispurus
 
 ---
 
-## miniaudio (Windows build only)
-- **Description**: A single-file audio playback and capture library. The Windows build plays through WASAPI with it (`platform/windows/audioOutputWin.c`); the Mac build does not use it.
+## miniaudio (Windows and Linux builds)
+- **Description**: A single-file audio playback and capture library. The Windows build plays through WASAPI with it and the Linux build through PulseAudio/PipeWire or ALSA (`platform/windows/audioOutputWin.c`, for both); the Mac build does not use it.
 - **Website**: https://miniaud.io
 - **Source Code**: https://github.com/mackron/miniaudio - vendored as `platform/windows/miniaudio.h` (0.11.25)
 - **License**: Public domain (Unlicense) or MIT No Attribution, at the user's choice

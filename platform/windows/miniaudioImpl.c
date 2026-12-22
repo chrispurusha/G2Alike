@@ -21,7 +21,12 @@
 // builds it with -w). Playback through WASAPI only: no decoding, encoding, mixing graph or engine.
 
 #define MA_ENABLE_ONLY_SPECIFIC_BACKENDS
+#if defined (__linux__)
+#define MA_ENABLE_PULSEAUDIO    // PipeWire answers as PulseAudio; both libraries are opened at run time
+#define MA_ENABLE_ALSA
+#else
 #define MA_ENABLE_WASAPI
+#endif
 #define MA_NO_DECODING
 #define MA_NO_ENCODING
 #define MA_NO_GENERATION

@@ -589,6 +589,14 @@ else
     echo "windows: NOT built (G2_RELEASE_SKIP_WINDOWS was set)"
 fi
 
+# The Linux half of the same release, at the same version (do-release-linux; G2_RELEASE_SKIP_LINUX=1 leaves it out)
+if [[ -z ${G2_RELEASE_SKIP_LINUX:-} ]]; then
+    echo
+    "${0:a:h}/do-release-linux" "$VERSION" "$DIST"
+else
+    echo "linux: NOT built (G2_RELEASE_SKIP_LINUX was set)"
+fi
+
 if [[ -n $NEW_TAG ]]; then
     echo
     echo "$NEW_TAG does not exist yet. Once you are happy with the .dmg and the Windows .zip:"

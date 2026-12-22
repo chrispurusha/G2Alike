@@ -55,8 +55,12 @@ extern "C" {
 #define VENDOR_ID     (0xffc)
 #define PRODUCT_ID    (2)
 
+#if defined (_WIN32) || defined (__linux__)
+#define USB_PENDING_READS    // notes §77, §88 - no read is cancelled while the G2 is open
+#endif
+
 // USB transfer timeouts (milliseconds)
-#if defined (_WIN32)
+#if defined (USB_PENDING_READS)
 // notes §76 - USB through a VM (Parallels) adds latency each way, and WinUSB is slow to cancel: the Mac's 50 ms cut
 // every send off before it completed
 #define USB_SEND_TIMEOUT_MS         (1000)
@@ -259,13 +263,13 @@ static bool is_disconnect_error(int err) {
 
 // Must be called with usbStaticMutex held, or from a context where devHandle
 // is not yet shared (e.g. open_and_claim_device on failure path).
-#if defined (_WIN32)
+#if defined (USB_PENDING_READS)
 static void win_readers_stop(void);
 #endif
 
 static void close_device(void) {
     if (devHandle != NULL) {
-#if defined (_WIN32)
+#if defined (USB_PENDING_READS)
         win_readers_stop();   // notes §77
 #endif
         libusb_release_interface(devHandle, 0);
@@ -276,13 +280,16 @@ static void close_device(void) {
 }
 
 
-#if defined (_WIN32)
+#if defined (USB_PENDING_READS)
 // notes §77 - ON WINDOWS NO INCOMING READ IS EVER CANCELLED: under WinUSB (Parallels at least) a cancel stalls the
 // device about five seconds. A read stays pending on the interrupt pipe always, on the bulk pipe while one is wanted
 // (the G2 answers an idle bulk read at once with an empty packet), and a read with a timeout simply stops waiting.
 #define WIN_READ_QUEUE        (32u)
 #define WIN_READ_SETTLE_MS    (400)   // what arrives this soon after the open is the last session's, discarded
 #define WIN_READ_STOP_MS      (6000)
+#if defined (__linux__)
+#define LINUX_READ_FINISH_MS  (2000)
+#endif
 
 typedef struct {
     uint8_t                  endpoint;
@@ -360,10 +367,46 @@ static void LIBUSB_CALL win_read_cb(struct libusb_transfer * xfer) {
     pthread_mutex_unlock(&gWinReadMutex);
 }
 
+#if defined (__linux__)
+static void linux_ask_version(libusb_device_handle * handle);
+
+// notes §88 - lets both reads finish by themselves: true once neither is in flight
+static bool linux_readers_finish(void) {
+    struct timeval  tv    = {0, 20 * 1000};
+    struct timespec start = {0};
+    bool            busy  = false;
+
+    pthread_mutex_lock(&gWinReadMutex);
+    gWinReaders[0].stopping = true;
+    gWinReaders[1].stopping = true;
+    busy                    = gWinReaders[0].pending || gWinReaders[1].pending;
+    pthread_mutex_unlock(&gWinReadMutex);
+
+    if (busy == true) {
+        linux_ask_version(devHandle);
+    }
+    clock_gettime(CLOCK_MONOTONIC, &start);
+
+    while ((busy == true) && (win_elapsed_ms(&start) < LINUX_READ_FINISH_MS)) {
+        (void)libusb_handle_events_timeout(libUsbCtx, &tv);
+        pthread_mutex_lock(&gWinReadMutex);
+        busy = gWinReaders[0].pending || gWinReaders[1].pending;
+        pthread_mutex_unlock(&gWinReadMutex);
+    }
+    return busy == false;
+}
+
+#endif
+
 static void win_readers_stop(void) {
     struct timeval  tv    = {0, 50 * 1000};
     struct timespec start = {0};
 
+#if defined (__linux__)
+    if (linux_readers_finish() == false) {
+        LOG_ERROR("The G2 did not answer at closing - its read is cancelled\n");
+    }
+#endif
     pthread_mutex_lock(&gWinReadMutex);
 
     for (uint32_t i = 0; i < 2u; i++) {
@@ -538,7 +581,7 @@ static bool open_and_claim_device(void) {
         close_device();
         return false;
     }
-#if defined (_WIN32)
+#if defined (USB_PENDING_READS)
     // notes §75 - none of it on Windows: WinUSB cannot reset a device, and clearing a halt on the G2's interrupt
     // endpoint takes five seconds and leaves it silent - the claim, then the pending reads (notes §77)
     result    = win_readers_start(devHandle) ? LIBUSB_SUCCESS : LIBUSB_ERROR_NO_MEM;
@@ -576,7 +619,7 @@ static int usb_bulk_transfer_sync(libusb_device_handle * handle, uint8_t endpoin
 
     *actual_length = 0;
 
-#if defined (_WIN32)
+#if defined (USB_PENDING_READS)
     if ((endpoint & LIBUSB_ENDPOINT_IN) != 0u) {
         (void)handle;
         return win_read(endpoint, buffer, length, actual_length, timeout_ms);   // notes §77 - never a cancel
@@ -1986,6 +2029,26 @@ static int send_get_patch_version(uint32_t slot) {
     write_bit_stream(buff, &bitPos, 8, (uint8_t)slot);
     return send_and_receive(buff, BIT_TO_BYTE(bitPos), SUB_RESPONSE_PATCH_VERSION, USB_RECV_DATA_MS);
 }
+
+#if defined (__linux__)
+// notes §88 - at closing: any answer finishes the read that is waiting. Not send_message(): close_device()'s caller
+// holds usbStaticMutex
+static void linux_ask_version(libusb_device_handle * handle) {
+    uint8_t  buff[SEND_MESSAGE_SIZE] = {0};
+    uint32_t bitPos                  = BYTE_TO_BIT(COMMAND_OFFSET);
+    int      sent                    = 0;
+
+    usb_cmd_sys(buff, &bitPos, 0x41, SUB_COMMAND_GET_PATCH_VERSION);
+    write_bit_stream(buff, &bitPos, 8, 0u);
+
+    int      length                  = (int)BIT_TO_BYTE(bitPos) - COMMAND_OFFSET;
+
+    write_uint16(&buff[length + 2], calc_crc16(&buff[COMMAND_OFFSET], length));
+    write_uint16(&buff[0], (uint16_t)(length + 4));
+    (void)usb_bulk_transfer_sync(handle, 3, buff, length + 4, &sent, USB_SEND_TIMEOUT_MS);
+}
+
+#endif
 
 static int send_get_patch(uint32_t slot) {
     uint8_t  buff[SEND_MESSAGE_SIZE] = {0};

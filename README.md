@@ -33,12 +33,12 @@ Settings > Privacy & Security, scroll down and click **Open Anyway**.
 
 ### Windows (experimental)
 
-There is no Windows installer: a release has a `.zip` per architecture - `windows-x64` for an ordinary
-PC, `windows-arm64` for Windows on ARM (Parallels on an Apple silicon Mac) - holding `G2Alike.exe`,
-the G2Alike plug-in and a `Read Me First.txt`. It is unsigned, so Windows SmartScreen warns on the first
+There is no Windows installer: a release has one `.zip`, `G2Alike-<version>-windows.zip`, with a `Read Me First.txt`
+and two folders - `x64` for an ordinary PC, `arm64` for Windows on ARM (Parallels on an Apple silicon Mac) - each
+holding `G2Alike.exe` and the G2Alike plug-in. It is unsigned, so Windows SmartScreen warns on the first
 run: More info > Run anyway. The plug-in (experimental, VST3 only) is the single file `G2Alike.vst3`:
 copy it into `C:\Program Files\Common Files\VST3` (deleting any `G2Alike.vst3` *folder* an older release put
-there) and rescan in the host. Use the zip that matches the
+there) and rescan in the host. Take it from the folder that matches the
 host - x64 for an ordinary PC, arm64 for a native Windows on ARM host. See
 [Docs/build.md](./Docs/build.md) for how it is built.
 
@@ -49,6 +49,24 @@ Update driver > Browse my computer > Let me pick from a list > Universal Serial 
 Device** / **WinUsb Device** > Next > Yes. [Zadig](https://zadig.akeo.ie) (Options > List All Devices,
 the G2, WinUSB, Install Driver) does the same, but fails on some machines, Windows on ARM among them.
 While the G2 has WinUSB, software using Clavia's driver cannot see it; Update driver back to Clavia's to undo.
+
+### Linux (experimental)
+
+From the next release there is a `.tar.gz`: the `G2Alike` program for `x86_64` and `aarch64`, `G2Alike.vst3` (copy the whole
+folder into `~/.vst3/`), `70-g2alike.rules` and a `Read Me First.txt`. It needs X11 (or XWayland), OpenGL and ALSA, which a desktop Linux has.
+
+**The G2 needs a USB permission rule, once** - without it Linux lets only root open the G2, and the editor stays
+offline. In the folder holding `70-g2alike.rules` (in this repo, `platform/linux/`):
+
+```
+sudo install -m 644 70-g2alike.rules /etc/udev/rules.d/
+sudo udevadm control --reload
+sudo udevadm trigger --subsystem-match=usb
+```
+
+It applies at once, and to whoever is logged in at the computer. To undo it, delete
+`/etc/udev/rules.d/70-g2alike.rules`. In Parallels, attach the G2 to the VM with Devices > USB & Bluetooth.
+The plug-in and the sound engine need no rule.
 
 ### Keyboard and mouse
 
@@ -85,7 +103,8 @@ as an instrument. It needs a VST3 host; it does not run on its own.
 ## Building
 
 See [Docs/build.md](./Docs/build.md): the editor and both plug-in formats on macOS, and the editor and
-the VST3 for Windows - cross-built on the Mac or built on Windows itself.
+the VST3 for Windows - cross-built on the Mac or built on Windows itself. For Linux both are cross-built on the Mac by
+[SynthLib's](https://github.com/chrispurusha/SynthLib/blob/main/Docs/build.md) `do-linux-app` and `do-linux-plugin`.
 
 ## Using the plug-in
 

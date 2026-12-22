@@ -554,8 +554,8 @@ bool g2_input_popup_key(unsigned short macKeyCode, const char * characters, bool
     return used;
 }
 
-#if defined (_WIN32)
-// The Windows editor's keys (g2ViewWin.c), already GLFW key codes or a typed character: the same route as above
+#if defined (_WIN32) || defined (__linux__)
+// The Windows and Linux editors' keys (g2ViewWin.c, g2ViewX11.c), already GLFW key codes or a typed character: the same route as above
 bool g2_input_popup_key_glfw(int glfwKey, unsigned int codepoint, bool isRepeat) {
     gEditorInputSerial++;    // g2Draw.c notes §17
 

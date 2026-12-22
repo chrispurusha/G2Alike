@@ -1,0 +1,79 @@
+G2Alike for Linux (experimental)
+================================
+
+WHAT IS IN HERE
+
+  x86_64/         the editor for an ordinary PC (Intel or AMD)
+  aarch64/        the editor for 64-bit ARM Linux (including a virtual machine
+                  on an Apple silicon Mac)
+  G2Alike.vst3     the sound engine as a VST3 instrument, editor included
+  70-g2alike.rules the permission rule that lets the editor open a G2
+  LICENSE          the GNU General Public License, version 3
+
+THE EDITOR
+
+One file, nothing to install. "uname -m" says which folder your machine wants:
+
+  tar -xzf G2Alike-*-linux.tar.gz
+  cd G2Alike-*-linux
+  ./x86_64/G2Alike        (or ./aarch64/G2Alike)
+
+THE G2 NEEDS A PERMISSION RULE, ONCE
+
+Without it Linux lets only root open the G2, and the editor stays offline. In the
+folder holding 70-g2alike.rules:
+
+  sudo install -m 644 70-g2alike.rules /etc/udev/rules.d/
+  sudo udevadm control --reload
+  sudo udevadm trigger --subsystem-match=usb
+
+It applies at once, to whoever is logged in at the computer. To undo it, delete
+/etc/udev/rules.d/70-g2alike.rules. In a virtual machine, attach the G2 to the
+guest (Parallels: Devices > USB & Bluetooth). The plug-in and the sound engine
+need no rule.
+
+PLAYING PATCHES WITHOUT A G2
+
+Experimental > Enable Sound Engine plays the patch on screen; choose the output
+in Experimental > Audio Device. If it breaks up: Experimental > Engine Rate >
+Half (economy), or a larger Buffer Size.
+
+THE PLUG-IN
+
+G2Alike.vst3 plays G2 patches in a music program, with the editor's own canvas
+as its window. It needs no G2. Each .vst3 is a FOLDER holding the builds for both kinds of machine; the host
+picks its own. Copy it, whole, into ~/.vst3 and rescan the plug-ins:
+
+  mkdir -p ~/.vst3
+  cp -r G2Alike.vst3 ~/.vst3/
+
+It loads with an empty patch: open one from its own File menu.
+
+WHAT IT NEEDS
+
+A desktop with X11 or XWayland (any current Ubuntu, Debian or Fedora desktop),
+OpenGL, ALSA, and glibc 2.31 or later: Ubuntu 20.04, Debian 11, Fedora 32 and
+anything newer. Most desktops have all of it already. If something is missing,
+on Ubuntu or Debian:
+
+  sudo apt install libgl1 libx11-6 libasound2 fonts-liberation
+
+(libasound2t64 in place of libasound2 on Ubuntu 24.04 and later.) The text is
+drawn in Arial if it is installed, otherwise in Liberation Sans or DejaVu Sans.
+
+HOW FAR IT HAS BEEN TRIED
+
+The ARM build has been run in a virtual machine. The Intel and AMD build is made
+from the same source but has not been run yet. The editor
+has read a G2 and changed its dials over USB. The plug-in has been opened, saved
+and closed in REAPER; playing a patch in it has not been checked. Check for Updates does not work on
+Linux yet.
+
+LICENCES
+
+G2Alike is free software under the GNU General Public License version 3:
+https://github.com/chrispurusha/G2Alike . It uses GLFW (zlib), libusb
+(LGPL 2.1), miniaudio (public domain / MIT No Attribution), FreeType (FTL) and
+Steinberg's VST3 SDK (MIT); their licences are in the Licences folder. Portions
+of this software are copyright (C) The FreeType Project (www.freetype.org). All
+rights reserved. VST is a trademark of Steinberg Media Technologies GmbH.

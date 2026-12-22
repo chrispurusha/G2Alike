@@ -241,6 +241,8 @@ void init_graphics(void) {
 
 #if defined (__APPLE__)
     const char * fontPath = "/System/Library/Fonts/Supplemental/Arial.ttf";
+#elif defined (__linux__)
+    const char * fontPath = synthlib_linux_font_path();
 #else
     const char * fontPath = "C:/Windows/Fonts/arial.ttf";
 #endif

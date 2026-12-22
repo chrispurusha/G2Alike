@@ -24,8 +24,10 @@
 extern "C" {
 #endif
 
+#if !defined (__linux__)
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>    // WideCharToMultiByte, for the endpoint IDs
+#endif
 #include <stdatomic.h>
 #include <string.h>
 #include "defs.h"
@@ -78,10 +80,18 @@ tSynthLibLevels * audio_output_levels(void) {
 }
 
 static bool context_ready(void) {
+#if defined (__linux__)
+    ma_backend backends[] = { ma_backend_pulseaudio, ma_backend_alsa };   // notes §5
+#else
     ma_backend backends[] = { ma_backend_wasapi };
+#endif
 
     if (gContextReady == false) {
+#if defined (__linux__)
+        gContextReady = (ma_context_init(backends, 2, NULL, &gContext) == MA_SUCCESS);
+#else
         gContextReady = (ma_context_init(backends, 1, NULL, &gContext) == MA_SUCCESS);
+#endif
     }
     return gContextReady;
 }
@@ -103,7 +113,11 @@ static void enumerate(void) {
 
         d->id       = infos[i].id;
         snprintf(d->name, sizeof(d->name), "%s", infos[i].name);
+#if defined (__linux__)
+        snprintf(d->uid, sizeof(d->uid), "%s", (gContext.backend == ma_backend_alsa) ? infos[i].id.alsa : infos[i].id.pulse);
+#else
         WideCharToMultiByte(CP_UTF8, 0, infos[i].id.wasapi, -1, d->uid, (int)sizeof(d->uid), NULL, NULL);
+#endif
         d->channels = 2;
 
         if (ma_context_get_device_info(&gContext, ma_device_type_playback, &infos[i].id, &full) == MA_SUCCESS) {
@@ -175,7 +189,9 @@ bool audio_output_start(void) {
     config.sampleRate         = 0;                                              // and its own rate
     config.periodSizeInFrames = gBufferFrames;                                  // 0: miniaudio's low-latency default
     config.performanceProfile = ma_performance_profile_low_latency;
+#if !defined (__linux__)
     config.wasapi.usage       = ma_wasapi_usage_pro_audio;                      // MMCSS "Pro Audio" for its thread
+#endif
     config.noPreSilencedOutputBuffer = MA_TRUE;
     config.dataCallback       = data_callback;
 
@@ -195,7 +211,11 @@ bool audio_output_start(void) {
         return false;
     }
     gDeviceOpen = true;
+#if defined (__linux__)
+    snprintf(gThreadText, sizeof(gThreadText), "%s, %u Hz, %u ch, %u frames", ma_get_backend_name(gContext.backend),
+#else
     snprintf(gThreadText, sizeof(gThreadText), "WASAPI shared, %u Hz, %u ch, %u frames",
+#endif
              (unsigned)gDevice.sampleRate, (unsigned)gOpenChannels, (unsigned)gDevice.playback.internalPeriodSizeInFrames);
     LOG_DEBUG("Sound engine: audio output started at %.0f Hz, %u channels\n", gSampleRate, (unsigned)gOpenChannels);
     return true;

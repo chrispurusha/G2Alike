@@ -26,3 +26,8 @@ Kept and saved so the menu and the prefs behave as on the Mac, but not used: WAS
 
 WASAPI reports none, so the count is 0; the engine's own "late" figure (sound-engine-notes §207) is the one
 to read.
+
+## 5. Linux uses this file too (2026-12-22)
+`cmake/platform.cmake` builds it, with `miniaudioImpl.c`, for Linux: PulseAudio first (PipeWire answers as it), then
+ALSA. The uid is then the PulseAudio sink's or the ALSA device's name. What Windows compiles is unchanged. Neither the
+device's thread nor the engine's voice thread has a realtime priority on Linux yet, so a busy machine can delay them.

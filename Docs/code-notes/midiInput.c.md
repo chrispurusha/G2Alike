@@ -72,3 +72,15 @@ the one being played.
 ## 7. `MIDI_CC_CTRL_PEDAL` is 11 (2026-12-22)
 The manual's MIDI controller list gives the expression pedal as CC 11. CC 4 was used until this date, here, in the
 plug-in's mapping and in G2AlikeMaths, so a pedal sending 11 did nothing.
+
+## 8. Linux: `port_watcher()` and `connect_selected_source()` (2026-12-22)
+On Linux the transport is SynthLib's ALSA sequencer layer (`synthlibMidiAlsa.h`); everything from `handle_message()` up
+is the Mac's. The sequencer input is subscribed to every source and never closed, so choosing a source is a filter in
+`receive()` (`gHeard`, `gDeaf`), and stopping is `gListening`. ALSA sends no setup-changed notification: a thread asks
+four times a second and reconnects, which is what lets a keyboard plugged in later be heard. That thread keeps a list
+of its own, because `gSource` belongs to the UI thread, whose menu holds pointers into it.
+
+## 9. Linux: `source_id()`
+The prefs keep CoreMIDI's unique ID for the chosen source. ALSA has none that lasts (a client number changes with a
+replug), so the ID is a hash of the port's name and its occurrence among ports of that name: positive and never 0,
+as the prefs use 0 for None and -1 for All.

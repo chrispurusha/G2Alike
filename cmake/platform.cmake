@@ -87,3 +87,38 @@ if(WIN32)
         list(APPEND G2_PLATFORM_DEFINES SYNTHLIB_RELEASE_BUILD=1)
     endif()
 endif()
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    # apt install libglfw3-dev libfreetype-dev libusb-1.0-0-dev libasound2-dev libgl-dev
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(G2_DEPS REQUIRED IMPORTED_TARGET glfw3 freetype2 libusb-1.0 alsa gl)
+    find_package(Threads REQUIRED)
+    list(APPEND G2_PLATFORM_LIBS PkgConfig::G2_DEPS Threads::Threads m dl)
+
+    # usbComms.c asks for <libusb.h>, as the bundled copy has it; the distributions keep it one folder down
+    pkg_get_variable(G2_USB_INCLUDE libusb-1.0 includedir)
+    list(APPEND G2_PLATFORM_INCLUDES ${G2_USB_INCLUDE}/libusb-1.0 ${CMAKE_CURRENT_SOURCE_DIR}/src)
+
+    # CoreMIDI's files: SynthLib's ALSA ones are in the list already (empty off Linux); src/midiInput.c has its own branch.
+    # CoreAudio's: the miniaudio output the Windows build uses, here through PulseAudio (PipeWire) or ALSA
+    list(REMOVE_ITEM G2_SOURCES
+        src/audioOutput.c
+        ${SYNTHLIB_DIR}/src/synthlibMidi.c
+        ${SYNTHLIB_DIR}/src/synthlibMidiPorts.c
+        ${SYNTHLIB_DIR}/src/synthlibFontLinux.c    # named below, whether or not gen-cmake has listed it
+    )
+    list(APPEND G2_PLATFORM_SOURCES
+        platform/windows/audioOutputWin.c
+        platform/windows/miniaudioImpl.c
+        ${SYNTHLIB_DIR}/src/synthlibFontLinux.c
+        platform/linux/miscLinux.c
+    )
+    set_source_files_properties(platform/windows/miniaudioImpl.c PROPERTIES COMPILE_OPTIONS "-w")
+    add_compile_options(-include ${CMAKE_CURRENT_SOURCE_DIR}/platform/linux/linuxCompat.h)
+
+    set(G2_VERSION "" CACHE STRING "version string for the About box, empty for a development build")
+
+    if(NOT G2_VERSION STREQUAL "")
+        list(APPEND G2_PLATFORM_DEFINES SYNTHLIB_VERSION_STRING="${G2_VERSION}")
+    endif()
+endif()

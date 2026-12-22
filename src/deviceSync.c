@@ -121,7 +121,16 @@ static bool recovery_folder(char * out, size_t outSize) {
     }
     char         parent[FILE_PATH_SIZE] = {0};
 
-#if defined (_WIN32)
+#if defined (__linux__)
+    const char * config                 = getenv("XDG_CONFIG_HOME");   // beside the prefs, as prefs.cpp places them
+
+    if ((config != NULL) && (config[0] != '\0')) {
+        snprintf(parent, sizeof(parent), "%s/G2Alike", config);
+    } else {
+        snprintf(parent, sizeof(parent), "%s/.config/G2Alike", home);
+    }
+    snprintf(out, outSize, "%s/Recovery", parent);
+#elif defined (_WIN32)
     snprintf(parent, sizeof(parent), "%s\\G2Alike", home);
     snprintf(out, outSize, "%s\\Recovery", parent);
 #else

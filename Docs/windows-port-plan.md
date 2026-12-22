@@ -50,7 +50,10 @@ same compiler - and so the same warnings - as Xcode:
 ```
 # in the "MSYS2 CLANG64" shell
 pacman -S --needed mingw-w64-clang-x86_64-{clang,cmake,ninja,pkgconf,glfw,freetype,libusb} git python
-git clone --recurse-submodules https://github.com/chrispurusha/G2Alike.git    # INSIDE Windows, not a Parallels shared folder
+# three checkouts side by side, INSIDE Windows, not a Parallels shared folder
+git clone --recurse-submodules https://github.com/chrispurusha/SynthLib.git
+git clone https://github.com/chrispurusha/G2AlikeMaths.git
+git clone https://github.com/chrispurusha/G2Alike.git
 cd G2Alike
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DG2_WERROR=OFF
 cmake --build build
@@ -98,8 +101,10 @@ the G2 > Update driver > Clavia's), but do it knowingly, and not on a machine wh
 Later options (2026-12-22, none started; to be done and tested on the Windows VM):
 - Install WinUSB from the editor in one click, with libwdi's `wdi-simple` (what Zadig is built on). It still replaces
   Clavia's driver, needs an administrator, and Windows may put Clavia's back when the G2 moves to another USB port.
-- Talk to the G2 through Clavia's own driver, so nothing is replaced and other software keeps working.
-- Write our own equivalent of Clavia's driver, if theirs ever becomes obsolete (CT).
+- Talk to the G2 through Clavia's own driver, so nothing is replaced and other software keeps working. x64 only:
+  Clavia's driver (installer v4.08) has no ARM64 version, and needs an x64 PC to test on.
+- Write our own equivalent of Clavia's driver, if theirs ever becomes obsolete (CT). It needs Microsoft's signature:
+  without it Windows loads it only in test mode with Secure Boot off, so ARM64 stays on WinUSB for now (CT 2026-12-22).
 
 ## Order of work
 

@@ -885,3 +885,16 @@ returned, which `is_disconnect_error()` takes for a lost G2, so the editor close
 Nothing is lost, but an edit made in that moment becomes an offline edit. The G2 was sending normally throughout.
 
 The abandoned transfer keeps pointers to that call's stack (`completed`) and to the caller's buffer.
+
+## 88. The G2 on Linux (`USB_PENDING_READS`, `linux_readers_finish()`, 2026-12-22)
+Linux reads as Windows does (§77), opens with the claim alone (§75) and uses its timeouts (§76). In a Parallels VM the
+Mac's way went online and within 4 s the VM's whole xHCI controller was gone, with everything on it: the G2, and the
+VM's own mouse and keyboard, until the VM was restarted. It did so without libusb_reset_device() as well as with it, and
+the G2 at rest was steady. The reading of it: a cancelled read stalls about five seconds there (§77), which is as long as
+Linux waits for a controller before giving it up. Not proven from a kernel log, but
+with no read cancelled it stayed online for 45 s and through four more connections, each closed cleanly, with nothing lost
+(2026-12-22). All 5139 parameter values of the four slots matched the raw messages.
+
+So closing must not cancel either. `linux_readers_finish()` stops the resubmitting and asks for a patch version; the
+answer finishes the read on 0x81, and 0x82 ends at the G2's next empty packet. Only if nothing comes in
+LINUX_READ_FINISH_MS is the read cancelled. A killed program still has its reads cancelled, by the kernel.

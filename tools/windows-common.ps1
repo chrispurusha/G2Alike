@@ -121,7 +121,8 @@ function Build-Libusb($t) {
 function Read-ZshArray($file, $name, $vars) {
     $text = Get-Content $file -Raw
     $body = [regex]::Match($text, '(?ms)^' + [regex]::Escape($name) + '=\(\s*$(.*?)^\)').Groups[1].Value
-    foreach ($m in [regex]::Matches($body, '(?m)^\s*"(\$[^"]+)"')) {
+    $lines = ($body -split "`n") | Where-Object { $_ -notmatch '^\s*#' }    # every path on a line, not just the first
+    foreach ($m in [regex]::Matches(($lines -join "`n"), '"(\$[^"]+)"')) {
         $p = $m.Groups[1].Value
         foreach ($k in $vars.Keys) { $p = $p.Replace("`$$k", $vars[$k]) }
         [IO.Path]::GetFullPath($p)

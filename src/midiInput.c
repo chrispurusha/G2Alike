@@ -26,7 +26,12 @@ extern "C" {
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Weverything"
 
+#if defined (__linux__)
+#include <pthread.h>
+#include "synthlibMidiAlsa.h"
+#else
 #include <CoreMIDI/CoreMIDI.h>
+#endif
 
 #pragma clang diagnostic pop
 
@@ -67,14 +72,21 @@ extern "C" {
 #define PREF_KEY_CHANNEL          "midiInputChannel"
 #define PREF_KEY_TO_SYNTH         "midiInputSendsToSynth"
 
+#if defined (__linux__)
+typedef int32_t     SInt32;      // CoreMIDI's names, for what the two platforms share
+typedef uint32_t    ItemCount;
+#endif
+
 typedef struct {
     MIDIEndpointRef endpoint;
     SInt32          uniqueId;
     char            name[SOURCE_NAME_SIZE];
 } tMidiSource;
 
+#if !defined (__linux__)
 static MIDIClientRef    gClient          = 0;
 static MIDIPortRef      gPort            = 0;
+#endif
 static _Atomic uint32_t gSourceCount     = 0;
 
 static tMidiSource      gSource[MAX_MIDI_SOURCES];
@@ -253,6 +265,105 @@ static void handle_message(uint32_t word) {
     }
 }
 
+#if defined (__linux__)
+
+// notes §8
+#define PORT_POLL_NS    (250000000L)
+
+static _Atomic bool            gListening = false;
+static _Atomic MIDIEndpointRef gHeard     = 0;       // the one source heard, or 0 for every one
+static _Atomic bool            gDeaf      = false;   // None chosen, or the chosen source is not plugged in
+
+// notes §9
+static SInt32 source_id(const char * name, uint32_t occurrence) {
+    uint32_t hash = 2166136261u;
+
+    for (const char * c = name; *c != '\0'; c++) {
+        hash = (hash ^ (uint8_t)*c) * 16777619u;
+    }
+
+    hash = ((hash ^ occurrence) * 16777619u) & 0x7FFFFFFFu;
+    return (hash == 0u) ? 1 : (SInt32)hash;
+}
+
+static uint32_t list_sources(tMidiSource * out) {
+    ItemCount count = synthlib_midi_alsa_count(true);
+    uint32_t  found = 0;
+
+    for (ItemCount i = 0; (i < count) && (found < MAX_MIDI_SOURCES); i++) {
+        char            name[SYNTHLIB_MIDI_PORT_NAME_MAX] = {0};
+        MIDIEndpointRef endpoint                          = synthlib_midi_alsa_endpoint(true, i);
+        uint32_t        occurrence                        = 0;
+
+        if (endpoint == 0) {
+            continue;
+        }
+        synthlib_midi_port_name(endpoint, name, sizeof(name));
+        snprintf(out[found].name, SOURCE_NAME_SIZE, "%.*s", SOURCE_NAME_SIZE - 1, name);
+
+        for (uint32_t j = 0; j < found; j++) {
+            if (strcmp(out[j].name, out[found].name) == 0) {
+                occurrence++;
+            }
+        }
+
+        out[found].endpoint = endpoint;
+        out[found].uniqueId = source_id(out[found].name, occurrence);
+        found++;
+    }
+
+    return found;
+}
+
+// The UI thread's list, for the menu; connect_selected_source() keeps its own, as the port watcher calls it too
+static void rebuild_source_list(void) {
+    gSourceListCount = list_sources(gSource);
+}
+
+// SynthLib's ALSA reader thread: one whole message, its status byte always present
+static void receive(MIDIEndpointRef src, const uint8_t * data, uint32_t length) {
+    MIDIEndpointRef heard = atomic_load(&gHeard);
+
+    if ((atomic_load(&gListening) == false) || atomic_load(&gDeaf) || ((heard != 0) && (src != heard))) {
+        return;
+    }
+
+    if ((length >= 2) && (data[0] >= 0x80) && (data[0] < 0xF0)) {
+        handle_message(((uint32_t)data[0] << 16) | ((uint32_t)data[1] << 8) | ((length > 2) ? (uint32_t)data[2] : 0u));
+    }
+}
+
+static void connect_selected_source(void) {
+    tMidiSource     found[MAX_MIDI_SOURCES] = {0};
+    uint32_t        count                   = list_sources(found);
+    MIDIEndpointRef heard                   = 0;
+    uint32_t        ok                      = 0;
+
+    if (atomic_load(&gListening) == false) {
+        return;
+    }
+
+    if (gEnabled == true) {
+        for (uint32_t i = 0; i < count; i++) {
+            if (gSelectedId == 0) {
+                ok++;
+            } else if (found[i].uniqueId == gSelectedId) {
+                heard = found[i].endpoint;
+                ok    = 1;
+                break;
+            }
+        }
+    }
+    atomic_store(&gDeaf, ok == 0);
+    atomic_store(&gHeard, heard);
+    synthlib_midi_alsa_open_inputs(receive);
+    atomic_store(&gSourceCount, ok);
+    LOG_DEBUG("MIDI input: %u source(s) connected%s\n", (unsigned)ok,
+              (gEnabled == false) ? " (input disabled)" : "");
+}
+
+#else
+
 // CoreMIDI thread.
 static void read_callback(const MIDIEventList * eventList, void * srcConnRefCon) {
     const MIDIEventPacket * packet = NULL;
@@ -355,6 +466,8 @@ static void connect_selected_source(void) {
               (gEnabled == false) ? " (input disabled)" : "");
 }
 
+#endif // __linux__
+
 uint32_t midi_input_source_count(void) {
     rebuild_source_list();
     return gSourceListCount;
@@ -446,6 +559,54 @@ void midi_input_load_settings(void) {
     atomic_store(&gSendsToSynth, prefs_get_int(PREF_KEY_TO_SYNTH, 1) != 0);
 }
 
+#if defined (__linux__)
+
+// notes §8: CoreMIDI's setup-changed notification, asked for
+static void * port_watcher(void * unused) {
+    const struct timespec nap = {0, PORT_POLL_NS};
+
+    (void)unused;
+
+    for ( ; ;) {
+        nanosleep(&nap, NULL);
+
+        if ((atomic_load(&gListening) == true) && synthlib_midi_alsa_ports_changed()) {
+            connect_selected_source();
+        }
+    }
+
+    return NULL;
+}
+
+bool midi_input_start(void) {
+    static bool watching = false;
+    pthread_t   thread;
+
+    if (atomic_load(&gListening) == true) {
+        return true;
+    }
+    note_stack_all_off();
+    atomic_store(&gListening, true);
+    connect_selected_source();
+
+    if ((watching == false) && (pthread_create(&thread, NULL, port_watcher, NULL) == 0)) {
+        pthread_detach(thread);
+        watching = true;
+    }
+    return true;
+}
+
+void midi_input_stop(void) {
+    if (atomic_load(&gListening) == false) {
+        return;
+    }
+    atomic_store(&gListening, false);
+    note_stack_all_off();
+    atomic_store(&gSourceCount, 0);
+}
+
+#else
+
 // CoreMIDI tells us when devices come and go; without this a keyboard plugged in after the engine
 // started would never be heard.
 static void notify_callback(const MIDINotification * message, void * refCon) {
@@ -501,6 +662,8 @@ void midi_input_stop(void) {
     note_stack_all_off();
     atomic_store(&gSourceCount, 0);
 }
+
+#endif // __linux__
 
 // How many sources are actually feeding in right now — 0 when input is set to None, or when the
 // chosen device is not plugged in. Distinct from midi_input_source_count(), which is how many exist

@@ -219,7 +219,8 @@ ARCHITECTURE AND SHARED CODE
 - write_perf_to_file() does not round-trip a .prf2: ArpTrance.prf2 (Version=22, 8456 bytes) saved by it (Version=23, 8108 bytes) reloads with Morph 8's source label "Group 8" shown as "Knob" and the yellow cable-filter button changed - shared by the app and G2Alike; diff the two files section by section (morph labels, cable visibility) to find what is dropped
 
 BUILD
-- Linux build - Windows cross-builds since 2026-10-04 (windows-port-plan.md); the render backend seam is in place, the rest is not
+- Windows on x64: talk to the G2 through Clavia's own USB driver instead of WinUSB, so nothing is replaced and Clavia's software keeps working; ARM64 stays on WinUSB (CT 2026-12-22; windows-port-plan.md, "Later options")
+- Linux build - app and VST3 build and run natively since 2026-12-22 (SynthLib Docs/linux-port-plan.md); the G2 reads and takes a knob edit over USB (notes §88); `./do-release` makes its `.tar.gz` (`do-release-linux`); left: realtime audio threads, a run on x86_64, sound from a patch in the plug-in
 
 DO NOT RE-TRY (conclusions from completed work — the reasoning is gone from this file, the constraint is not)
 

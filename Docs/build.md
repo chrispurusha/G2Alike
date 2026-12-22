@@ -1,6 +1,6 @@
 # Building G2Alike
 
-How to build the editor and the plug-ins, on the Mac and for Windows. Moved out of `README.md` on
+How to build the editor and the plug-ins, on the Mac, for Windows and for Linux. Moved out of `README.md` on
 2026-11-04; SynthLib's own build is in `SynthLib/Docs/build.md`, and the reasoning behind the Windows port in
 [windows-port-plan.md](./windows-port-plan.md).
 
@@ -186,3 +186,17 @@ cmake --build build
 
 Re-run `tools/gen-cmake` (Python 3) whenever the Xcode project gains or loses a source file; `CMakeLists.txt` is
 generated from it and never edited by hand, and the native scripts read it too.
+
+## Linux (experimental)
+
+Cross-built on the Mac with zig, for `x86_64` and `aarch64` at glibc 2.31. zig and the sysroot it needs are described in
+`SynthLib/Docs/build.md`, "Linux":
+
+```
+../SynthLib/tools/do-linux-app .       # build-linux-<arch>/G2Alike, and the G2's udev rule beside it
+../SynthLib/tools/do-linux-plugin .    # build/linux/G2Alike.vst3, both architectures in one bundle
+./do-release-linux beta                # G2Alike-<version>-linux.tar.gz; ./do-release runs it after the Windows .zip
+```
+
+`G2_RELEASE_SKIP_LINUX=1` leaves it out of a release. What differs from the Mac is in `platform/linux/`, or under
+`#if defined (__linux__)`.

@@ -209,7 +209,7 @@ static void * rebuild_worker(void * arg) {
 
     // This thread's engine, exactly as every host entry point does it (enter()).
     g2_document_select(g2->doc);
-#if defined (_WIN32)
+#if defined (_WIN32) || defined (__linux__)
     pthread_setname_np(pthread_self(), "G2Alike rebuild");
 #else
     pthread_setname_np("G2Alike rebuild");

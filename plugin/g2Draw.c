@@ -26,6 +26,8 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <GL/gl.h>
+#elif defined (__linux__)
+#include <GL/gl.h>
 #else
 #include <OpenGL/gl.h>
 #endif
@@ -90,6 +92,8 @@
 // the app's, so anything loaded relative to it would have to be found all over again.
 #if defined (_WIN32)
 #define FONT_PATH     "C:/Windows/Fonts/arial.ttf"   // the application's, graphics.c
+#elif defined (__linux__)
+#define FONT_PATH     (synthlib_linux_font_path())
 #else
 #define FONT_PATH     "/System/Library/Fonts/Supplemental/Arial.ttf"
 #endif
