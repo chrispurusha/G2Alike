@@ -43,9 +43,11 @@ bool shift_selection_down_in(uint32_t slot, uint32_t location);
 // Before/after halves of the module-position record the shifts above make necessary for undo.
 uint32_t module_positions_snapshot(uint32_t slot, uint32_t location, tUndoMoveEntry * out);
 uint32_t module_positions_changed(tUndoMoveEntry * entries, uint32_t count);
+void snapshot_selection(tClipboard * out);
 void copy_selection(void);
 void cut_selection(void);
-void paste_snapshot(uint32_t slot, uint32_t location, uint32_t anchorCol, uint32_t anchorRow, tClipboardModule * modules, uint32_t moduleCount, tClipboardCable * cables, uint32_t cableCount);
+void paste_snapshot(uint32_t slot, uint32_t location, uint32_t anchorCol, uint32_t anchorRow, const tClipboardModule * modules, uint32_t moduleCount, const tClipboardCable * cables, uint32_t cableCount);
+void paste_with_undo(const tClipboard * from, uint32_t slot, uint32_t location, uint32_t anchorCol, uint32_t anchorRow);
 void paste_clipboard(void);
 
 #endif /* SELECTION_H */

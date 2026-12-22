@@ -37,6 +37,7 @@
 #include "synthlibCtlPoints.h"
 
 #include "globalVars.h"             // the document, and the names that are macros onto it
+#include "undo.h"
 #include "dataBase.h"               // init_patch(), slot_has_modules()
 #include "synthlibLog.h"
 #include "synthlibTap.h"
@@ -114,7 +115,7 @@ static const tSynthLibParam gParams[G2_NUM_PARAMS] = {
     { 2, "Morph 3", "Morph 3", eSynthLibUnitPercent, 0.0, 100.0, 0.0, 0, SYNTHLIB_MIDI_NONE, SYNTHLIB_PARAM_NO_SAVE },
     { 3, "Morph 4", "Morph 4", eSynthLibUnitPercent, 0.0, 100.0, 0.0, 0, SYNTHLIB_MIDI_AFTERTOUCH, SYNTHLIB_PARAM_NO_SAVE },
     { 4, "Morph 5", "Morph 5", eSynthLibUnitPercent, 0.0, 100.0, 0.0, 0, SYNTHLIB_MIDI_SUSTAIN, SYNTHLIB_PARAM_NO_SAVE },
-    { 5, "Morph 6", "Morph 6", eSynthLibUnitPercent, 0.0, 100.0, 0.0, 0, SYNTHLIB_MIDI_FOOT, SYNTHLIB_PARAM_NO_SAVE },
+    { 5, "Morph 6", "Morph 6", eSynthLibUnitPercent, 0.0, 100.0, 0.0, 0, SYNTHLIB_MIDI_EXPRESSION, SYNTHLIB_PARAM_NO_SAVE },
     { 6, "Morph 7", "Morph 7", eSynthLibUnitPercent, 0.0, 100.0, 0.0, 0, SYNTHLIB_MIDI_NONE, SYNTHLIB_PARAM_NO_SAVE },
     { 7, "Morph 8", "Morph 8", eSynthLibUnitPercent, 0.0, 100.0, 0.0, 0, SYNTHLIB_MIDI_NONE, SYNTHLIB_PARAM_NO_SAVE },
 
@@ -154,6 +155,7 @@ typedef struct {
 
     // See the note below.
     atomic_bool      morphSnapshotDirty;
+    atomic_bool      controllerMoved;    // the front panel's wheels want drawing
 
     // notes §14 - the thread that acts on that flag, so the rebuild is not done on the audio thread
     pthread_t        rebuildThread;
@@ -223,6 +225,10 @@ static void * rebuild_worker(void * arg) {
 
         if ((atomic_exchange(&g2->morphSnapshotDirty, false) == true) || (rateChanged == true) || sound_engine_variation_pending()) {
             update_from_patch_locked();
+        }
+
+        if ((atomic_exchange(&g2->controllerMoved, false) == true) && front_panel_active()) {
+            g2_view_request_redraw();
         }
 
         // notes §16 - sound-engine-notes §218: a module went to NaN and the engine cleared its state
@@ -571,6 +577,7 @@ static void g2_set_param(void * inst, uint32_t id, double normalized) {
         return;
     }
     g2->params[id] = normalized;
+    atomic_store(&g2->controllerMoved, true);
 
     if (id < (uint32_t)G2_MORPH_COUNT) {
         // The return says whether the position actually changed - no point rebuilding a snapshot for
@@ -583,7 +590,9 @@ static void g2_set_param(void * inst, uint32_t id, double normalized) {
     } else if (id == (uint32_t)G2_PARAM_BEND) {
         // The host hands pitch bend over as 0..1 with 0.5 at rest; the engine wants -1..+1, and
         // decides for itself how many semitones that is from the patch's own Bend setting.
-        sound_engine_pitch_bend((normalized * 2.0) - 1.0);
+        if (sound_engine_pitch_bend((normalized * 2.0) - 1.0) == true) {
+            atomic_store(&g2->morphSnapshotDirty, true);
+        }
     }
 }
 
@@ -866,6 +875,7 @@ static void g2_set_state(void * inst, const void * data, size_t len) {
     // cannot point at a file whose contents were never loaded.
     gSavedPerfPath[0] = '\0';
 
+    undo_invalidate();       // the project's patches replace what the history was about
     database_write_lock();   // notes §16
 
     for (uint32_t slot = 0; slot < MAX_SLOTS; slot++) {

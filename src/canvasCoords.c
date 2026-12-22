@@ -27,7 +27,7 @@
 #include "types.h"
 #include "geometry.h"
 #include "utilsGraphics.h"
-#include "misc.h"          // save_zoom_factor() — the prefs side of the zoom
+#include "misc.h"          // save_zoom_factors() — the prefs side of the zoom
 #include "canvasCoords.h"
 
 void convert_mouse_coord_to_module_area_coord(tCoord * targetCoord, tCoord coord) {
@@ -82,7 +82,7 @@ void convert_mouse_coord_to_module_column_row(uint32_t * column, uint32_t * row,
 // notes §1
 void canvas_zoom_step_at(double delta, tCoord anchor) {
     set_zoom_factor(get_zoom_factor() + delta, anchor);
-    save_zoom_factor(get_zoom_factor());
+    save_zoom_factors();
 }
 
 void canvas_zoom_step(double delta) {

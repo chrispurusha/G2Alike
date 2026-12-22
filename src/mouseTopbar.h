@@ -29,8 +29,9 @@ extern "C" {
 bool handle_topbar_left_down(tCoord coord, uint32_t slot);
 bool handle_topbar_left_up(tCoord coord, uint32_t slot);
 bool handle_topbar_right_up(tCoord coord);
-void topbar_select_slot(uint32_t slot);   // the A-D buttons, for the keys that press them
-void topbar_toggle_clock_run(void);       // the clock's Run/Stop button
+void topbar_select_slot(uint32_t slot);           // the A-D buttons, for the keys that press them
+void topbar_select_variation(uint32_t variation); // 0-7; with Shift it links, as the topbar's button does
+void topbar_toggle_clock_run(void);               // the clock's Run/Stop button
 
 #ifdef __cplusplus
 }

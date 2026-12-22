@@ -49,8 +49,9 @@ extern "C" {
 #include "mouseHandle.h"
 #include "canvasDrag.h"
 #include "graphics.h"
-#include "floatingPanels.h"    // the panel coordinator, moved out of graphics.c 2026-09-16
-#include "settingsPanels.h"    // note_editor_*(), which moved with the panels
+#include "floatingPanels.h"
+#include "blocksPanel.h"    // the panel coordinator, moved out of graphics.c 2026-09-16
+#include "settingsPanels.h" // note_editor_*(), which moved with the panels
 #include "splitView.h"
 #include "globalVars.h"
 #include "protocol.h"
@@ -219,6 +220,8 @@ tMouseButton convert_to_mouse_button(int button, int action) {
 // been updated before this runs — SynthLib's shim does all three, for all three editors. See
 // tSynthLibInputHandlers in synthlibWindow.h.
 void mouse_button(tCoord coord, tMouseButton mouseButton, int mods) {
+    gEditorInputSerial++;   // undo.c notes §8
+
     (void)mods;
     bool     found    = false;
     int32_t  i        = 0;
@@ -472,6 +475,10 @@ void cursor_pos(tCoord coord) {
     // Floating panels being moved. Ahead of the canvas gestures below for the same reason the Mutator
     // is: a panel drag owns the pointer until it is released, and the panel is over the canvas, so
     // letting the canvas also act on the motion would rubber-band underneath it.
+    if (!platform_any_mouse_button_down()) {
+        blocks_panel_abandon_drag();     // its release went missing
+    }
+
     if (floating_panels_drag(coord)) {
         return;
     }
@@ -532,6 +539,8 @@ void cursor_pos(tCoord coord) {
 }
 
 void scroll_event(double x, double y) {
+    gEditorInputSerial++;   // undo.c notes §8
+
     tCoord  coord   = {0};
 
     if (synthlib_popups_dispatch_scroll(y)) {
@@ -586,6 +595,8 @@ void scroll_event(double x, double y) {
 }
 
 void char_event(unsigned int value) {
+    gEditorInputSerial++;   // undo.c notes §8
+
     if (synthlib_popups_dispatch_char(value)) {
         return;
     }
@@ -646,6 +657,8 @@ static bool canvas_only_key(int key) {
 }
 
 void key_callback(int key, int scancode, int action, int mods) {
+    gEditorInputSerial++;   // undo.c notes §8
+
     LOG_DEBUG("key=%d scancode=%d action=%d mods=%d\n", key, scancode, action, mods);
 
     if ((key == GLFW_KEY_L) && (action == GLFW_PRESS)) {

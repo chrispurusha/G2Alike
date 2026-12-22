@@ -60,3 +60,8 @@ two things can make the answer true: an engine-only module (the Sampler), or a 2
 or removed, or a 2-Out's To written through `set_param_value()` (dataBase.c notes §11) - so the walk runs only
 when that counter has moved, and the answer is kept until then. The cache is a field of the document, so each
 plug-in instance keeps its own.
+
+## 5. `write_patch_to_memory()`
+
+The whole patch file as Save would write it, in a buffer the caller frees. Save, the building blocks and undo (undoImage.c)
+share it, so they cannot disagree about what a patch holds. The caller holds the database lock.

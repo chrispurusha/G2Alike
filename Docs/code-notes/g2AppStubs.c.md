@@ -52,7 +52,7 @@ start_cursor_drag() is NOT here any more — it is real, in g2Input.c, because i
 
 ── Editing ─────────────────────────────────────────────────────────────────────────────────────
 
-A plug-in has no G2 to send to and nothing to undo. msg_send() is the one worth noticing: it is
+A plug-in has no G2 to send to. msg_send() is the one worth noticing: it is
 the single point through which the whole UI reaches the hardware, so a plug-in that never calls
 it cannot accidentally write to a connected synth — which is the behaviour we want anyway.
 
@@ -104,10 +104,7 @@ would otherwise open showing a variation of it that no longer exists.
 
 ## 9. `undo_push_module_replace()`
 
-THE PLUG-IN HAS NO UNDO STACK - not for module replace and not for anything else. undo.c is not
-in this build, and nothing in the plug-in's menus offers Undo, so this is a genuine no-op rather
-than a piece of the application quietly missing: a replace here is as final as every other edit.
-The moment the plug-in grows an Edit menu, undo.c joins the source list and this goes.
+Gone since 2026-12-22: the plug-in compiles undo.c, one history per instance (undo.c notes §10).
 
 ## 10. `gDialMode`
 

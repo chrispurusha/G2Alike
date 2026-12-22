@@ -56,20 +56,20 @@ Variations 1-8 and Init are lit from `gPatchDescr[slot].activeVariation` at ever
 call it - a click, a slot switch, a report from the G2 - so a variation the sound engine selected itself
 (a CtrlSend in another slot, soundEngine notes §214) showed only after switching slots and back (CT,
 2026-10-10). The engine applies its switch in `sound_engine_update_from_patch()`, at the start of the
-same frame, so the button lights with it.
+same frame, so the button lights with it. The slot buttons are lit the same way, from the slot shown (2026-12-22).
 
 ## 6. The "Not G2" warning
 
 CT (2026-10-11): once a patch holds anything the G2 cannot play - an engine-only module such as the Sampler,
-or a 2-Out sent to Out 5/6 and above (moduleResourcesAccess.c notes §7) - the top bar says so in red, just
-right of where the performance's name goes, and the warning goes when they do. It is the test that decides
+or a 2-Out sent to Out 5/6 and above (moduleResourcesAccess.c notes §7) - the top bar says so in red, on
+the first group's top row, and the warning goes when they do. It is the test that decides
 .pchx/.prfx (patchWrite.c notes §2, §3), over all four slots, made every frame: what the G2 is sent leaves
 those things out, so the G2 is not playing the whole patch.
 
 ## 7. The output levels (2026-12-12)
 
-An oscilloscope of one cycle and the left and right output meters, on the top row in the gap between Redo and
-Stopped - not the top left, where the application has Online/Offline and the Tx/Rx lamps - drawn only while the sound engine runs, from whatever `top_bar_set_levels()` was last
+An oscilloscope of one cycle and the left and right output meters, on the first group's top row, right of
+Online/Offline and the Tx/Rx lamps, drawn only while the sound engine runs, from whatever `top_bar_set_levels()` was last
 given: the application's device output (audioOutput notes §8) or a plug-in instance's Out 1/2 (g2Draw notes §18).
 The drawing is SynthLib's meterView.c. With no note to go by, the scope finds the cycle by itself (meterView notes
 §3), since a patch need not follow the keys.
@@ -80,3 +80,21 @@ faces' lit edge and shaded face (moduleGraphics notes §95), square at both ends
 border. Classic Look draws as before.
 
 The bar is `RGB_TOPBAR_GREY` (0.5) in both looks, and the module bar's band matches it. CT asked twice for it darker (2026-12-12) because the plug-in showed no grey at all - a fill bug (utilsGraphics notes §49), not the shade; once that was found it went back to 0.5.
+
+## 9. The bar's grid (2026-12-22)
+
+CT: the bar "looks disjointed", its controls having been added wherever there was room - they sat on seven
+different lines. They are now in six groups between dividers, on three rows (y 7, 34 and 61):
+
+| Group | Row 1 | Row 2 | Row 3 |
+|---|---|---|---|
+| The patch | Online, Tx/Rx, Not G2, the levels | Patch/Perf Mode, the performance's name | the patch's name, its category |
+| What plays | Slot A-D | Variation 1-8, Init | Voices, Poly/Mono/Legato |
+| Load | Cycles, Mem | VA | FX |
+| View | Module Bar, Panel | Cables: Hide, Dim | the cable colours |
+| Volume, Clock | the name and value | the dial | the clock's Run/Stop |
+| Morphs | the name and value | the dial | the source |
+
+Volume and Clock are drawn as the morph groups are (`render_morph_groups()`): name, value, a 24-unit dial, a button
+under it, all at the same heights. A control's place is its row in `topbarControls.def`; the labels, the dividers and
+the load table have theirs at the top of topbarRender.c. A new control goes in the group it belongs to, on a row.

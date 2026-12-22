@@ -32,9 +32,14 @@
 #include "menus.h"
 #include "selection.h"
 #include "cableChain.h"
+#include "undoImage.h"
+#include "patchAdjuster.h"
+#include "menuBar.h"
 #include "undo.h"
 
-#define UNDO_STACK_SIZE    32
+#define UNDO_MAX_STEPS      (100)               // notes §8
+#define UNDO_MAX_ENTRIES    (8192)
+#define UNDO_MAX_BYTES      (64u * 1024u * 1024u)
 
 // ─── Internal payload types ────────────────────────────────────────────────
 
@@ -216,6 +221,32 @@ typedef struct {
     tGlobalKnob after[MAX_NUM_KNOBS];
 } tUndoGlobalKnobPayload;
 
+typedef struct {
+    tModuleKey key;
+    uint32_t   paramIndex;
+    uint32_t   variation;
+    uint32_t   group;
+    uint8_t    oldRange;
+    uint8_t    newRange;
+} tUndoMorphPayload;
+
+typedef struct {
+    tUndoImage * before;
+    tUndoImage * after;
+} tUndoImagePayload;
+
+// notes §11
+typedef struct {
+    tSynthSettings synth;
+    tPerfSettings  perf;
+    uint8_t        masterClock;
+} tUndoSettings;
+
+typedef struct {
+    tUndoSettings before;
+    tUndoSettings after;
+} tUndoSettingsPayload;
+
 typedef enum {
     eUndoCmdMove,
     eUndoCmdDelete,
@@ -236,20 +267,121 @@ typedef enum {
     eUndoCmdGlobalKnob,
     eUndoCmdModuleReplace,
     eUndoCmdParamBlock,
+    eUndoCmdMorph,
+    eUndoCmdImage,
+    eUndoCmdSettings,
+    eUndoCmdUpRates,
 } tUndoCmdType;
+
+#define UNDO_SCOPE_G2    (UNDO_SCOPE_PERF + 1u)   // the G2's own settings: no patch replaces them
+
+// notes §13
+typedef struct {
+    uint32_t          slot;
+    uint32_t          location;
+    uint8_t           rateBefore[MAX_NUM_MODULES];
+    uint8_t           rateAfter[MAX_NUM_MODULES];
+    tUndoCableEntry * before;                  // for their colours only
+    uint32_t          beforeCount;
+    tUndoCableEntry * after;
+    uint32_t          afterCount;
+} tUndoUpRatesPayload;
 
 typedef struct {
     tUndoCmdType type;
     void *       payload;
+    size_t       bytes;
+    uint32_t     scope;    // the slot it belongs to, UNDO_SCOPE_PERF or UNDO_SCOPE_G2
+    uint32_t     step;     // entries of one step are undone together - notes §8
 } tUndoCommand;
 
 // ─── Stack state ───────────────────────────────────────────────────────────
 
-static tUndoCommand gUndoHistory[UNDO_STACK_SIZE];
-static int32_t      gUndoCount  = 0;  // valid commands in history[0..count-1]
-static int32_t      gUndoCursor = 0;  // # commands currently "applied"
+// notes §10 - one per document, so every plug-in instance has its own
+typedef struct {
+    tUndoCommand *        history;
+    int32_t               capacity;
+    int32_t               count;      // valid commands in history[0..count-1]
+    int32_t               cursor;     // # commands currently "applied"
+    size_t                bytes;
+    uint32_t              contentSerial[MAX_SLOTS + 1];
+    _Atomic bool          stale;
+
+    bool                  midiCcOpen;
+    uint32_t              midiCcSlot;
+    uint32_t              midiCcCount;
+    tController           midiCcTable[MAX_NUM_CONTROLLERS];
+
+    bool                  globalKnobOpen;
+    tGlobalKnob           globalKnobTable[MAX_NUM_KNOBS];
+
+    bool                  cableOpen;
+    uint32_t              cableSlot;
+    uint32_t              cableLocation;
+    tUndoCableEntry *     cableBefore;
+    uint32_t              cableBeforeCount;
+
+    tUndoImage *          imageBefore;           // undo_begin_patch_edit()
+    tUndoImage *          bankBefore;            // undo_expect_bank_load()
+
+    bool                  settingsOpen;
+    tUndoSettings         settingsBefore;
+
+    bool                  dialOpen;
+    tModuleKey            dialKey;
+    uint32_t              dialParam;
+    uint32_t              dialVariation;
+    uint32_t              dialBefore;
+
+    bool                  applying;
+    tUndoUpRatesPayload * rates;               // undo_begin_up_rates()
+} tUndoState;
+
+static void undo_state_free(void * state);
+
+static tUndoState * undo_state(void) {
+    if (gUndoState == NULL) {
+        tUndoState * made = (tUndoState *)calloc(1, sizeof(tUndoState));
+
+        if (made == NULL) {
+            LOG_ERROR("undo: no memory\n");
+            abort();
+        }
+
+        for (uint32_t i = 0; i <= MAX_SLOTS; i++) {
+            made->contentSerial[i] = gPatchContentSerial[i];
+        }
+
+        gUndoStateFree = undo_state_free;
+        gUndoState     = made;
+    }
+    return (tUndoState *)gUndoState;
+}
+
+#define gUndoHistory             (undo_state()->history)
+#define gUndoCount               (undo_state()->count)
+#define gUndoCursor              (undo_state()->cursor)
+#define gMidiCcEditOpen          (undo_state()->midiCcOpen)
+#define gMidiCcEditSlot          (undo_state()->midiCcSlot)
+#define gMidiCcEditCount         (undo_state()->midiCcCount)
+#define gMidiCcEditTable         (undo_state()->midiCcTable)
+#define gGlobalKnobEditOpen      (undo_state()->globalKnobOpen)
+#define gGlobalKnobEditTable     (undo_state()->globalKnobTable)
+#define gCableEditOpen           (undo_state()->cableOpen)
+#define gCableEditSlot           (undo_state()->cableSlot)
+#define gCableEditLocation       (undo_state()->cableLocation)
+#define gCableEditBefore         (undo_state()->cableBefore)
+#define gCableEditBeforeCount    (undo_state()->cableBeforeCount)
 
 // ─── Memory management ─────────────────────────────────────────────────────
+
+static void free_up_rates(tUndoUpRatesPayload * p) {
+    if (p != NULL) {
+        free(p->before);
+        free(p->after);
+        free(p);
+    }
+}
 
 static void free_command(tUndoCommand * cmd) {
     if (cmd->payload == NULL) {
@@ -288,6 +420,21 @@ static void free_command(tUndoCommand * cmd) {
             break;
         }
 
+        case eUndoCmdImage:
+        {
+            tUndoImagePayload * p = cmd->payload;
+            undo_image_free(p->before);
+            undo_image_free(p->after);
+            free(p);
+            break;
+        }
+
+        case eUndoCmdUpRates:
+            free_up_rates(cmd->payload);
+            break;
+
+        case eUndoCmdMorph:
+        case eUndoCmdSettings:
         case eUndoCmdParam:
         case eUndoCmdKnob:
         case eUndoCmdModuleName:
@@ -311,26 +458,182 @@ static void free_command(tUndoCommand * cmd) {
 
 // ─── Stack push ────────────────────────────────────────────────────────────
 
+static size_t command_bytes(tUndoCmdType type, const void * payload) {
+    switch (type) {
+        case eUndoCmdImage:
+        {
+            const tUndoImagePayload * p = payload;
+            return undo_image_size(p->before) + undo_image_size(p->after);
+        }
+
+        case eUndoCmdDelete:
+        {
+            const tUndoDeletePayload * p = payload;
+            return sizeof(*p) + (p->moduleCount * sizeof(tClipboardModule)) + (p->cableCount * sizeof(tUndoCableEntry));
+        }
+
+        case eUndoCmdPaste:
+        {
+            const tUndoPastePayload * p = payload;
+            return sizeof(*p) + (p->clipModuleCount * sizeof(tClipboardModule)) + (p->clipCableCount * sizeof(tClipboardCable));
+        }
+
+        case eUndoCmdCableEdit:
+        {
+            const tUndoCableEditPayload * p = payload;
+            return sizeof(*p) + ((size_t)(p->beforeCount + p->afterCount) * sizeof(tUndoCableEntry));
+        }
+
+        case eUndoCmdUpRates:
+        {
+            const tUndoUpRatesPayload * p = payload;
+
+            return sizeof(*p) + ((p->beforeCount + p->afterCount) * sizeof(tUndoCableEntry));
+        }
+
+        case eUndoCmdCreate:          return sizeof(tUndoCreatePayload);
+
+        case eUndoCmdModuleReplace:   return sizeof(tUndoModuleReplacePayload);
+
+        case eUndoCmdMove:            return sizeof(tUndoMovePayload);
+
+        case eUndoCmdMidiCc:          return sizeof(tUndoMidiCcPayload);
+
+        case eUndoCmdGlobalKnob:      return sizeof(tUndoGlobalKnobPayload);
+
+        default:                      return 512u;
+    }
+}
+
+// The slot a command belongs to, or the performance - notes §9
+static uint32_t command_scope(tUndoCmdType type, const void * payload) {
+    switch (type) {
+        case eUndoCmdMove:            return ((const tUndoMovePayload *)payload)->slot;
+
+        case eUndoCmdDelete:          return ((const tUndoDeletePayload *)payload)->slot;
+
+        case eUndoCmdPaste:           return ((const tUndoPastePayload *)payload)->slot;
+
+        case eUndoCmdParam:           return ((const tUndoParamPayload *)payload)->key.slot;
+
+        case eUndoCmdParamBlock:      return ((const tUndoParamBlockPayload *)payload)->key.slot;
+
+        case eUndoCmdKnob:            return ((const tUndoKnobPayload *)payload)->slot;
+
+        case eUndoCmdModuleName:      return ((const tUndoModuleNamePayload *)payload)->key.slot;
+
+        case eUndoCmdParamName:       return ((const tUndoParamNamePayload *)payload)->key.slot;
+
+        case eUndoCmdPatchDescr:      return ((const tUndoPatchDescrPayload *)payload)->slot;
+
+        case eUndoCmdPatchName:       return ((const tUndoPatchNamePayload *)payload)->slot;
+
+        case eUndoCmdModuleExclude:   return ((const tUndoModuleExcludePayload *)payload)->key.slot;
+
+        case eUndoCmdCableEdit:       return ((const tUndoCableEditPayload *)payload)->slot;
+
+        case eUndoCmdCreate:          return ((const tUndoCreatePayload *)payload)->slot;
+
+        case eUndoCmdModuleColour:    return ((const tUndoModuleColourPayload *)payload)->key.slot;
+
+        case eUndoCmdMidiCc:          return ((const tUndoMidiCcPayload *)payload)->slot;
+
+        case eUndoCmdModuleReplace:   return ((const tUndoModuleReplacePayload *)payload)->key.slot;
+
+        case eUndoCmdMorph:           return ((const tUndoMorphPayload *)payload)->key.slot;
+
+        case eUndoCmdImage:           return ((const tUndoImagePayload *)payload)->before->scope;
+
+        case eUndoCmdUpRates:         return ((const tUndoUpRatesPayload *)payload)->slot;
+
+        case eUndoCmdSettings:        return UNDO_SCOPE_G2;
+
+        case eUndoCmdPerfName:
+        case eUndoCmdPerfSetting:
+        case eUndoCmdGlobalKnob:      return UNDO_SCOPE_PERF;
+    }
+    return UNDO_SCOPE_PERF;
+}
+
+// Takes out history[from..to), leaving the cursor on the command it was on
+static void stack_remove(int32_t from, int32_t to) {
+    tUndoState * u     = undo_state();
+    int32_t      count = to - from;
+
+    if (count <= 0) {
+        return;
+    }
+
+    for (int32_t i = from; i < to; i++) {
+        u->bytes -= u->history[i].bytes;
+        free_command(&u->history[i]);
+    }
+
+    memmove(&u->history[from], &u->history[to], (size_t)(u->count - to) * sizeof(tUndoCommand));
+    u->count -= count;
+
+    if (u->cursor >= to) {
+        u->cursor -= count;
+    } else if (u->cursor > from) {
+        u->cursor = from;
+    }
+}
+
+// Where the step beginning at `at` ends
+static int32_t step_end(int32_t at) {
+    tUndoState * u   = undo_state();
+    int32_t      end = at + 1;
+
+    while ((end < u->count) && (u->history[end].step == u->history[at].step)) {
+        end++;
+    }
+    return end;
+}
+
+static uint32_t step_count(void) {
+    uint32_t steps = 0;
+
+    for (int32_t at = 0; at < undo_state()->count; at = step_end(at)) {
+        steps++;
+    }
+
+    return steps;
+}
+
 static void stack_push(tUndoCmdType type, void * payload) {
-    // Discard any redo history above the cursor
-    for (int32_t i = gUndoCursor; i < gUndoCount; i++) {
-        free_command(&gUndoHistory[i]);
-    }
+    undo_reconcile();
 
-    gUndoCount                       = gUndoCursor;
+    tUndoState * u = undo_state();
 
-    // Evict the oldest entry if full
-    if (gUndoCount == UNDO_STACK_SIZE) {
-        free_command(&gUndoHistory[0]);
-        memmove(&gUndoHistory[0], &gUndoHistory[1],
-                (UNDO_STACK_SIZE - 1) * sizeof(tUndoCommand));
-        gUndoCount--;
-        gUndoCursor--;
+    stack_remove(u->cursor, u->count);   // the redo history above the cursor
+
+    if (u->count == u->capacity) {
+        int32_t        room = (u->capacity > 0) ? (u->capacity * 2) : 64;
+        tUndoCommand * more = (tUndoCommand *)realloc(u->history, (size_t)room * sizeof(tUndoCommand));
+
+        if (more == NULL) {
+            tUndoCommand lost = {.type = type, .payload = payload};
+
+            free_command(&lost);
+            undo_clear();   // a history with a hole in it would restore the wrong thing
+            return;
+        }
+        u->history  = more;
+        u->capacity = room;
     }
-    gUndoHistory[gUndoCount].type    = type;
-    gUndoHistory[gUndoCount].payload = payload;
-    gUndoCount++;
-    gUndoCursor++;
+    u->history[u->count] = (tUndoCommand){
+        .type  = type, .payload = payload, .bytes = command_bytes(type, payload),
+        .scope = command_scope(type, payload), .step = gEditorInputSerial
+    };
+    u->bytes            += u->history[u->count].bytes;
+    u->count++;
+    u->cursor++;
+
+    // notes §8 - oldest steps out, but never the one just made
+    while (  (step_end(0) < u->count)
+          && ((u->bytes > UNDO_MAX_BYTES) || (u->count > UNDO_MAX_ENTRIES) || (step_count() > UNDO_MAX_STEPS))) {
+        stack_remove(0, step_end(0));
+    }
 }
 
 // ─── Push helpers (public) ─────────────────────────────────────────────────
@@ -348,6 +651,11 @@ static void snapshot_module(tModule * mod, tClipboardModule * cm) {
     cm->upRate              = mod->upRate;
     cm->excludeFromMutation = mod->excludeFromMutation;
     COPY_STRING(cm->name, mod->name);
+
+    if (sampler_file(mod->key) != NULL) {
+        COPY_STRING(cm->samplePath, sampler_file(mod->key));
+        cm->samplePreset = sampler_preset(mod->key);
+    }
     memcpy(cm->param, mod->param, sizeof(cm->param));
 
     for (uint32_t m = 0; m < MAX_NUM_MODES; m++) {
@@ -502,8 +810,8 @@ void undo_push_move(uint32_t slot, uint32_t location, tUndoMoveEntry * entries, 
 void undo_push_paste(uint32_t slot, uint32_t location,
                      uint32_t anchorCol, uint32_t anchorRow,
                      tModuleKey * pastedKeys, uint32_t pastedCount,
-                     tClipboardModule * clipModules, uint32_t clipModuleCount,
-                     tClipboardCable * clipCables, uint32_t clipCableCount,
+                     const tClipboardModule * clipModules, uint32_t clipModuleCount,
+                     const tClipboardCable * clipCables, uint32_t clipCableCount,
                      tUndoMoveEntry * displaced, uint32_t displacedCount) {
     tUndoPastePayload * p = malloc(sizeof(tUndoPastePayload));
 
@@ -588,6 +896,8 @@ static void recreate_module(uint32_t slot, uint32_t location, tClipboardModule *
     module.colour                      = cm->colour;
     module.upRate                      = cm->upRate;
     module.excludeFromMutation         = cm->excludeFromMutation;
+    module.modeCount                   = module_mode_count(cm->type);    // a file has only the modes and
+    module.actualParamCount            = module_param_count(cm->type);   // morphs these two count - notes §3
     COPY_STRING(module.name, cm->name);
 
     tMessageContent msg      = {0};
@@ -619,10 +929,20 @@ static void recreate_module(uint32_t slot, uint32_t location, tClipboardModule *
     uint32_t  paramCount = module_param_count(cm->type);
     uint32_t  modeCount  = module_mode_count(cm->type);
 
+    if ((cm->samplePath[0] != '\0') && sampler_file_set(key, cm->samplePath)) {
+        sampler_preset_set(key, cm->samplePreset);
+    }
+
     for (uint32_t v = 0; v < NUM_VARIATIONS; v++) {  // NUM_VARIATIONS (9), not 10 - 8 is Init, 9 the Mutator's audition, never saved
         for (uint32_t pi = 0; pi < paramCount; pi++) {
             dbMod->param[v][pi] = cm->param[v][pi];
             send_param_value(slot, key, pi, v, cm->param[v][pi].value);
+
+            for (uint32_t group = 0; group < NUM_MORPHS; group++) {   // zeroed when it was deleted
+                if (cm->param[v][pi].morphRange[group] != 0) {
+                    send_param_morph(slot, key, pi, group, v, cm->param[v][pi].morphRange[group]);
+                }
+            }
         }
     }
 
@@ -901,11 +1221,6 @@ static void apply_module_colour(tUndoModuleColourPayload * p, bool isUndo) {
 
 // ─── MIDI CC assignments ───────────────────────────────────────────────────
 
-static bool        gMidiCcEditOpen  = false;
-static uint32_t    gMidiCcEditSlot  = 0;
-static uint32_t    gMidiCcEditCount = 0;
-static tController gMidiCcEditTable[MAX_NUM_CONTROLLERS];
-
 void undo_begin_midi_cc_edit(uint32_t slot) {
     if (gMidiCcEditOpen || (slot >= MAX_SLOTS)) {
         return;
@@ -987,9 +1302,6 @@ static void apply_midi_cc(tUndoMidiCcPayload * p, bool isUndo) {
 
 // notes §5
 
-static bool        gGlobalKnobEditOpen = false;
-static tGlobalKnob gGlobalKnobEditTable[MAX_NUM_KNOBS];
-
 void undo_begin_global_knob_edit(void) {
     if (gGlobalKnobEditOpen) {
         return;
@@ -1053,11 +1365,6 @@ static void apply_global_knob(tUndoGlobalKnobPayload * p, bool isUndo) {
 // The bracket opened by undo_begin_cable_edit(). Only one can be open at a time; the cable
 // commands are driven from the UI thread one user action at a time, so that is not a race,
 // just a guard against a nested bracket stealing the outer one's before-image.
-static bool              gCableEditOpen        = false;
-static uint32_t          gCableEditSlot        = 0;
-static uint32_t          gCableEditLocation    = 0;
-static tUndoCableEntry * gCableEditBefore      = NULL;
-static uint32_t          gCableEditBeforeCount = 0;
 
 static tCableKey cable_key_from_entry(uint32_t slot, uint32_t location, const tUndoCableEntry * ce) {
     tCableKey key = {0};  // Zeroed whole: get_cable() compares keys with memcmp, so padding counts
@@ -1361,7 +1668,12 @@ static void apply_param(tUndoParamPayload * p, bool isUndo) {
             return;
         }
         set_param_value(mod, p->variation, p->index, (uint8_t)value);
-        send_param_value(p->key.slot, p->key, p->index, p->variation, value);
+
+        if ((p->key.location != (uint32_t)locationMorph) && (paramLocationList[mod->param[p->variation][p->index].paramRef].type == paramTypeCustomData)) {
+            send_custom_data_value(p->key.slot, p->key);
+        } else {
+            send_param_value(p->key.slot, p->key, p->index, p->variation, value);
+        }
     }
     synthlib_request_redraw();
 }
@@ -1695,7 +2007,334 @@ void undo_push_perf_setting(uint8_t which, int32_t slot, uint8_t oldValue, uint8
     stack_push(eUndoCmdPerfSetting, p);
 }
 
+// ─── Morph amounts ─────────────────────────────────────────────────────────
+
+void undo_push_param_morph(tModuleKey key, uint32_t paramIndex, uint32_t variation, uint32_t group,
+                           uint8_t oldRange, uint8_t newRange) {
+    if (oldRange == newRange) {
+        return;
+    }
+    tUndoMorphPayload * p = malloc(sizeof(tUndoMorphPayload));
+
+    if (!p) {
+        return;
+    }
+    *p = (tUndoMorphPayload){
+        key, paramIndex, variation, group, oldRange, newRange
+    };
+    stack_push(eUndoCmdMorph, p);
+}
+
+static void apply_morph(const tUndoMorphPayload * p, bool isUndo) {
+    tModule * mod   = get_module(p->key);
+    uint8_t   range = isUndo ? p->oldRange : p->newRange;
+
+    if (  !mod || (p->variation >= NUM_VARIATIONS_USB) || (p->paramIndex >= MAX_NUM_PARAMETERS)
+       || (p->group >= NUM_MORPHS)) {
+        return;
+    }
+    mod->param[p->variation][p->paramIndex].morphRange[p->group] = range;
+    send_param_morph(p->key.slot, p->key, p->paramIndex, p->group, p->variation, range);
+}
+
+// ─── A dial of the settings panels ─────────────────────────────────────────
+
+void undo_begin_dial_edit(tModuleKey key, uint32_t paramIndex, uint32_t variation) {
+    tUndoState * u   = undo_state();
+    tModule *    mod = get_module(key);
+
+    u->dialOpen = (mod != NULL) && (paramIndex < MAX_NUM_PARAMETERS) && (variation < NUM_VARIATIONS_USB);
+
+    if (u->dialOpen) {
+        u->dialKey       = key;
+        u->dialParam     = paramIndex;
+        u->dialVariation = variation;
+        u->dialBefore    = mod->param[variation][paramIndex].value;
+    }
+}
+
+void undo_commit_dial_edit(void) {
+    tUndoState * u   = undo_state();
+    tModule *    mod = u->dialOpen ? get_module(u->dialKey) : NULL;
+
+    u->dialOpen = false;
+
+    if (mod != NULL) {
+        undo_push_param_change(u->dialKey, u->dialParam, u->dialVariation, u->dialBefore,
+                               mod->param[u->dialVariation][u->dialParam].value);
+    }
+}
+
+// ─── Synth settings, performance settings and tempo ────────────────────────
+
+static void settings_take(tUndoSettings * out) {
+    memset(out, 0, sizeof(*out));
+    memcpy(&out->synth, &gSynthSettings, sizeof(out->synth));
+    memcpy(&out->perf, &gPerfSettings, sizeof(out->perf));
+    out->masterClock = gGlobalSettings.masterClock;
+}
+
+void undo_begin_settings_edit(void) {
+    tUndoState * u = undo_state();
+
+    settings_take(&u->settingsBefore);
+    u->settingsOpen = true;
+}
+
+void undo_commit_settings_edit(void) {
+    tUndoState *           u = undo_state();
+    tUndoSettings          after;
+
+    if (!u->settingsOpen) {
+        return;
+    }
+    u->settingsOpen = false;
+    settings_take(&after);
+
+    if (memcmp(&after, &u->settingsBefore, sizeof(after)) == 0) {
+        return;
+    }
+    tUndoSettingsPayload * p = malloc(sizeof(tUndoSettingsPayload));
+
+    if (!p) {
+        return;
+    }
+    p->before       = u->settingsBefore;
+    p->after        = after;
+    stack_push(eUndoCmdSettings, p);
+}
+
+void undo_push_tempo(uint8_t oldBpm, uint8_t newBpm) {
+    if (oldBpm == newBpm) {
+        return;
+    }
+    tUndoSettingsPayload * p = malloc(sizeof(tUndoSettingsPayload));
+
+    if (!p) {
+        return;
+    }
+    settings_take(&p->after);
+    p->before             = p->after;
+    p->before.masterClock = oldBpm;
+    p->after.masterClock  = newBpm;
+    stack_push(eUndoCmdSettings, p);
+}
+
+// notes §11 - only what the edit changed, so a setting the G2 has since changed itself is left alone
+static bool put_changed_bytes(void * live, const void * target, const void * leaving, size_t size) {
+    uint8_t *       to      = live;
+    const uint8_t * want    = target;
+    const uint8_t * was     = leaving;
+    bool            changed = false;
+
+    for (size_t i = 0; i < size; i++) {
+        if (want[i] != was[i]) {
+            to[i]   = want[i];
+            changed = true;
+        }
+    }
+
+    return changed;
+}
+
+static void apply_settings(const tUndoSettingsPayload * p, bool isUndo) {
+    const tUndoSettings * target  = isUndo ? &p->before : &p->after;
+    const tUndoSettings * leaving = isUndo ? &p->after : &p->before;
+
+    if (put_changed_bytes((void *)&gSynthSettings, &target->synth, &leaving->synth, sizeof(target->synth))) {
+        send_synth_settings_msg();
+    }
+
+    if (put_changed_bytes((void *)&gPerfSettings, &target->perf, &leaving->perf, sizeof(target->perf))) {
+        send_perf_settings_msg();
+    }
+
+    if (target->masterClock != leaving->masterClock) {
+        gGlobalSettings.masterClock = target->masterClock;
+        send_master_clock_bpm(target->masterClock);
+    }
+}
+
+// ─── A whole patch or performance ──────────────────────────────────────────
+
+// notes §12
+void undo_begin_patch_edit(uint32_t scope) {
+    tUndoState * u = undo_state();
+
+    undo_image_free(u->imageBefore);
+    u->imageBefore = undo_image_take(scope);
+}
+
+static void push_image(tUndoImage * before) {
+    tUndoImage *        after = undo_image_take(before->scope);
+    tUndoImagePayload * p     = ((after != NULL) && !undo_image_same(before, after)) ? malloc(sizeof(tUndoImagePayload)) : NULL;
+
+    if (p == NULL) {
+        undo_image_free(before);
+        undo_image_free(after);
+        return;
+    }
+    p->before = before;
+    p->after  = after;
+    stack_push(eUndoCmdImage, p);
+}
+
+void undo_commit_patch_edit(void) {
+    tUndoState * u      = undo_state();
+    tUndoImage * before = u->imageBefore;
+
+    u->imageBefore = NULL;
+
+    if (before != NULL) {
+        push_image(before);
+    }
+}
+
+void undo_expect_bank_load(uint32_t slot) {
+    tUndoState * u = undo_state();
+
+    undo_image_free(u->bankBefore);
+    u->bankBefore = undo_image_take(slot);
+}
+
+// ─── Module rates ──────────────────────────────────────────────────────────
+
+bool undo_applying(void) {
+    return undo_state()->applying;
+}
+
+void undo_begin_up_rates(uint32_t slot, uint32_t location) {
+    tUndoState *          u = undo_state();
+    tUndoUpRatesPayload * p = calloc(1, sizeof(tUndoUpRatesPayload));
+
+    free_up_rates(u->rates);
+    u->rates       = p;
+
+    if (p == NULL) {
+        return;
+    }
+    p->slot        = slot;
+    p->location    = location;
+    p->beforeCount = snapshot_cables(slot, location, &p->before);
+
+    for (uint32_t i = 0; i < MAX_NUM_MODULES; i++) {
+        tModule * mod = get_module_slot(slot, location, i);
+
+        p->rateBefore[i] = ((mod != NULL) && mod->active) ? (uint8_t)mod->upRate : 0;
+    }
+}
+
+void undo_commit_up_rates(void) {
+    tUndoState *          u = undo_state();
+    tUndoUpRatesPayload * p = u->rates;
+
+    u->rates      = NULL;
+
+    if (p == NULL) {
+        return;
+    }
+    p->afterCount = snapshot_cables(p->slot, p->location, &p->after);
+
+    for (uint32_t i = 0; i < MAX_NUM_MODULES; i++) {
+        tModule * mod = get_module_slot(p->slot, p->location, i);
+
+        p->rateAfter[i] = ((mod != NULL) && mod->active) ? (uint8_t)mod->upRate : 0;
+    }
+
+    stack_push(eUndoCmdUpRates, p);
+}
+
+static void apply_up_rates(const tUndoUpRatesPayload * p, bool isUndo) {
+    const tUndoCableEntry * from      = isUndo ? p->after : p->before;
+    const tUndoCableEntry * to        = isUndo ? p->before : p->after;
+    uint32_t                fromCount = isUndo ? p->afterCount : p->beforeCount;
+    uint32_t                toCount   = isUndo ? p->beforeCount : p->afterCount;
+
+    for (uint32_t i = 0; i < MAX_NUM_MODULES; i++) {
+        tModule *       mod  = get_module_slot(p->slot, p->location, i);
+        uint8_t         rate = isUndo ? p->rateBefore[i] : p->rateAfter[i];
+
+        if ((mod == NULL) || !mod->active || (p->rateBefore[i] == p->rateAfter[i]) || (mod->upRate == rate)) {
+            continue;
+        }
+        mod->upRate              = rate;
+
+        tMessageContent msg  = {0};
+
+        msg.cmd                  = eMsgCmdSetModuleUpRate;
+        msg.slot                 = p->slot;
+        msg.moduleData.moduleKey = mod->key;
+        msg.moduleData.upRate    = rate;
+        msg_send(&gToUsbThread, &msg);
+    }
+
+    for (uint32_t i = 0; i < toCount; i++) {
+        const tUndoCableEntry * was = find_cable_entry(from, fromCount, &to[i]);
+
+        if ((was != NULL) && (was->colour != to[i].colour)) {
+            tCableKey key   = cable_key_from_entry(p->slot, p->location, &to[i]);
+            tCable *  cable = get_cable(key);
+
+            if (cable != NULL) {
+                cable->colour = to[i].colour;
+                cable_send_message(eMsgCmdSetCableColour, p->slot, p->location, &key, cable->colour);
+            }
+        }
+    }
+}
+
 // ─── Public undo / redo ────────────────────────────────────────────────────
+
+// notes §9
+void undo_reconcile(void) {
+    tUndoState * u        = undo_state();
+    uint32_t     replaced = 0;
+
+    if (atomic_exchange(&u->stale, false)) {
+        undo_clear();
+    }
+
+    for (uint32_t i = 0; i <= MAX_SLOTS; i++) {
+        uint32_t serial = gPatchContentSerial[i];
+
+        if (serial != u->contentSerial[i]) {
+            u->contentSerial[i] = serial;
+            replaced           |= 1u << i;
+        }
+    }
+
+    if (replaced == 0) {
+        return;
+    }
+    tUndoImage * asked    = u->bankBefore;
+
+    if ((asked != NULL) && ((replaced & (1u << UNDO_SCOPE_PERF)) == 0) && ((replaced & (1u << asked->scope)) != 0)) {
+        u->bankBefore = NULL;
+        replaced     &= ~(1u << asked->scope);
+        gEditorInputSerial++;
+        push_image(asked);
+    }
+
+    if ((replaced & (1u << UNDO_SCOPE_PERF)) != 0) {
+        replaced = (1u << (UNDO_SCOPE_PERF + 1u)) - 1u;
+    } else if (replaced != 0) {
+        replaced |= 1u << UNDO_SCOPE_PERF;   // a kept performance holds the replaced slot too
+    }
+
+    for (int32_t i = u->count - 1; i >= 0; i--) {
+        if ((u->history[i].scope <= UNDO_SCOPE_PERF) && ((replaced & (1u << u->history[i].scope)) != 0)) {
+            stack_remove(i, i + 1);
+        }
+    }
+
+    synthlib_request_redraw();
+}
+
+void undo_invalidate(void) {
+    if (gUndoState != NULL) {
+        atomic_store(&((tUndoState *)gUndoState)->stale, true);
+    }
+}
 
 bool undo_can_undo(void) {
     return gUndoCursor > 0;
@@ -1705,191 +2344,212 @@ bool undo_can_redo(void) {
     return gUndoCursor < gUndoCount;
 }
 
+static void apply_command(tUndoCommand * cmd, bool isUndo) {
+    switch (cmd->type) {
+        case eUndoCmdMove:
+            apply_move(cmd->payload, isUndo);
+            break;
+
+        case eUndoCmdDelete:
+
+            if (isUndo) {
+                apply_delete_undo(cmd->payload);
+            } else {
+                apply_delete_redo(cmd->payload);
+            }
+            break;
+
+        case eUndoCmdPaste:
+
+            if (isUndo) {
+                apply_paste_undo(cmd->payload);
+            } else {
+                apply_paste_redo(cmd->payload);
+            }
+            break;
+
+        case eUndoCmdParam:
+            apply_param(cmd->payload, isUndo);
+            break;
+
+        case eUndoCmdParamBlock:
+            apply_param_block(cmd->payload, isUndo);
+            break;
+
+        case eUndoCmdKnob:
+            apply_knob(cmd->payload, isUndo);
+            break;
+
+        case eUndoCmdModuleName:
+            apply_module_name(cmd->payload, isUndo);
+            break;
+
+        case eUndoCmdParamName:
+            apply_param_name(cmd->payload, isUndo);
+            break;
+
+        case eUndoCmdPatchDescr:
+            apply_patch_descr(cmd->payload, isUndo);
+            break;
+
+        case eUndoCmdPatchName:
+            apply_patch_name(cmd->payload, isUndo);
+            break;
+
+        case eUndoCmdPerfName:
+            apply_perf_name(cmd->payload, isUndo);
+            break;
+
+        case eUndoCmdPerfSetting:
+            apply_perf_setting(cmd->payload, isUndo);
+            break;
+
+        case eUndoCmdModuleExclude:
+            apply_module_exclude(cmd->payload, isUndo);
+            break;
+
+        case eUndoCmdCableEdit:
+            apply_cable_edit(cmd->payload, isUndo);
+            break;
+
+        case eUndoCmdCreate:
+            apply_create(cmd->payload, isUndo);
+            break;
+
+        case eUndoCmdModuleColour:
+            apply_module_colour(cmd->payload, isUndo);
+            break;
+
+        case eUndoCmdMidiCc:
+            apply_midi_cc(cmd->payload, isUndo);
+            break;
+
+        case eUndoCmdGlobalKnob:
+            apply_global_knob(cmd->payload, isUndo);
+            break;
+
+        case eUndoCmdModuleReplace:
+            apply_module_replace(cmd->payload, isUndo);
+            break;
+
+        case eUndoCmdMorph:
+            apply_morph(cmd->payload, isUndo);
+            break;
+
+        case eUndoCmdImage:
+        {
+            const tUndoImagePayload * p = cmd->payload;
+
+            undo_image_put(isUndo ? p->before : p->after, isUndo ? p->after : p->before);
+            break;
+        }
+
+        case eUndoCmdSettings:
+            apply_settings(cmd->payload, isUndo);
+            break;
+
+        case eUndoCmdUpRates:
+            apply_up_rates(cmd->payload, isUndo);
+            break;
+    }
+}
+
+static void after_apply(void) {
+    adjuster_note_patch_changed();   // its knobs work from the values it last saw
+    synthlib_request_redraw();
+}
+
 void undo_undo(void) {
+    undo_reconcile();
+
     if (!undo_can_undo()) {
         return;
     }
-    gUndoCursor--;
-    tUndoCommand * cmd = &gUndoHistory[gUndoCursor];
+    tUndoState * u    = undo_state();
+    uint32_t     step = u->history[u->cursor - 1].step;
 
-    switch (cmd->type) {
-        case eUndoCmdMove:
-            apply_move(cmd->payload, true);
-            break;
-
-        case eUndoCmdDelete:
-            apply_delete_undo(cmd->payload);
-            break;
-
-        case eUndoCmdPaste:
-            apply_paste_undo(cmd->payload);
-            break;
-
-        case eUndoCmdParam:
-            apply_param(cmd->payload, true);
-            break;
-
-        case eUndoCmdParamBlock:
-            apply_param_block(cmd->payload, true);
-            break;
-
-        case eUndoCmdKnob:
-            apply_knob(cmd->payload, true);
-            break;
-
-        case eUndoCmdModuleName:
-            apply_module_name(cmd->payload, true);
-            break;
-
-        case eUndoCmdParamName:
-            apply_param_name(cmd->payload, true);
-            break;
-
-        case eUndoCmdPatchDescr:
-            apply_patch_descr(cmd->payload, true);
-            break;
-
-        case eUndoCmdPatchName:
-            apply_patch_name(cmd->payload, true);
-            break;
-
-        case eUndoCmdPerfName:
-            apply_perf_name(cmd->payload, true);
-            break;
-
-        case eUndoCmdPerfSetting:
-            apply_perf_setting(cmd->payload, true);
-            break;
-
-        case eUndoCmdModuleExclude:
-            apply_module_exclude(cmd->payload, true);
-            break;
-
-        case eUndoCmdCableEdit:
-            apply_cable_edit(cmd->payload, true);
-            break;
-
-        case eUndoCmdCreate:
-            apply_create(cmd->payload, true);
-            break;
-
-        case eUndoCmdModuleColour:
-            apply_module_colour(cmd->payload, true);
-            break;
-
-        case eUndoCmdMidiCc:
-            apply_midi_cc(cmd->payload, true);
-            break;
-
-        case eUndoCmdGlobalKnob:
-            apply_global_knob(cmd->payload, true);
-            break;
-
-        case eUndoCmdModuleReplace:
-            apply_module_replace(cmd->payload, true);
-            break;
+    while ((u->cursor > 0) && (u->history[u->cursor - 1].step == step)) {
+        u->cursor--;
+        u->applying = true;
+        apply_command(&u->history[u->cursor], true);
+        u->applying = false;
     }
+    after_apply();
 }
 
 void undo_redo(void) {
+    undo_reconcile();
+
     if (!undo_can_redo()) {
         return;
     }
-    tUndoCommand * cmd = &gUndoHistory[gUndoCursor];
-    gUndoCursor++;
+    tUndoState * u    = undo_state();
+    uint32_t     step = u->history[u->cursor].step;
 
-    switch (cmd->type) {
-        case eUndoCmdMove:
-            apply_move(cmd->payload, false);
-            break;
-
-        case eUndoCmdDelete:
-            apply_delete_redo(cmd->payload);
-            break;
-
-        case eUndoCmdPaste:
-            apply_paste_redo(cmd->payload);
-            break;
-
-        case eUndoCmdParam:
-            apply_param(cmd->payload, false);
-            break;
-
-        case eUndoCmdParamBlock:
-            apply_param_block(cmd->payload, false);
-            break;
-
-        case eUndoCmdKnob:
-            apply_knob(cmd->payload, false);
-            break;
-
-        case eUndoCmdModuleName:
-            apply_module_name(cmd->payload, false);
-            break;
-
-        case eUndoCmdParamName:
-            apply_param_name(cmd->payload, false);
-            break;
-
-        case eUndoCmdPatchDescr:
-            apply_patch_descr(cmd->payload, false);
-            break;
-
-        case eUndoCmdPatchName:
-            apply_patch_name(cmd->payload, false);
-            break;
-
-        case eUndoCmdPerfName:
-            apply_perf_name(cmd->payload, false);
-            break;
-
-        case eUndoCmdPerfSetting:
-            apply_perf_setting(cmd->payload, false);
-            break;
-
-        case eUndoCmdModuleExclude:
-            apply_module_exclude(cmd->payload, false);
-            break;
-
-        case eUndoCmdCableEdit:
-            apply_cable_edit(cmd->payload, false);
-            break;
-
-        case eUndoCmdCreate:
-            apply_create(cmd->payload, false);
-            break;
-
-        case eUndoCmdModuleColour:
-            apply_module_colour(cmd->payload, false);
-            break;
-
-        case eUndoCmdMidiCc:
-            apply_midi_cc(cmd->payload, false);
-            break;
-
-        case eUndoCmdGlobalKnob:
-            apply_global_knob(cmd->payload, false);
-            break;
-
-        case eUndoCmdModuleReplace:
-            apply_module_replace(cmd->payload, false);
-            break;
+    while ((u->cursor < u->count) && (u->history[u->cursor].step == step)) {
+        u->cursor++;
+        u->applying = true;
+        apply_command(&u->history[u->cursor - 1], false);
+        u->applying = false;
     }
+    after_apply();
 }
 
 void undo_clear(void) {
-    for (int32_t i = 0; i < gUndoCount; i++) {
-        free_command(&gUndoHistory[i]);
+    tUndoState * u = undo_state();
+
+    stack_remove(0, u->count);
+
+    // An open bracket's before-image would describe a patch that is no longer loaded
+    u->midiCcOpen       = false;
+    u->globalKnobOpen   = false;
+    u->settingsOpen     = false;
+    u->dialOpen         = false;
+    u->cableOpen        = false;
+    free(u->cableBefore);
+    u->cableBefore      = NULL;
+    u->cableBeforeCount = 0;
+    undo_image_free(u->imageBefore);
+    u->imageBefore      = NULL;
+    undo_image_free(u->bankBefore);
+    u->bankBefore       = NULL;
+}
+
+// Another document may be the current one, so nothing here goes through undo_state()
+static void undo_state_free(void * state) {
+    tUndoState * u = state;
+
+    if (u == NULL) {
+        return;
     }
 
-    gUndoCount            = 0;
-    gUndoCursor           = 0;
+    for (int32_t i = 0; i < u->count; i++) {
+        free_command(&u->history[i]);
+    }
 
-    // A cable bracket never spans a clear in practice, but a stale before-image would describe
-    // a patch that is no longer loaded, so drop it rather than let it be committed against the
-    // new one.
-    gCableEditOpen        = false;
-    free(gCableEditBefore);
-    gCableEditBefore      = NULL;
-    gCableEditBeforeCount = 0;
+    free(u->history);
+    free(u->cableBefore);
+    undo_image_free(u->imageBefore);
+    undo_image_free(u->bankBefore);
+    free_up_rates(u->rates);
+    free(u);
+}
+
+// SynthLib menuBar notes §2: Undo and Redo at the menu bar's right end, where every plug-in has them
+static bool menu_bar_can_undo(bool redo) {
+    return redo ? undo_can_redo() : undo_can_undo();
+}
+
+static void menu_bar_undo(bool redo) {
+    if (redo) {
+        undo_redo();
+    } else {
+        undo_undo();
+    }
+}
+
+void undo_register_menu_bar(void) {
+    static const tMenuBarUndo buttons = {menu_bar_can_undo, menu_bar_undo};
+
+    menu_bar_set_undo(&buttons);
 }

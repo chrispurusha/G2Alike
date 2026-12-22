@@ -29,6 +29,8 @@
 extern "C" {
 #endif
 
+#define TOPBAR_DIAL_SIZE    (24.0)    // the morph groups' own
+
 const tTopbarControlDef * topbar_control_def(tTopbarControlId id);
 void topbar_init_controls(void);
 

@@ -531,10 +531,11 @@ void render_pane_scrollbars(void) {
 
         set_module_pane(pane);
         double     percent = get_y_scroll_percent();
+        double     content = content_height();
 
         set_module_pane(prev);
 
-        double     len     = thumb_length(r.size.h, r.size.h, content_height());
+        double     len     = thumb_length(r.size.h, r.size.h, content);
         double     travel  = r.size.h - len;
 
         sVThumb[pane] = (tRectangle){{
@@ -578,10 +579,11 @@ void render_pane_scrollbars(void) {
 
         set_module_pane(pane);
         double     percent = get_x_scroll_percent();
+        double     content = content_width();
 
         set_module_pane(prev);
 
-        double     len     = thumb_length(sHTrack[pane].size.w, r.size.w, content_width());
+        double     len     = thumb_length(sHTrack[pane].size.w, r.size.w, content);
         double     travel  = sHTrack[pane].size.w - len;
 
         sHThumb[pane] = (tRectangle){{
@@ -682,45 +684,35 @@ static double clamp_percent(double percent) {
     return percent;
 }
 
-// notes §11
-double split_view_zoom_to_fit(void) {
-    double smallest = 0.0;
+// notes §11 - the current pane's
+static double pane_zoom_to_fit(uint32_t pane) {
+    tRectangle     area   = module_area_for_pane(pane);
+    tContentBounds bounds = location_content_bounds((uint32_t)gSlot, split_view_location_for_pane(pane));
+    double         width  = bounds.maxX - bounds.minX;
+    double         height = bounds.maxY - bounds.minY;
+
+    // An empty or collapsed area has nothing to fit, so it keeps the zoom it has
+    if ((area.size.w <= 0.0) || (area.size.h <= 0.0) || !bounds.any || (width <= 0.0) || (height <= 0.0)) {
+        return get_zoom_factor();
+    }
+    return fmin(area.size.w / width, area.size.h / height);
+}
+
+void split_view_zoom_to_fit(void) {
+    uint32_t prev = module_pane();
 
     for (uint32_t pane = 0; pane < module_pane_count(); pane++) {
-        tRectangle     area   = module_area_for_pane(pane);
-
-        if ((area.size.w <= 0.0) || (area.size.h <= 0.0)) {
-            continue;
-        }
-        tContentBounds bounds = location_content_bounds((uint32_t)gSlot, split_view_location_for_pane(pane));
-
-        if (bounds.any == false) {
-            continue;                       // nothing patched in this area: it constrains nothing
-        }
-        double         width  = bounds.maxX - bounds.minX;
-        double         height = bounds.maxY - bounds.minY;
-
-        if ((width <= 0.0) || (height <= 0.0)) {
-            continue;
-        }
-        double         zoomX  = area.size.w / width;
-        double         zoomY  = area.size.h / height;
-        double         zoom   = (zoomX < zoomY) ? zoomX : zoomY;
-
-        if ((smallest <= 0.0) || (zoom < smallest)) {
-            smallest = zoom;
-        }
+        set_module_pane(pane);
+        set_zoom_factor(pane_zoom_to_fit(pane), (tCoord){0.0, 0.0});
     }
 
-    // An empty patch has nothing to fit around, so it keeps the zoom it has rather than slamming to
-    // one end of the range for no visible reason. set_zoom_factor() clamps to 0.25..2.0.
-    return (smallest > 0.0) ? smallest : get_zoom_factor();
+    set_module_pane(prev);
+    split_view_scroll_to_content();
 }
 
 // notes §12
 void split_view_scroll_to_content(void) {
     uint32_t prev = module_pane();
-    double   zoom = get_zoom_factor();
 
     for (uint32_t pane = 0; pane < module_pane_count(); pane++) {
         tRectangle     area    = module_area_for_pane(pane);
@@ -737,6 +729,7 @@ void split_view_scroll_to_content(void) {
             set_y_scroll_percent(0.0);
             continue;
         }
+        double         zoom    = get_zoom_factor();
         double         travelX = content_width() - area.size.w;
         double         travelY = content_height() - area.size.h;
         // Where the content's own corner sits, in the screen pixels the travel is measured in.

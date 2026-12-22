@@ -44,4 +44,5 @@ construction: an index whose cables do not fit its tables (module index 128 and 
 not used. It is thread-local and lives only for one update, so nothing has to invalidate it; the cables must
 hold still in between, which a build already assumes. 412 real patches and the 32 test patches rendered
 byte-identical before and after; the rebuild fell from 0.56-0.77 ms to 0.24 ms for one heavy patch and from
-1.33 to 0.32 ms for four slots.
+1.33 to 0.32 ms for four slots. The index also holds where the last active cable is, so the undirected
+search, still needed for an input cabled only to other inputs, stops there instead of scanning all 512 each step.

@@ -13,6 +13,7 @@
 #   ./do-release minor     V0.5.0-beta.6 -> V0.6.0-beta.1
 #   ./do-release major     V0.5.0-beta.6 -> V1.0.0-beta.1
 #   ./do-release final     V0.5.0-beta.6 -> V0.5.0           (drops -beta.n)
+# From a finished version, patch, minor and major give a finished one: V1.1.1 -> V1.1.2, V1.2.0, V2.0.0.
 #
 #   ./do-release 0.9.0-rc1 an explicit version, used as given
 #   ./do-release           reuse the newest tag as-is (rebuild an old release)
@@ -112,13 +113,13 @@ case "$ARG_BUMP" in
         BETA=$match[5]
 
         case "$ARG_BUMP" in
-            major) MAJOR=$(( MAJOR + 1 )); MINOR=0; PATCH=0; BETA=1 ;;
-            minor) MINOR=$(( MINOR + 1 ));          PATCH=0; BETA=1 ;;
-            patch) PATCH=$(( PATCH + 1 ));                   BETA=1 ;;
+            major) MAJOR=$(( MAJOR + 1 )); MINOR=0; PATCH=0; BETA=${BETA:+1} ;;
+            minor) MINOR=$(( MINOR + 1 ));          PATCH=0; BETA=${BETA:+1} ;;
+            patch) PATCH=$(( PATCH + 1 ));                   BETA=${BETA:+1} ;;
             beta)
                 if [[ -z $BETA ]]; then
-                    echo "error: '$LATEST' has no -beta.n to bump." >&2
-                    echo "       use 'patch' to start a new beta series." >&2
+                    echo "error: '$LATEST' is finished, so it has no -beta.n to bump. For the next release use patch, minor or major;" >&2
+                    echo "       to start a beta series, give its first version, such as $MAJOR.$MINOR.$(( PATCH + 1 ))-beta.1." >&2
                     exit 1
                 fi
                 BETA=$(( BETA + 1 ))

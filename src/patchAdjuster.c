@@ -36,6 +36,7 @@ extern "C" {
 
 #include "patchAdjuster.h"
 #include "defs.h"
+#include "undo.h"
 #include "synthlibDefs.h"
 #include "synthlibGlobals.h"
 #include "dataBase.h"
@@ -493,6 +494,7 @@ bool handle_patch_adjuster_mouse(tCoord coord, tMouseButton mouseButton) {
         } else {
             for (uint32_t k = 0; k < adjusterKnobMax; k++) {
                 if (within_rectangle(coord, gPatchAdjuster.knobRect[k])) {
+                    undo_begin_patch_edit(gPatchAdjuster.slot);
                     gPatchAdjuster.dragKnob        = (int32_t)k;
                     gPatchAdjuster.dragStartY      = coord.y;
                     gPatchAdjuster.dragStartAmount = gPatchAdjuster.amount[k];
@@ -509,9 +511,15 @@ bool handle_patch_adjuster_mouse(tCoord coord, tMouseButton mouseButton) {
         gPatchAdjuster.closePressed = false;
         gPatchAdjuster.dragKnob     = -1;
 
+        if (wasDragging) {
+            undo_commit_patch_edit();
+        }
+
         if (wasClosePressed && within_rectangle(coord, gPatchAdjuster.close)) {
             close_patch_adjuster_panel();
         } else if (!wasDragging) {
+            undo_begin_patch_edit(gPatchAdjuster.slot);
+
             if (within_rectangle(coord, gPatchAdjuster.resetAll)) {
                 for (uint32_t k = 0; k < adjusterKnobMax; k++) {
                     gPatchAdjuster.amount[k] = 0;
@@ -526,6 +534,7 @@ bool handle_patch_adjuster_mouse(tCoord coord, tMouseButton mouseButton) {
                     }
                 }
             }
+            undo_commit_patch_edit();
         }
     }
     synthlib_request_redraw();

@@ -132,8 +132,18 @@ void recent_files_clear(void) {
     recent_files_save();
 }
 
-void save_zoom_factor(double zoom) {
-    prefs_set_double("zoomFactor", zoom);
+// Each canvas area's own - splitView.c notes §14
+static const char *const kZoomPref[] = {"zoomFactor", "zoomFactorFx"};
+
+void save_zoom_factors(void) {
+    uint32_t prev = module_pane();
+
+    for (uint32_t pane = 0; pane < 2; pane++) {
+        set_module_pane(pane);
+        prefs_set_double(kZoomPref[pane], get_zoom_factor());
+    }
+
+    set_module_pane(prev);
 }
 
 // The last folder browsed lives in the APPLICATION's settings file, for the plug-in too, so either
@@ -189,6 +199,7 @@ void save_shaded_knobs(bool shaded) {
 static void load_knob_style(void) {
     const char * saved = prefs_get_string_from(G2ALIKE_PREFS_APP_NAME, PREF_KNOB_STYLE, NULL);
 
+    set_widget_text_centred(true);
     set_dial_style(((saved != NULL) && (strcmp(saved, "0") == 0)) ? eDialStyleClassic : eDialStyleShaded);    // Shaded unless chosen
 }
 #define PREF_BROWSER_DIRECTORY    "fileBrowserLastDirectory"
@@ -197,21 +208,69 @@ static void load_knob_style(void) {
 // one has been chosen it starts in Nord Sound Manager's sample folder, where Nord sample files collect.
 #define PREF_SAMPLE_DIRECTORY    "sampleBrowserLastDirectory"
 
-static bool sForSamples;
+// Blocks (blockFile.c) keep theirs too; it starts where patches open.
+#define PREF_BLOCK_DIRECTORY     "blockBrowserLastDirectory"
+
+// The folder the blocks panel lists (blockLibrary.c notes §1). Empty until one is chosen, or a block is first saved.
+#define PREF_BLOCKS_FOLDER       "blocksFolder"
+
+static tBrowserFolder sFolder;
+
+const char * blocks_folder(void) {
+    static char folder[FILE_PATH_SIZE] = {0};
+
+    COPY_STRING(folder, prefs_get_string_from(G2ALIKE_PREFS_APP_NAME, PREF_BLOCKS_FOLDER, ""));
+    return folder;
+}
+
+void save_blocks_folder(const char * path) {
+    char   folder[FILE_PATH_SIZE] = {0};
+    size_t length                 = 0;
+
+    COPY_STRING(folder, path);
+    length = strlen(folder);
+
+    while ((length > 1u) && (folder[length - 1u] == '/')) {
+        folder[--length] = '\0';
+    }
+    prefs_set_string_in(G2ALIKE_PREFS_APP_NAME, PREF_BLOCKS_FOLDER, folder);
+}
+
+void blocks_folder_from_file(const char * path) {
+    char   folder[FILE_PATH_SIZE] = {0};
+    char * slash                  = NULL;
+
+    COPY_STRING(folder, path);
+    slash = strrchr(folder, '/');
+
+    if ((blocks_folder()[0] == '\0') && (slash != NULL) && (slash != folder)) {
+        *slash = '\0';
+        save_blocks_folder(folder);
+    }
+}
 
 void save_file_browser_directory(const char * path) {
     if (path == NULL) {
         return;
     }
-    prefs_set_string_in(G2ALIKE_PREFS_APP_NAME, sForSamples ? PREF_SAMPLE_DIRECTORY : PREF_BROWSER_DIRECTORY, path);
+    prefs_set_string_in(G2ALIKE_PREFS_APP_NAME, (sFolder == eBrowserSamples) ? PREF_SAMPLE_DIRECTORY
+                         : ((sFolder == eBrowserBlocks) ? PREF_BLOCK_DIRECTORY : PREF_BROWSER_DIRECTORY), path);
 }
 
-void file_browser_for_samples(bool samples) {
-    sForSamples = samples;
+void file_browser_folder(tBrowserFolder folder) {
+    sFolder = folder;
 }
 
 static const char * shared_file_browser_directory(void) {
-    if (sForSamples) {
+    if (sFolder == eBrowserBlocks) {
+        const char * saved = prefs_get_string_from(G2ALIKE_PREFS_APP_NAME, PREF_BLOCK_DIRECTORY, NULL);
+
+        if ((saved != NULL) || (blocks_folder()[0] != '\0')) {
+            return (saved != NULL) ? saved : blocks_folder();
+        }
+    }
+
+    if (sFolder == eBrowserSamples) {
         static char  nordFolder[1024];
         const char * saved = prefs_get_string_from(G2ALIKE_PREFS_APP_NAME, PREF_SAMPLE_DIRECTORY, NULL);
         const char * home  = getenv("HOME");
@@ -232,11 +291,19 @@ static const char * shared_file_browser_directory(void) {
 void load_saved_settings(void) {
     synthlib_load_window_and_dial_mode(TARGET_FRAME_BUFF_WIDTH, TARGET_FRAME_BUFF_HEIGHT);
 
-    double savedZoom = prefs_get_double("zoomFactor", -1.0);
+    double   savedZoom = prefs_get_double(kZoomPref[0], -1.0);   // the FX area takes it too until it has its own
+    uint32_t prev      = module_pane();
 
-    if (savedZoom >= 0.24) {
-        set_zoom_factor(savedZoom, (tCoord){0.0, 0.0});
+    for (uint32_t pane = 0; pane < 2; pane++) {
+        savedZoom = prefs_get_double(kZoomPref[pane], savedZoom);
+
+        if (savedZoom >= 0.24) {
+            set_module_pane(pane);
+            set_zoom_factor(savedZoom, (tCoord){0.0, 0.0});
+        }
     }
+
+    set_module_pane(prev);
     load_knob_style();
     set_file_browser_start_directory_provider(shared_file_browser_directory);
     set_file_browser_directory_changed_callback(save_file_browser_directory);

@@ -91,6 +91,16 @@ static void g2_replaced_patch(uint32_t slot) {
 
     for (uint32_t i = first; (i <= last) && (i <= BANK_ORIGIN_PERF); i++) {
         gPatchSourceSerial[i]++;
+        gPatchContentSerial[i]++;
+    }
+}
+
+// A Store: only where it lives has changed, not what it is
+static void g2_stored_patch(uint32_t slot) {
+    uint32_t first = (slot == BANK_ORIGIN_PERF) ? 0 : slot;
+
+    for (uint32_t i = first; i <= slot; i++) {
+        gPatchSourceSerial[i]++;
     }
 }
 
@@ -110,6 +120,7 @@ static void forget_bank_origin(uint32_t slot) {
 }
 
 static _Atomic bool           gotPerfSettingsChangeIndication       = false;
+#define USB_THREAD_STACK_BYTES    (4 * 1024 * 1024)
 static int32_t                stopCount                             = 0;
 
 // notes §2
@@ -198,7 +209,7 @@ static void call_wake_glfw(void) {
 
     if (func_ptr == NULL) {
         LOG_ERROR("Wake GLFW callback not registered\n");
-        exit(1);
+        return;
     }
     func_ptr();
 }
@@ -224,7 +235,7 @@ static void call_full_patch_change_notify(void) {
 
     if (func_ptr == NULL) {
         LOG_ERROR("Full patch change callback not registered\n");
-        exit(1);
+        return;
     }
     func_ptr();
 }
@@ -658,11 +669,11 @@ static void parse_param_change(uint32_t slot, uint8_t * buff, int length) {
     uint32_t   value     = 0;
 
     key.slot     = slot;
-    key.location = read_bit_stream(buff, &bitPos, 8);
-    key.index    = read_bit_stream(buff, &bitPos, 8);
-    param        = read_bit_stream(buff, &bitPos, 8);
-    value        = read_bit_stream(buff, &bitPos, 8);
-    variation    = read_bit_stream(buff, &bitPos, 8);
+    key.location = read_bits(buff, &bitPos, 8);
+    key.index    = read_bits(buff, &bitPos, 8);
+    param        = read_bits(buff, &bitPos, 8);
+    value        = read_bits(buff, &bitPos, 8);
+    variation    = read_bits(buff, &bitPos, 8);
 
     tModule *  module    = get_module(key);
 
@@ -689,7 +700,7 @@ static bool parse_volume_indicator(uint32_t slot, uint8_t * buff, uint32_t * bit
     int  volumesToRead = 0;
     bool changed       = false;
 
-    read_bit_stream(buff, bitPos, 8);  // start_idx (always 0 in practice)
+    read_bits(buff, bitPos, 8);  // start_idx (always 0 in practice)
 
     for (int32_t location = 1; location >= 0; location--) {
         for (int k = 0; k < MAX_NUM_MODULES; k++) {
@@ -715,9 +726,9 @@ static bool parse_volume_indicator(uint32_t slot, uint8_t * buff, uint32_t * bit
                 }
 
                 for (int i = 0; i < volumesToRead; i++) {
-                    uint32_t value = read_bit_stream(buff, bitPos, 8);
+                    uint32_t value = read_bits(buff, bitPos, 8);
 
-                    read_bit_stream(buff, bitPos, 8);  // hi byte: unused
+                    read_bits(buff, bitPos, 8);  // hi byte: unused
 
                     if (module->volume.value[i] != value) {
                         module->volume.value[i] = value;
@@ -729,9 +740,9 @@ static bool parse_volume_indicator(uint32_t slot, uint8_t * buff, uint32_t * bit
                 uint32_t multiBitLeds = module_multibit_led_count(module->type);
 
                 if (multiBitLeds > 0) {
-                    uint32_t value = read_bit_stream(buff, bitPos, 8);
+                    uint32_t value = read_bits(buff, bitPos, 8);
 
-                    value |= read_bit_stream(buff, bitPos, 8) << 8;
+                    value |= read_bits(buff, bitPos, 8) << 8;
 
                     // notes §12
                     for (uint32_t l = 0; (l < multiBitLeds) && (l < MAX_LEDS_PER_MODULE); l++) {
@@ -752,7 +763,7 @@ static bool parse_volume_indicator(uint32_t slot, uint8_t * buff, uint32_t * bit
 
 // notes §13
 static bool parse_led_data(uint32_t slot, uint8_t * buff, uint32_t * bitPos, int length) {
-    uint32_t startIndex         = read_bit_stream(buff, bitPos, 8);
+    uint32_t startIndex         = read_bits(buff, bitPos, 8);
     uint32_t ledCount           = 0;
     uint32_t ledCountFromModule = 0;
     bool     changed            = false;
@@ -832,27 +843,27 @@ static int parse_resources_used(uint32_t slot, uint8_t * buff, uint32_t * bitPos
 #define RESOURCES_RECORD_BYTES    (29)
 
     while ((BIT_TO_BYTE(*bitPos) + RESOURCES_RECORD_BYTES) <= (length - CRC_BYTES)) {
-        sub                                   = read_bit_stream(buff, bitPos, 8);
+        sub        = read_bits(buff, bitPos, 8);
 
         if (sub != SUB_RESPONSE_RESOURCES_USED) {
             break;
         }
-        location                              = read_bit_stream(buff, bitPos, 8);
-        cyclesRed                             = read_bit_stream(buff, bitPos, 8) * 128 + read_bit_stream(buff, bitPos, 8);
-        cyclesBlue                            = read_bit_stream(buff, bitPos, 8) * 128 + read_bit_stream(buff, bitPos, 8);
-        zpMem                                 = read_bit_stream(buff, bitPos, 8);
-        (void)read_bit_stream(buff, bitPos, 16);                       // unknown5, discard
-        xmemV1                                = read_bit_stream(buff, bitPos, 8) * 128 + read_bit_stream(buff, bitPos, 8);
-        ymemV1                                = read_bit_stream(buff, bitPos, 8) * 128 + read_bit_stream(buff, bitPos, 8);
-        pmemV1                                = read_bit_stream(buff, bitPos, 8) * 128 + read_bit_stream(buff, bitPos, 8);
-        xmemV2                                = read_bit_stream(buff, bitPos, 8) * 128 + read_bit_stream(buff, bitPos, 8);
-        ymemV2                                = read_bit_stream(buff, bitPos, 8) * 128 + read_bit_stream(buff, bitPos, 8);
-        pmemV2                                = read_bit_stream(buff, bitPos, 8) * 128 + read_bit_stream(buff, bitPos, 8);
-        ramRaw                                = read_bit_stream(buff, bitPos, 8) * 128 + read_bit_stream(buff, bitPos, 8);
-        qmemRaw                               = read_bit_stream(buff, bitPos, 32);
-        rmemRaw                               = read_bit_stream(buff, bitPos, 8) * 128 + read_bit_stream(buff, bitPos, 8);
+        location   = read_bits(buff, bitPos, 8);
+        cyclesRed  = read_bits(buff, bitPos, 8) * 128 + read_bits(buff, bitPos, 8);
+        cyclesBlue = read_bits(buff, bitPos, 8) * 128 + read_bits(buff, bitPos, 8);
+        zpMem      = read_bits(buff, bitPos, 8);
+        (void)read_bits(buff, bitPos, 16);                       // unknown5, discard
+        xmemV1     = read_bits(buff, bitPos, 8) * 128 + read_bits(buff, bitPos, 8);
+        ymemV1     = read_bits(buff, bitPos, 8) * 128 + read_bits(buff, bitPos, 8);
+        pmemV1     = read_bits(buff, bitPos, 8) * 128 + read_bits(buff, bitPos, 8);
+        xmemV2     = read_bits(buff, bitPos, 8) * 128 + read_bits(buff, bitPos, 8);
+        ymemV2     = read_bits(buff, bitPos, 8) * 128 + read_bits(buff, bitPos, 8);
+        pmemV2     = read_bits(buff, bitPos, 8) * 128 + read_bits(buff, bitPos, 8);
+        ramRaw     = read_bits(buff, bitPos, 8) * 128 + read_bits(buff, bitPos, 8);
+        qmemRaw    = read_bits(buff, bitPos, 32);
+        rmemRaw    = read_bits(buff, bitPos, 8) * 128 + read_bits(buff, bitPos, 8);
 
-        cyclesLoad                            = ((float)cyclesRed + (float)cyclesBlue * 0.25f) * 100.0f / 1371.0f;
+        cyclesLoad = ((float)cyclesRed + (float)cyclesBlue * 0.25f) * 100.0f / 1371.0f;
 
         float xmem  = (float)(xmemV1 + xmemV2) * 100.0f / 4336.0f;
         float ymem  = (float)(ymemV1 + ymemV2) * 100.0f / 2992.0f;
@@ -862,12 +873,15 @@ static int parse_resources_used(uint32_t slot, uint8_t * buff, uint32_t * bitPos
         float qmem  = (float)qmemRaw * 100.0f / 260096.0f;
         float rmem  = (float)rmemRaw * 100.0f * 0.00390625f;
 
-        memLoad                               = fmaxf(fmaxf(fmaxf(fmaxf(fmaxf(fmaxf(xmem, ymem), pmem), zpmem), ram), qmem), rmem);
+        memLoad    = fmaxf(fmaxf(fmaxf(fmaxf(fmaxf(fmaxf(xmem, ymem), pmem), zpmem), ram), qmem), rmem);
 
-        cyclesLoad                            = roundf(cyclesLoad * 10.0f) / 10.0f;
-        memLoad                               = roundf(memLoad * 10.0f) / 10.0f;
-        gResourceAlloc[slot].mem[location]    = memLoad;
-        gResourceAlloc[slot].cycles[location] = cyclesLoad;
+        cyclesLoad = roundf(cyclesLoad * 10.0f) / 10.0f;
+        memLoad    = roundf(memLoad * 10.0f) / 10.0f;
+
+        if (location < ARRAY_SIZE(gResourceAlloc[slot].mem)) {
+            gResourceAlloc[slot].mem[location]    = memLoad;
+            gResourceAlloc[slot].cycles[location] = cyclesLoad;
+        }
     }
     return EXIT_SUCCESS;
 }
@@ -876,14 +890,14 @@ static void parse_global_page(uint8_t * buff, uint32_t * bitPos) {
     static uint32_t count      = 0;
     uint8_t         globalPage = 0;
 
-    globalPage  = read_bit_stream(buff, bitPos, 8);
+    globalPage  = read_bits(buff, bitPos, 8);
     gGlobalPage = globalPage;
     LOG_DEBUG("%u Got global page Page=%u Pos=%u\n", count++, globalPage / 3, globalPage % 3);
 }
 
 static void parse_patch_version_change(uint8_t * buff, uint32_t * bitPos) {
-    uint8_t changedSlot = read_bit_stream(buff, bitPos, 8);
-    uint8_t newVersion  = read_bit_stream(buff, bitPos, 8);
+    uint8_t changedSlot = read_bits(buff, bitPos, 8);
+    uint8_t newVersion  = read_bits(buff, bitPos, 8);
 
     LOG_DEBUG("Patch version change: slot %u new version 0x%02x\n", changedSlot, newVersion);
 
@@ -897,10 +911,10 @@ static void parse_patch_version_change(uint8_t * buff, uint32_t * bitPos) {
 
 static void parse_slot_selection(uint8_t * buff, uint32_t * bitPos) {
     LOG_DEBUG("Got slot selection dump\n");
-    read_bit_stream(buff, bitPos, 4);  // 4 padding bits (always 0)
+    read_bits(buff, bitPos, 4);  // 4 padding bits (always 0)
 
     for (uint32_t i = 0; i < MAX_SLOTS; i++) {
-        uint8_t status = (uint8_t)read_bit_stream(buff, bitPos, 1);
+        uint8_t status = (uint8_t)read_bits(buff, bitPos, 1);
         gGlobalSettings.slot[i].enabled = status;
         LOG_DEBUG("  Slot %u enabled: %u\n", i, status != 0 ? 1 : 0);
     }
@@ -910,7 +924,7 @@ static void parse_assigned_voices(uint8_t * buff, uint32_t * bitPos) {
     LOG_DEBUG("Got assigned voices response\n");
 
     for (int i = 0; i < MAX_SLOTS; i++) {
-        gAssignedVoices[i] = read_bit_stream(buff, bitPos, 8);  // TODO - might have to set target assigned voices to lower number, before attempting increase?
+        gAssignedVoices[i] = read_bits(buff, bitPos, 8);  // TODO - might have to set target assigned voices to lower number, before attempting increase?
     }
 }
 
@@ -920,31 +934,53 @@ static void parse_master_clock(uint8_t * buff, uint32_t * bitPos) {
     uint8_t type    = 0;
 
     LOG_DEBUG("Got master clock\n");
-    read_bit_stream(buff, bitPos, 8);  // 0xff - not sure what this is, or if it ever changes
-    type = read_bit_stream(buff, bitPos, 8);
+    read_bits(buff, bitPos, 8);  // 0xff - not sure what this is, or if it ever changes
+    type = read_bits(buff, bitPos, 8);
 
     if (type == 1) {
-        clock                       = read_bit_stream(buff, bitPos, 8);
+        clock                       = read_bits(buff, bitPos, 8);
         gGlobalSettings.masterClock = clock;
         LOG_DEBUG_DIRECT("Master clock = %u\n", clock);
     } else if (type == 0) {
-        running                            = read_bit_stream(buff, bitPos, 8);
+        running                            = read_bits(buff, bitPos, 8);
         gGlobalSettings.masterClockRunning = running;
         LOG_DEBUG_DIRECT("Clock running = %u\n", running);
     }
 }
 
+static void show_slot(uint32_t slot) {
+    if (slot >= MAX_SLOTS) {
+        return;
+    }
+    gSlot                 = slot;
+    gPatchParamsEdit.slot = slot;
+    set_exclusive_button_highlight(topbarSlotAId, topbarSlotDId, (tTopbarControlId)(topbarSlotAId + slot));
+    set_exclusive_button_highlight(topbarVariation1Id, topbarVariationInitId,
+                                   (tTopbarControlId)((uint32_t)topbarVariation1Id + gPatchDescr[slot].activeVariation));
+}
+
+// notes §86 - the slot the G2 is on, from the performance settings last read
+static uint32_t g2_current_slot(void) {
+    uint32_t selected  = gGlobalSettings.selectedSlot % MAX_SLOTS;
+    uint32_t keyboards = 0;
+    uint32_t last      = 0;
+
+    for (uint32_t slot = 0; slot < MAX_SLOTS; slot++) {
+        if (gPerfSettings.slot[slot].keyboardEnabled != 0u) {
+            keyboards++;
+            last = slot;
+        }
+    }
+
+    return ((gGlobalSettings.perfMode == 0) && (keyboards == 1u)) ? last : selected;
+}
+
 static void parse_select_slot(uint8_t * buff, uint32_t * bitPos) {
-    uint32_t newSlot = read_bit_stream(buff, bitPos, 8);
+    uint32_t newSlot = read_bits(buff, bitPos, 8);
 
     LOG_DEBUG("Got slot select %u\n", newSlot);
 
-    gSlot                 = newSlot;
-    gPatchParamsEdit.slot = newSlot;
-    set_exclusive_button_highlight(topbarSlotAId, topbarSlotDId,
-                                   (tTopbarControlId)(topbarSlotAId + newSlot));
-    set_exclusive_button_highlight(topbarVariation1Id, topbarVariationInitId,
-                                   (tTopbarControlId)((uint32_t)topbarVariation1Id + gPatchDescr[newSlot].activeVariation));
+    show_slot(newSlot);
 }
 
 static int parse_get_patch_name(uint32_t slot, uint8_t * buff, uint32_t * bitPos, int length) {
@@ -962,10 +998,10 @@ static int parse_get_patch_name(uint32_t slot, uint8_t * buff, uint32_t * bitPos
 }
 
 static void parse_select_param(uint32_t slot, uint8_t * buff, uint32_t * bitPos) {
-    uint32_t unknown     = read_bit_stream(buff, bitPos, 8);
-    uint32_t location    = read_bit_stream(buff, bitPos, 8);
-    uint32_t moduleIndex = read_bit_stream(buff, bitPos, 8);
-    uint32_t paramIndex  = read_bit_stream(buff, bitPos, 8);
+    uint32_t unknown     = read_bits(buff, bitPos, 8);
+    uint32_t location    = read_bits(buff, bitPos, 8);
+    uint32_t moduleIndex = read_bits(buff, bitPos, 8);
+    uint32_t paramIndex  = read_bits(buff, bitPos, 8);
 
     (void)unknown;
 
@@ -979,10 +1015,14 @@ static void parse_select_param(uint32_t slot, uint8_t * buff, uint32_t * bitPos)
 }
 
 static void parse_select_variation(uint32_t slot, uint8_t * buff, uint32_t * bitPos) {
-    uint8_t variation = read_bit_stream(buff, bitPos, 8);
+    uint8_t variation = read_bits(buff, bitPos, 8);
 
     LOG_DEBUG("Got variation select: slot %u variation %u at %llu ms\n", (unsigned)slot, (unsigned)variation + 1u,
               (unsigned long long)get_time_ms());
+
+    if (variation >= NUM_VARIATIONS_USB) {
+        return;
+    }
 
     // soundEngine notes §214 - while the engine plays, it switches the variations itself
     if (sound_engine_active() == true) {
@@ -998,7 +1038,7 @@ static void parse_select_variation(uint32_t slot, uint8_t * buff, uint32_t * bit
 }
 
 static void parse_sel_param_page(uint8_t * buff, uint32_t * bitPos) {
-    uint8_t paramPage = read_bit_stream(buff, bitPos, 8);
+    uint8_t paramPage = read_bits(buff, bitPos, 8);
 
     LOG_DEBUG("Got param page Page=%u Pos=%u\n", paramPage / 3, paramPage % 3);
 }
@@ -1014,16 +1054,16 @@ static void parse_list_names_response(uint8_t * buff, uint32_t * bitPos, int len
     sListNamesFinished = false;
 
     if (bodyLen < 8) {
-        read_bit_stream(buff, bitPos, 32); // 4 unknown bytes
-        sListNamesMode     = (uint8_t)read_bit_stream(buff, bitPos, 8);
-        sListNamesFinished = true;         // bodyLen<8 only ever seen as the "domain exhausted" message
+        read_bits(buff, bitPos, 32); // 4 unknown bytes
+        sListNamesMode     = (uint8_t)read_bits(buff, bitPos, 8);
+        sListNamesFinished = true;   // bodyLen<8 only ever seen as the "domain exhausted" message
         return;
     }
-    read_bit_stream(buff, bitPos, 32);     // 4 unknown bytes
-    mode               = (uint8_t)read_bit_stream(buff, bitPos, 8);
-    read_bit_stream(buff, bitPos, 8);      // 0x03 marker, constant
-    bank               = (uint8_t)read_bit_stream(buff, bitPos, 8);
-    location           = (uint8_t)read_bit_stream(buff, bitPos, 8);
+    read_bits(buff, bitPos, 32);     // 4 unknown bytes
+    mode               = (uint8_t)read_bits(buff, bitPos, 8);
+    read_bits(buff, bitPos, 8);      // 0x03 marker, constant
+    bank               = (uint8_t)read_bits(buff, bitPos, 8);
+    location           = (uint8_t)read_bits(buff, bitPos, 8);
     sListNamesMode     = mode;
 
     for ( ; ;) {
@@ -1034,7 +1074,7 @@ static void parse_list_names_response(uint8_t * buff, uint32_t * bitPos, int len
                 break; // no bytes left at all; resume from here next request
             }
             uint32_t peekBitPos                 = *bitPos;
-            uint8_t  peekByte                   = (uint8_t)read_bit_stream(buff, &peekBitPos, 8);
+            uint8_t  peekByte                   = (uint8_t)read_bits(buff, &peekBitPos, 8);
 
             if (peekByte <= 0x05) {
                 break; // A CONTROL CODE, NOT A NAME. The device's own discriminator is that a name
@@ -1048,7 +1088,7 @@ static void parse_list_names_response(uint8_t * buff, uint32_t * bitPos, int len
             uint8_t  category;
 
             read_clavia_string(buff, bitPos, name, sizeof(name));
-            category = (uint8_t)read_bit_stream(buff, bitPos, 8);
+            category = (uint8_t)read_bits(buff, bitPos, 8);
 
             if (!sSuppressNameTableUpdate) {
                 if ((mode == BANK_UPLOAD_DOMAIN_PATCH) && (bank < NUM_PATCH_BANKS)) {
@@ -1068,11 +1108,11 @@ static void parse_list_names_response(uint8_t * buff, uint32_t * bitPos, int len
         if (BIT_TO_BYTE(*bitPos) - BIT_TO_BYTE(bodyStartBitPos) >= bodyLen) {
             break; // no bytes left at all; resume from (bank, location) next request
         }
-        uint8_t code = (uint8_t)read_bit_stream(buff, bitPos, 8);
+        uint8_t code = (uint8_t)read_bits(buff, bitPos, 8);
 
         if ((code == 0x03) && (BIT_TO_BYTE(*bitPos) - BIT_TO_BYTE(bodyStartBitPos) + 2 <= bodyLen)) {
-            bank     = (uint8_t)read_bit_stream(buff, bitPos, 8);
-            location = (uint8_t)read_bit_stream(buff, bitPos, 8);
+            bank     = (uint8_t)read_bits(buff, bitPos, 8);
+            location = (uint8_t)read_bits(buff, bitPos, 8);
             continue;
         }
         // notes §18
@@ -1090,7 +1130,7 @@ static void parse_perf_patch_versions(uint8_t * buff, uint32_t * bitPos) {
 
     LOG_DEBUG("\nGot performance patch versions\n\n");
 
-    newVersion = read_bit_stream(buff, bitPos, 8);
+    newVersion = read_bits(buff, bitPos, 8);
     LOG_DEBUG("Old perf = %u new = %u\n", gGlobalSettings.perfVersion, newVersion);
 
     if (newVersion != gGlobalSettings.perfVersion) {
@@ -1100,11 +1140,11 @@ static void parse_perf_patch_versions(uint8_t * buff, uint32_t * bitPos) {
     }
 
     for (int i = 0; i < MAX_SLOTS; i++) {
-        subResponse = read_bit_stream(buff, bitPos, 8);
-        readSlot    = read_bit_stream(buff, bitPos, 8);
-        newVersion  = read_bit_stream(buff, bitPos, 8);
+        subResponse = read_bits(buff, bitPos, 8);
+        readSlot    = read_bits(buff, bitPos, 8);
+        newVersion  = read_bits(buff, bitPos, 8);
 
-        if (subResponse == SUB_RESPONSE_PATCH_VERSION) {
+        if ((subResponse == SUB_RESPONSE_PATCH_VERSION) && (readSlot < MAX_SLOTS)) {
             LOG_DEBUG("Store old patch %u ver = %u new = %u\n", readSlot, gGlobalSettings.slot[readSlot].patchVersion, newVersion);
 
             if (newVersion != gGlobalSettings.slot[readSlot].patchVersion) {
@@ -1116,16 +1156,18 @@ static void parse_perf_patch_versions(uint8_t * buff, uint32_t * bitPos) {
 }
 
 // notes §19
-static void parse_bank_upload_data(uint8_t * buff, uint32_t * bitPos) {
+static void parse_bank_upload_data(uint8_t * buff, uint32_t * bitPos, int length) {
     uint32_t contentLength = 0;
     uint32_t contentStart  = 0;
+    uint32_t received      = 0;
 
-    read_bit_stream(buff, bitPos, 8);                              // domain echo — caller already knows which domain it asked for
-    read_bit_stream(buff, bitPos, 8);                              // reserved, always 0x00
-    read_bit_stream(buff, bitPos, 8);                              // location echo — caller already knows which location it asked for
+    read_bits(buff, bitPos, 8);                              // domain echo — caller already knows which domain it asked for
+    read_bits(buff, bitPos, 8);                              // reserved, always 0x00
+    read_bits(buff, bitPos, 8);                              // location echo — caller already knows which location it asked for
     read_clavia_string(buff, bitPos, sBankUploadName, sizeof(sBankUploadName));
-    contentLength         = read_bit_stream(buff, bitPos, 16) - 1; // confirmed empirically against known-good .pch2/.prf2 files
-    read_bit_stream(buff, bitPos, 16);                             // echoed [version][type] marker — discarded, repeated in content below
+    contentLength         = read_bits(buff, bitPos, 16);
+    contentLength        -= (contentLength > 0u) ? 1u : 0u;  // confirmed empirically against known-good .pch2/.prf2 files
+    read_bits(buff, bitPos, 16);                             // echoed [version][type] marker — discarded, repeated in content below
     contentStart          = BIT_TO_BYTE(*bitPos);
 
     if (contentLength > PATCH_FILE_SIZE) {
@@ -1136,7 +1178,10 @@ static void parse_bank_upload_data(uint8_t * buff, uint32_t * bitPos) {
     if (ensure_bank_scratch_buffer(&sBankUploadContent) == NULL) {
         return;
     }
-    memcpy(sBankUploadContent, &buff[contentStart], contentLength);
+    received              = ((uint32_t)length > contentStart) ? ((uint32_t)length - contentStart) : 0u;
+    received              = (received < contentLength) ? received : contentLength;
+    memcpy(sBankUploadContent, &buff[contentStart], received);
+    memset(sBankUploadContent + received, 0, contentLength - received);
     sBankUploadContentLen = contentLength;
     sBankUploadGotData    = true;
     LOG_DEBUG("Bank upload: got '%s' (%u bytes)\n", sBankUploadName, contentLength);
@@ -1150,9 +1195,9 @@ static void parse_bank_upload_empty(void) {
 // notes §20
 static bool param_list_header_is_plausible(uint8_t * buff, uint32_t bitPos) {
     uint32_t pos           = bitPos;
-    uint32_t location      = read_bit_stream(buff, &pos, 2);
-    uint32_t moduleCount   = read_bit_stream(buff, &pos, 8);
-    uint32_t numVariations = read_bit_stream(buff, &pos, 8);
+    uint32_t location      = read_bits(buff, &pos, 2);
+    uint32_t moduleCount   = read_bits(buff, &pos, 8);
+    uint32_t numVariations = read_bits(buff, &pos, 8);
 
     // notes §21
     if ((location <= 2) && (moduleCount == 0) && (numVariations == 0)) {
@@ -1209,7 +1254,9 @@ static void parse_param_list_message(uint32_t slot, uint8_t * buff, uint32_t * b
     char     dump[3 * 16 + 1] = {0};
 
     for (uint32_t d = 0; d < 16; d++) {
-        snprintf(&dump[d * 3], 4, "%02x ", buff[dumpStart + d]);
+        uint32_t at = BYTE_TO_BIT(dumpStart + d);
+
+        snprintf(&dump[d * 3], 4, "%02x ", read_bits(buff, &at, 8));
     }
 
     // LOG_ERROR, and every time rather than once: this is the case where a real message is being
@@ -1342,13 +1389,13 @@ static int parse_command_response(uint8_t * buff, uint32_t * bitPos,
 
         case SUB_RESPONSE_GLOBAL_KNOBS:
             LOG_DEBUG("Got global knobs\n");
-            read_bit_stream(buff, bitPos, 16);  // section byte count — consumed, not used
+            read_bits(buff, bitPos, 16);  // section byte count — consumed, not used
             parse_global_knobs(buff, bitPos);
             return EXIT_SUCCESS;
 
         case SUB_RESPONSE_CURRENT_NOTE_2:
         {
-            uint32_t count = read_bit_stream(buff, bitPos, 16);
+            uint32_t count = read_bits(buff, bitPos, 16);
 
             LOG_DEBUG("Got current note slot %u count %u\n", slot, count);
             store_note2(slot, buff, bitPos, count);
@@ -1357,7 +1404,7 @@ static int parse_command_response(uint8_t * buff, uint32_t * bitPos,
 
         case SUB_RESPONSE_PATCH_NOTES:
         {
-            uint32_t count = read_bit_stream(buff, bitPos, 16);
+            uint32_t count = read_bits(buff, bitPos, 16);
 
             LOG_DEBUG("Got patch notes slot %u count %u\n", slot, count);
             store_patch_notes(slot, buff, bitPos, count);
@@ -1365,7 +1412,7 @@ static int parse_command_response(uint8_t * buff, uint32_t * bitPos,
         }
 
         case SUB_COMMAND_PATCH_BANK_DATA:
-            parse_bank_upload_data(buff, bitPos);
+            parse_bank_upload_data(buff, bitPos, length);
             return EXIT_SUCCESS;
 
         case SUB_RESPONSE_PATCH_BANK_UPLOAD:
@@ -1383,12 +1430,13 @@ static int parse_command_response(uint8_t * buff, uint32_t * bitPos,
             return EXIT_SUCCESS;
 
         default:
-            LOG_DEBUG("Got unknown sub-command 0x%02x - must implement!!!\n", subCommand);
-            exit(1);
+            LOG_ERROR("Got unknown sub-command 0x%02x - must implement!!!\n", subCommand);
+            EXIT_IN_DEBUG();
+            return EXIT_FAILURE;
     }
 }
 
-static int parse_incoming(uint8_t * buff, int length, int * response) {
+static int parse_incoming_limited(uint8_t * buff, int length, int * response) {
     if (response != NULL) {
         *response = SUB_RESPONSE_ERROR;
     }
@@ -1397,7 +1445,7 @@ static int parse_incoming(uint8_t * buff, int length, int * response) {
         return EXIT_FAILURE;
     }
     uint32_t bitPos       = 0;
-    uint8_t  responseType = read_bit_stream(buff, &bitPos, 8);
+    uint8_t  responseType = read_bits(buff, &bitPos, 8);
     int      ret          = EXIT_FAILURE;
     bool     wantsRedraw  = true;
 
@@ -1413,9 +1461,9 @@ static int parse_incoming(uint8_t * buff, int length, int * response) {
 
         case RESPONSE_TYPE_COMMAND:
         {
-            uint8_t commandResponse = read_bit_stream(buff, &bitPos, 8);
-            /* version */            read_bit_stream(buff, &bitPos, 8);
-            uint8_t subCommand      = read_bit_stream(buff, &bitPos, 8);
+            uint8_t commandResponse = read_bits(buff, &bitPos, 8);
+            /* version */            read_bits(buff, &bitPos, 8);
+            uint8_t subCommand      = read_bits(buff, &bitPos, 8);
             ret = parse_command_response(buff, &bitPos, commandResponse, subCommand, length, &wantsRedraw);
 
             if (ret == EXIT_SUCCESS) {
@@ -1437,6 +1485,15 @@ static int parse_incoming(uint8_t * buff, int length, int * response) {
         call_wake_glfw();
     }
     return ret;
+}
+
+// notes §82
+static int parse_incoming(uint8_t * buff, int length, int * response) {
+    const uint8_t * outer  = protocol_read_limit(((buff != NULL) && (length > 0)) ? (buff + length) : buff);
+    int             result = parse_incoming_limited(buff, length, response);
+
+    (void)protocol_read_limit(outer);
+    return result;
 }
 
 // ---------------------------------------------------------------------------
@@ -1517,6 +1574,11 @@ static int rcv_extended(int dataLength, int * response, unsigned int timeout_ms)
             LOG_DEBUG("Extended receive got no data — triggering reconnect\n");
             gotBadConnectionIndication = true;
         }
+        return EXIT_FAILURE;
+    }
+
+    if (dataLength <= CRC_BYTES) {
+        LOG_DEBUG("Message of %d bytes is too short\n", dataLength);
         return EXIT_FAILURE;
     }
     uint32_t bitPos = SIGNED_BYTE_TO_BIT(dataLength - 2);
@@ -1609,9 +1671,12 @@ static int int_rec(tPoll poll, int expectedResponse, unsigned int timeout_ms) {
                 retVal     = rcv_extended(dataLength, &response, timeout_ms);
             }
         } else if (type == RESPONSE_TYPE_EMBEDDED) {
-            uint32_t crcBitPos = SIGNED_BYTE_TO_BIT(dataLength - 1);
+            uint32_t crcBitPos = (dataLength > CRC_BYTES) ? SIGNED_BYTE_TO_BIT(dataLength - 1) : 0u;
 
-            if (calc_crc16(&buff[1], dataLength - 2) != (uint16_t)read_bit_stream(buff, &crcBitPos, 16)) {
+            if (dataLength <= CRC_BYTES) {
+                LOG_DEBUG("Embedded message of %d bytes is too short\n", dataLength);
+                retVal = EXIT_FAILURE;
+            } else if (calc_crc16(&buff[1], dataLength - 2) != (uint16_t)read_bit_stream(buff, &crcBitPos, 16)) {
                 LOG_DEBUG("Bad embedded CRC\n");
                 retVal = EXIT_FAILURE;
             } else {
@@ -1659,6 +1724,10 @@ static int send_message(uint8_t * buff, int pos) {
     static double          largestDelta = 0.0f;
 
     if (msgLength <= 0) {
+        return EXIT_FAILURE;
+    }
+
+    if (gotBadConnectionIndication) {   // notes §84
         return EXIT_FAILURE;
     }
 
@@ -1792,7 +1861,7 @@ static int send_stop(void) {
 
     if (stopCount > 10) {
         LOG_ERROR("Stop message count went greater than 10\n");
-        exit(1);
+        EXIT_IN_DEBUG();
     }
     return retVal;
 }
@@ -1806,7 +1875,9 @@ static int send_start(void) {
 
     if (stopCount < 0) {
         LOG_ERROR("Stop message count went negative\n");
-        exit(1);
+        EXIT_IN_DEBUG();
+        stopCount = 0;
+        return EXIT_FAILURE;
     }
 
     if (stopCount == 0) {
@@ -2393,7 +2464,7 @@ static int store_patch_to_bank(uint32_t bank, uint32_t location, bool isPerf) {
         // The bank location is now where this lives, rather than any file it was opened from
         uint32_t index = isPerf ? BANK_ORIGIN_PERF : (uint32_t)gSlot;
 
-        g2_replaced_patch(index);
+        g2_stored_patch(index);
         gBankOrigin[index] = BANK_ORIGIN(bank, location);
 
         snprintf(msg, sizeof(msg), "Stored %s to Bank %u, Location %u", typeLabel, bank + 1, location + 1);
@@ -3886,9 +3957,9 @@ static int send_init_sequence_pull(void) {
     send_get_patch_version(4); // Performance slot
     send_get_synth_settings();
     send_get_midi_cc();
-    send_select_slot(0);
-    send_get_global_page();
     send_get_performance_settings();
+    send_select_slot(g2_current_slot());    // notes §86
+    send_get_global_page();
 
     for (uint32_t slot = 0; slot < MAX_SLOTS; slot++) {
         if (send_get_patch_data(slot) != EXIT_SUCCESS) {
@@ -3913,6 +3984,7 @@ static int send_init_sequence_pull(void) {
     send_start();
 
     LOG_DEBUG("Pull init sequence complete\n");
+    show_slot(g2_current_slot());
     forget_bank_origin(BANK_ORIGIN_PERF);    // what the G2 holds now came from somewhere we did not see
     g2_replaced_patch(BANK_ORIGIN_PERF);
 
@@ -4342,6 +4414,10 @@ static int send_write_data(tMessageContent * messageContent) {
             // Keyboard switches decide that there
             if ((retVal == EXIT_SUCCESS) && (gGlobalSettings.perfMode == 0)) {
                 retVal = send_keyboard_focus(messageContent->slotData.slot);
+
+                for (uint32_t slot = 0; (retVal == EXIT_SUCCESS) && (slot < MAX_SLOTS); slot++) {
+                    gPerfSettings.slot[slot].keyboardEnabled = (slot == messageContent->slotData.slot) ? 1u : 0u;
+                }
             }
             break;
 
@@ -4368,8 +4444,7 @@ static int send_write_data(tMessageContent * messageContent) {
             retVal                                         = push_slot_to_device(messageContent->slot);
 
             gotPatchChangeIndication[messageContent->slot] = false; // TODO - consider if this is the right thing to do here
-            call_full_patch_change_notify();                        // TODO - not sure we need to do this here
-            call_wake_glfw();
+            call_wake_glfw();                                       // notes §85 - and the view stays where it is
             break;
         }
 
@@ -4806,12 +4881,7 @@ static void state_handler(void) {
         sPerfStartSlots                 = 0; // soundEngine notes §216 - its slots follow as patch changes
         sPerfStartUntilMs               = (uint64_t)get_time_ms() + PERF_START_WAIT_MS;
 
-        gSlot                           = 0;
-        gPatchDescr[0].activeVariation  = 0;
-        set_exclusive_button_highlight(topbarSlotAId, topbarSlotDId,
-                                       (tTopbarControlId)(topbarSlotAId));
-        set_exclusive_button_highlight(topbarVariation1Id, topbarVariationInitId,
-                                       (tTopbarControlId)((uint32_t)topbarVariation1Id));
+        show_slot(g2_current_slot());        // notes §86
 
         call_full_patch_change_notify();
         call_wake_glfw();
@@ -4907,12 +4977,11 @@ static void usb_comms_signal_handler(int sigraised) {
 
 static int usb_comms_init_signals(void) {
     signal(SIGINT, usb_comms_signal_handler);
-    signal(SIGBUS, usb_comms_signal_handler);
-    signal(SIGSEGV, usb_comms_signal_handler);
     signal(SIGTERM, usb_comms_signal_handler);
-    signal(SIGABRT, usb_comms_signal_handler);
     return EXIT_SUCCESS;
 }
+
+static _Atomic bool sUsbThreadDone = false;
 
 static void * usb_thread_loop(void * arg) {
     usb_comms_init_signals();
@@ -4922,6 +4991,7 @@ static void * usb_thread_loop(void * arg) {
 
     if (libusb_init(&libUsbCtx) != LIBUSB_SUCCESS) {
         LOG_ERROR("libusb_init failed\n");
+        atomic_store(&sUsbThreadDone, true);
         return NULL;
     }
     // Only if needed: libusb_set_option(libUsbCtx, LIBUSB_OPTION_LOG_LEVEL, LIBUSB_LOG_LEVEL_WARNING);
@@ -4935,7 +5005,20 @@ static void * usb_thread_loop(void * arg) {
 
     libusb_exit(libUsbCtx);
     usb_log_close();
+    atomic_store(&sUsbThreadDone, true);
     return NULL;
+}
+
+// notes §83 - at quit; false if the thread was still busy when the time ran out
+bool usb_thread_wait(uint32_t timeoutMs) {
+    for (uint32_t waited = 0; atomic_load(&sUsbThreadDone) == false; waited += 5u) {
+        if (waited >= timeoutMs) {
+            return false;
+        }
+        usleep(5000);
+    }
+
+    return true;
 }
 
 void usb_signal_reconnect(void) {
@@ -4944,10 +5027,19 @@ void usb_signal_reconnect(void) {
 }
 
 void start_usb_thread(void) {
-    if (pthread_create(&usbThread, NULL, usb_thread_loop, NULL) != EXIT_SUCCESS) {
+    pthread_attr_t attr;
+
+    // notes §83
+    if ((pthread_attr_init(&attr) != 0) || (pthread_attr_setstacksize(&attr, USB_THREAD_STACK_BYTES) != 0)) {
+        LOG_ERROR("USB thread keeps the default stack\n");
+    }
+
+    if (pthread_create(&usbThread, &attr, usb_thread_loop, NULL) != EXIT_SUCCESS) {
         LOG_ERROR("Failed to create USB thread\n");
         exit(EXIT_FAILURE);
     }
+    pthread_detach(usbThread);
+    pthread_attr_destroy(&attr);
 }
 
 #ifdef __cplusplus

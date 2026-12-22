@@ -47,6 +47,7 @@ extern "C" {
 #include "paramPages.h"
 #include "paramOverview.h"
 #include "midiCcList.h"
+#include "blocksPanel.h"
 #include "floatingPanels.h"
 
 // notes §1
@@ -63,7 +64,8 @@ static tFloatingPanelEntry gFloatingPanels[] = {
     {&gPatchNotesEdit.panel,    render_patch_notes_edit,       handle_patch_notes_mouse,      NULL,                        &gPatchNotesEdit.active   },
     {&gParamPages.panel,        render_param_pages_panel,      handle_param_pages_mouse,      handle_param_pages_key,      &gParamPages.active       },
     {&gParamOverview.panel,     render_param_overview_panel,   handle_param_overview_mouse,   handle_param_overview_key,   &gParamOverview.active    },
-    {&gMidiCcList.panel,        render_midi_cc_list_panel,     handle_midi_cc_list_mouse,     handle_midi_cc_list_key,     &gMidiCcList.active       }
+    {&gMidiCcList.panel,        render_midi_cc_list_panel,     handle_midi_cc_list_mouse,     handle_midi_cc_list_key,     &gMidiCcList.active       },
+    {&gBlocksPanel.panel,       render_blocks_panel,           handle_blocks_panel_mouse,     handle_blocks_panel_key,     &gBlocksPanel.active      }
 };
 
 #define FLOATING_PANEL_COUNT    ((uint32_t)(sizeof(gFloatingPanels) / sizeof(gFloatingPanels[0])))
@@ -163,6 +165,14 @@ void floating_panels_render(void) {
 // hit-test order. Fixed call order was wrong the moment two of them could overlap — whichever was
 // tested first swallowed the press, even when it was the one underneath.
 bool floating_panels_mouse(tCoord coord, tMouseButton mouseButton) {
+    if ((mouseButton == mouseButtonLeftUp) && blocks_panel_release(coord)) {
+        return true;     // blocksPanel.c notes §2
+    }
+
+    if ((mouseButton == mouseButtonLeftDown) && (floating_panel_at(coord) != &gBlocksPanel.panel)) {
+        blocks_panel_end_typing();
+    }
+
     if (mouseButton == mouseButtonLeftDown) {
         panel_press_takes_the_keyboard(coord);
     }
@@ -217,6 +227,10 @@ bool floating_panel_is_frontmost(const tFloatingPanel * panel) {
 
 // notes §10
 bool floating_panels_drag(tCoord coord) {
+    if (blocks_panel_drag(coord)) {
+        return true;
+    }
+
     for (uint32_t i = 0; i < FLOATING_PANEL_COUNT; i++) {
         if (floating_panel_drag(gFloatingPanels[i].panel, coord)) {
             return true;
@@ -230,8 +244,11 @@ bool floating_panels_drag(tCoord coord) {
 bool floating_panels_scroll(double yDelta) {
     tCoord coord = {0};
 
-    (void)yDelta;
     get_global_gui_scaled_mouse_coord(&coord);
+
+    if ((floating_panel_at(coord) == &gBlocksPanel.panel) && blocks_panel_scroll(coord, yDelta)) {
+        return true;
+    }
     return floating_panels_under(coord);
 }
 

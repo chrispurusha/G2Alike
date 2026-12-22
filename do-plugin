@@ -116,6 +116,7 @@ SOURCES=(
     # The .pch2/.prf2 writer, split out of graphics.c on 2026-09-09 — graphics.c is the
     # application's render loop and is not in this build, but File > Save needs the writer.
     "$HERE/src/patchWrite.c"
+    "$HERE/src/blockFile.c"
     "$HERE/src/patchParamsResources.c"
     # WHAT G2 ALIKE IS, said once and in C: ten parameters, notes and a canvas. Both
     # wrappers below are driven entirely by the descriptor this file returns.
@@ -135,6 +136,8 @@ SOURCES=(
     "$HERE/src/renderParams.c"
     "$HERE/src/selection.c"
     "$HERE/src/menus.c"
+    "$HERE/src/undo.c"
+    "$HERE/src/undoImage.c"
     "$HERE/src/appMenuBar.c"
     "$HERE/src/menuActions.c"
     # THE PANELS THE MENUS OPEN, AND THE COORDINATOR OVER THEM. Both files were split out of
@@ -162,6 +165,8 @@ SOURCES=(
     "$HERE/src/paramOverview.c"
     "$HERE/src/paramOverlay.c"
     "$HERE/src/midiCcList.c"
+    "$HERE/src/blockLibrary.c"
+    "$HERE/src/blocksPanel.c"
     "$HERE/src/helpPanel.c"
     "$HERE/src/virtualKeyboard.c"
     "$HERE/src/patchAdjuster.c"

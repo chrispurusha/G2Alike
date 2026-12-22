@@ -26,6 +26,7 @@ extern "C" {
 #include <GLFW/glfw3.h>
 
 #include "defs.h"
+#include "blockFile.h"
 #include "synthlibDefs.h"
 #include "types.h"
 #include "utils.h"
@@ -72,13 +73,17 @@ void send_synth_settings_msg(void) {
 }
 
 static void action_setting_u8(int index) {
+    undo_begin_settings_edit();
     *gSettingU8Target = (uint8_t)gContextMenu.items[index].param;
     send_synth_settings_msg();
+    undo_commit_settings_edit();
 }
 
 static void action_setting_i8(int index) {
+    undo_begin_settings_edit();
     *gSettingI8Target = (int8_t)(int32_t)gContextMenu.items[index].param;
     send_synth_settings_msg();
+    undo_commit_settings_edit();
 }
 
 void send_perf_settings_msg(void) {
@@ -105,8 +110,10 @@ void send_master_clock_run(uint32_t running) {
 }
 
 static void action_perf_setting_u8(int index) {
+    undo_begin_settings_edit();
     *gPerfSettingU8Target = (uint8_t)gContextMenu.items[index].param;
     send_perf_settings_msg();
+    undo_commit_settings_edit();
 }
 
 void send_patch_setting_param(uint32_t slot, uint32_t moduleIndex, uint32_t paramIndex, uint32_t value) {
@@ -206,6 +213,7 @@ static void action_copy_variation(int index) {
     tMessageContent msg             = {0};
 
     LOG_DEBUG("Copy variation %u to %u\n", sourceVariation, targetVariation);
+    undo_begin_patch_edit(slot);
 
     for (uint32_t loc = 0; loc < (uint32_t)locationMax; loc++) {
         for (uint32_t i = 0; i < MAX_NUM_MODULES; i++) {
@@ -231,6 +239,7 @@ static void action_copy_variation(int index) {
     msg.copyVariationData.fromVariation = sourceVariation;
     msg.copyVariationData.toVariation   = targetVariation;
     msg_send(&gToUsbThread, &msg);
+    undo_commit_patch_edit();
 
     gContextMenu.active                 = false;
     synthlib_request_redraw();
@@ -504,6 +513,19 @@ static void menu_action_cut_module(int index) {
 
 static void menu_action_paste(int index) {
     paste_clipboard();
+}
+
+static void menu_action_save_block(int index) {
+    ensure_module_selected();
+    block_save_begin();
+}
+
+static void menu_action_insert_block(int index) {
+    uint32_t column = 0;
+    uint32_t row    = 0;
+
+    convert_mouse_coord_to_module_column_row(&column, &row, gContextMenu.originCoord);
+    block_insert_begin(column, row);
 }
 
 // The right-clicked module's group, rebuilt on every open. MAX_REPLACE_CANDIDATES is one more than
@@ -919,6 +941,7 @@ static void action_reset_param_morph(int index) {
         if (module->param[variation][paramIndex].morphRange[m] == 0) {
             continue;   // nothing to clear, so nothing to send
         }
+        undo_push_param_morph(module->key, paramIndex, variation, m, module->param[variation][paramIndex].morphRange[m], 0);
         module->param[variation][paramIndex].morphRange[m] = 0;
         send_param_morph(slot, module->key, paramIndex, m, variation, 0);
     }
@@ -1469,6 +1492,7 @@ static void action_set_toggle_value(int index) {
 
         if (paramLocationList[paramRef].type == paramTypeCustomData) {
             send_custom_data_value(slot, gMenuContext.moduleKey);
+            undo_push_param_change(gMenuContext.moduleKey, paramIdx, variation, oldValue, newValue);
         } else {
             send_param_value(slot, gMenuContext.moduleKey, paramIdx, variation, newValue);
             undo_push_param_change(gMenuContext.moduleKey, paramIdx, variation, oldValue, newValue);
@@ -2401,6 +2425,7 @@ void open_module_context_menu(tCoord coord, tModuleKey moduleKey) {
         kItemCopy,
         kItemCut,
         kItemPaste,
+        kItemSaveBlock,
         kItemPasteParams,
         kItemParamsToMarked,
         kItemDelete,
@@ -2413,26 +2438,27 @@ void open_module_context_menu(tCoord coord, tModuleKey moduleKey) {
     static tMenuItem menuItems[] = {
         // A HEADING, NOT A COMMAND: no action and the disabled colour, the same way Paste Params
         // greys itself out below. It names the module you right-clicked and gives its index.
-        {NULL,           RGB_GREY_5, NULL,                                0, NULL,            0,                      0.0},
-        {"Rename",       RGB_GREY_3, action_rename_module,                0, NULL,            0,                      0.0},
+        {NULL,               RGB_GREY_5, NULL,                                0, NULL,            0,                      0.0},
+        {"Rename",           RGB_GREY_3, action_rename_module,                0, NULL,            0,                      0.0},
         // Filled in below: the submenu and whether it is offered at all depend on the module.
-        {"Replace with", RGB_GREY_3, NULL,                                0, NULL,            0,                      0.0},
-        {"Set colour",   RGB_GREY_3, NULL,                                0, colourMenuItems, 6, STANDARD_TEXT_HEIGHT * 2},
-        {"Copy",         RGB_GREY_3, menu_action_copy_module,             0, NULL,            0,                      0.0},
-        {"Cut",          RGB_GREY_3, menu_action_cut_module,              0, NULL},
-        {"Paste",        RGB_GREY_3, menu_action_paste,                   0, NULL},
-        {"Paste Params", RGB_GREY_3, menu_action_paste_params,            0, NULL},
+        {"Replace with",     RGB_GREY_3, NULL,                                0, NULL,            0,                      0.0},
+        {"Set colour",       RGB_GREY_3, NULL,                                0, colourMenuItems, 6, STANDARD_TEXT_HEIGHT * 2},
+        {"Copy",             RGB_GREY_3, menu_action_copy_module,             0, NULL,            0,                      0.0},
+        {"Cut",              RGB_GREY_3, menu_action_cut_module,              0, NULL},
+        {"Paste",            RGB_GREY_3, menu_action_paste,                   0, NULL},
+        {"Save as Block...", RGB_GREY_3, menu_action_save_block,              0, NULL},
+        {"Paste Params",     RGB_GREY_3, menu_action_paste_params,            0, NULL},
         {
             "Copy Params to Marked Variations",
             RGB_GREY_3, menu_action_copy_params_to_marked, 0, NULL
         },
-        {"Delete",       RGB_GREY_3, menu_action_delete_module,           0, NULL},
-        {NULL,           RGB_GREY_3, action_toggle_exclude_from_mutation, 0, NULL},
+        {"Delete",           RGB_GREY_3, menu_action_delete_module,           0, NULL},
+        {NULL,               RGB_GREY_3, action_toggle_exclude_from_mutation, 0, NULL},
         // Labelled only on a Sampler: elsewhere its NULL label ends the menu here
-        {NULL,           RGB_GREY_3, action_choose_sample,                0, NULL},
+        {NULL,               RGB_GREY_3, action_choose_sample,                0, NULL},
         // Labelled only on a Sampler playing a bank of more than one preset
-        {NULL,           RGB_GREY_3, NULL,                                0, NULL},
-        {NULL,           RGB_BLACK,  NULL,                                0, NULL}
+        {NULL,               RGB_GREY_3, NULL,                                0, NULL},
+        {NULL,               RGB_BLACK,  NULL,                                0, NULL}
     };
 
     tModule *        module   = get_module(moduleKey);
@@ -2557,6 +2583,7 @@ void open_module_area_context_menu(tCoord coord) {
     static tMenuItem menuItems[] = {
         {"Create module",         RGB_GREY_3, menu_action_create,                0, groupItems},
         {"Paste",                 RGB_GREY_3, menu_action_paste,                 0, NULL      },
+        {"Insert Block...",       RGB_GREY_3, menu_action_insert_block,          0, NULL      },
         {"Select All",            RGB_GREY_3, menu_action_select_all,            0, NULL      },
         {"Delete unused modules", RGB_GREY_3, menu_action_delete_unused_modules, 0, NULL      },
         {NULL,                    RGB_BLACK,  NULL,                              0, NULL      },

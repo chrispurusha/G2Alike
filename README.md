@@ -113,7 +113,7 @@ MIDI clock, so receiving MIDI clock in Synth Settings has no effect there.
 
 Ten parameters are exposed to the host and are all automatable: **Morph 1-8**, the G2's own
 performance controls, an **Output Level** trim and **Pitch Bend**. Pitch bend, the mod wheel,
-aftertouch, sustain and the control pedal all work, routed onto the morph groups the G2 itself wires
+aftertouch, sustain and the control pedal (CC 11) all work, routed onto the morph groups the G2 itself wires
 them to.
 
 ### What to expect

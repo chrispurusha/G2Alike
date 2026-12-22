@@ -94,9 +94,9 @@ void split_view_flush_position(void);
 // notes §3
 void pane_scroll_by(uint32_t pane, double dxPixels, double dyPixels);
 
-// The zoom at which every module in every visible pane is on screen at once — the smallest zoom any
-// pane asks for, since one zoom serves both. Returns the current zoom for a patch with nothing in it.
-double split_view_zoom_to_fit(void);
+// Zooms and scrolls each visible area so every module in it is on screen at once. An area with nothing
+// in it keeps the zoom it has.
+void split_view_zoom_to_fit(void);
 
 // Each pane scrolled so its own leftmost module is against its left edge and its topmost module
 // against its top. Pairs with the above, and must be called AFTER the new zoom is set.

@@ -253,6 +253,10 @@ dry voice and an FX Area output carrying the delays and reverb — and on the ha
 the sockets. Tapping only the first one silently drops the other, which on that patch means
 hearing the effects with no dry signal underneath them.
 
+Sixteen since 2026-12-22 (four before). Outs sent to a Bus are tapped too (notes §222), FX Area first, so in a patch with
+four of them ("my drum seq") they took every place and the Out on 1/2 was dropped: silence. Six of 580 patches lost a
+live main output that way.
+
 ## 23. in `type_ii_attenuator()`
 
 Published by the UI thread, consumed by the audio thread, via a seqlock: the writer makes the
@@ -518,6 +522,8 @@ be a flat 48000, i.e. one second at 48 kHz — so the top of the dial was silent
 well under half the delay it promised.
 2.8 s at 48 kHz, times the oversampling — integer arithmetic so it stays a constant expression an
 array can be sized with.
+Twelve lines per patch since 2026-12-22 (four before). A reset clears only the lines written since the last one
+(`gDelayUsed`), so a patch without delays neither pays for them nor touches their memory.
 
 ## 37. `CHORUS_PHASE0`
 
@@ -2667,7 +2673,8 @@ samples and would all have to be resized for a change of engine rate.
 
 ## 155. in `oscillator_step()`
 
-Above Nyquist there is no waveform left to produce, only aliasing. Return silence rather than
+The oversampled oscillators only: OscA-OscD and the shape oscillators run on (reference §6.4a). Above
+Nyquist there is no waveform left to produce, only aliasing. Return silence rather than
 just stopping the phase: a halted sawtooth is not silence, it is a DC offset held at whatever
 level the waveform sat at, which thumps. The limit stays the OUTPUT rate's Nyquist even though
 the oscillator now runs faster, because the decimator would remove anything above it anyway.
@@ -4006,6 +4013,16 @@ slot (a 2-In from Bus heard only its own slot's 2-Outs), so Laika was silent.
 - Also: a 4-In from Bus had its Bus 1/2 count wiped by the parameter pass (`select` set back to 0) - it keeps it now.
 BigPad renders byte-identically to the code before this change.
 
+### 222a. A slot's own FX area, through a bus (`gBusOwnFx`, `bus_loops_to_voices()`) (2026-12-22)
+
+A 2-In or 4-In from Bus heard its own slot's Voice-area outputs and the other slots, but not a 2-Out or 4-Out in its
+own FX area. "my drum seq3soft" sends its noise to Bus 3/4, through a reverb in the FX area, out to Bus 1/2 and back
+into the Voice area's compressor: silent. `stage_fx()` now keeps what the FX area put on each bus, and
+`bus_from_elsewhere()` adds it one graph sample later. The voices then depend on the FX pass of the sample before, so
+such a patch renders the two stages in turn (no voice thread). The value is held at DSP full scale, since such a path
+may be a loop. Checked on the G2: level within 0.1 dB, each octave from 500 Hz to 8 kHz within 0.4 dB. OPEN: the
+instrument's own delay here is not measured; one sample is assumed.
+
 ## 223. A 4-Out: four inputs, and Bus (`outFour`) (2026-10-12)
 
 A 4-Out was built as a 2-Out: two inputs read, inputs 3 and 4 dropped, and only "Out" counted as an output. It
@@ -4153,3 +4170,71 @@ the split's lag early.
 Checked: serially, and in every mode on the other 412 factory and test patches, bit-identical with the engine before;
 BraBrassNL1 changes with the worker inline and threaded, as it should. Threaded rendering is now repeatable on all
 413 patches and identical with inline. The library's 928 checks pass.
+
+## 233. Two builds at once (`build_snapshot()`, `split_worker_ensure()`, `comp_gain_build()`) (2026-12-21)
+A plug-in rebuilds the chain from its own rebuild thread and from the interface, and nothing stops both building one
+engine together. Publishing was already guarded (`gParamsWriteMutex`), but three things beside it were not. The build
+kept its verdict in `gStatus` and read it back to decide whether to publish the chain or silence, so one build's
+"bypassed" could silence the other's sound until the next rebuild: the verdict is now the build's own, stored once at
+the end. Two builds could each start the slot's worker: starting is now under a mutex. And the Compressor's gain table,
+the same for every module, was written again by every build while the audio thread read it: it is now filled once,
+before any thread starts. Nothing here changes a sample; `tools/do-regress-check` passes.
+
+## 234. A snapshot is handled by the part of it in use
+A `tSoundEngineParams` is 266 KB, 256 of them the 128 nodes of 2 KB each, and a patch uses a few dozen. A rebuild
+used to clear, copy and compare it whole, three builds over, and that was most of what a rebuild cost. Now
+`params_clear()`, `params_copy()` and `params_differ()` touch the nodes and Operators the counts name and
+everything else whole. Three things keep that safe:
+
+- What lies past the counts in a copy is whatever was there before, so nothing may read a node at or past
+  `nodeCount`, nor an Operator at or past `dxOpCount`. A build counts a node before it fills it, so its next
+  `params_clear()` reaches every one it wrote.
+- `params_copy()` takes the counts from its own copy, clamped, so a snapshot being written while the audio thread
+  reads it cannot take the copy out of bounds. The sequence check then throws that copy away, as before.
+- The audio thread's own copy (`gLastGoodParams`) is taken WHOLE the first time. Partly copied, its unused pages
+  had never been written, and the processor reading ahead of the last node met an unmapped page every time: BigPad
+  rendered 33% slower for it, with every output sample the same. One write to each page cures it. Do not "tidy"
+  that first copy away, and time a render as well as comparing it after changing how large state is first touched.
+
+**The per-axis builds.** Beside the snapshot, a rebuild makes one at each per-voice morph's full amount (Vel and
+Keyb), to see what they move. All of a build's answers about those amounts come from `morph_amount()`, which now
+notes that it was asked (`sAxisRead`). When the snapshot's own build never asked for an axis, that axis cannot
+change anything, and its build is a copy of the snapshot. Any new reader of `sBuildAxis` must set the flag too.
+
+**The pair table** (reference §26.2.3) holds each word's whole velocity-by-key plane together, and the audio
+thread copies only the planes in use: it was copying all 6 MB whenever a patch had such a word.
+
+One rebuild with nothing changed, before and after: BigPad 206 to 22 us, MiniEmulator 264 to 50, four slots 323 to
+75. Rebuilds still run on every drawn frame.
+
+## 235. A phase step of any size
+`advance_phase()` brought a phase back into 0..1 by taking off a turn at a time. An LFO whose rate is modulated by a
+runaway signal can ask for a step so large that taking off one changes nothing, and the audio thread then never came
+back: found by random edits. One turn either way is still a plain add; anything
+further is `x - floor(x)`, which is exact in the same places the loop was, so no patch renders differently. An
+infinite step becomes a NaN, which §218 clears.
+
+## 236. Building one module many times over
+The per-voice morph tables (reference §26.2) build one module's node at up to 128 amounts of an axis, and at all
+16,384 pairs when a dial is morphed by both Vel and Keyb. With such a dial every edit to the patch took 83 ms on the
+thread that draws; it takes 13 now. A Vel or Keyb morph alone went from 1.1 ms to 0.05.
+
+- The cable index (cableChain notes §5) stays open until the tables are built. It used to close before them, so each
+  of those builds scanned every cable.
+- `build_module_node()`'s `again` keeps everything feeding the module from the call before and builds only the module.
+  A node takes from its sources which they are, their kinds and how many there are, never a value, so sources built at
+  other amounts serve. A new kind that reads a VALUE from an upstream node while building would break that.
+- `param_value()` returns at once for a dial with no morph on it, which is nearly every dial.
+
+## 237. The level at every output
+The editor draws a level ring round each audio socket (moduleGraphics notes §109). Each output of each node has its own
+peak latch, follower and holds, polled with `meter_poll()`, the same law as the module meters (reference §1.1). A Voice
+Area module is read from the voice its meter shows (§191), an FX Area one from its own output.
+
+METERED ONLY WHILE ASKED. `sound_engine_output_meter()` marks the engine as asked for two seconds, and without a reader
+the latches stop: a plug-in with its editor closed, or the rings turned off, costs nothing. The last poll before stopping
+marks the meters dirty, so a frame is drawn and its rings ask again if they are still on screen; otherwise steady levels,
+which ask for no frame, would end the metering for good.
+
+A module with two outputs' worth of legs shows the second on every output after the first, as `srcLeg` reads them (§9.3).
+Nothing here feeds the sound.

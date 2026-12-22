@@ -95,6 +95,12 @@ Zadig (https://zadig.akeo.ie), choosing the "Nord Modular G2" device and "WinUSB
 driver for it. While it is bound, software using Clavia's driver cannot see the G2. It is reversible (Device Manager >
 the G2 > Update driver > Clavia's), but do it knowingly, and not on a machine whose G2 setup must keep working.
 
+Later options (2026-12-22, none started; to be done and tested on the Windows VM):
+- Install WinUSB from the editor in one click, with libwdi's `wdi-simple` (what Zadig is built on). It still replaces
+  Clavia's driver, needs an administrator, and Windows may put Clavia's back when the G2 moves to another USB port.
+- Talk to the G2 through Clavia's own driver, so nothing is replaced and other software keeps working.
+- Write our own equivalent of Clavia's driver, if theirs ever becomes obsolete (CT).
+
 ## Order of work
 
 1. **Editor builds and draws, offline.** The four swapped files and `misc.mm` stubbed (`platform/windows/`),

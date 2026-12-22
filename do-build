@@ -7,7 +7,8 @@
 #   ./do-build --no-install    build only
 #
 # Incremental: the derived data stays in build/dd between runs. do-release is the clean build for a .dmg.
-# G2ALIKE_INSTALL points the install elsewhere. It never quits a running copy.
+# G2ALIKE_INSTALL points the install elsewhere. It never quits a running copy. Once installed, the
+# other built copies are removed, this script's own and Xcode's.
 
 set -e
 
@@ -63,5 +64,8 @@ if [[ $INSTALL -eq 1 ]]; then
         cp -R "$app" "$INSTALL_DIR/"
         xattr -dr com.apple.quarantine "$INSTALL_DIR/$APP_NAME.app" 2>/dev/null || true
         print "Installed: $INSTALL_DIR/$APP_NAME.app"
+        # The launcher lists every copy macOS finds, so only the installed one stays
+        xcode=~/Library/Developer/Xcode/DerivedData
+        rm -rf "$app" $xcode/$APP_NAME-*/Build/Products/*/$APP_NAME.app(N) $xcode/$APP_NAME-*/Index.noindex/Build/Products/*/$APP_NAME.app(N)
     fi
 fi

@@ -42,7 +42,7 @@ void undo_push_move(uint32_t slot, uint32_t location, tUndoMoveEntry * entries, 
 // Record a paste operation so it can be undone and redone. displaced/displacedCount carry the
 // modules the paste pushed down its column to make room, so undo restores them in the same step
 // that removes the pasted modules; redo needs no such list, as the paste re-derives it.
-void undo_push_paste(uint32_t slot, uint32_t location, uint32_t anchorCol, uint32_t anchorRow, tModuleKey * pastedKeys, uint32_t pastedCount, tClipboardModule * clipModules, uint32_t clipModuleCount, tClipboardCable * clipCables, uint32_t clipCableCount, tUndoMoveEntry * displaced, uint32_t displacedCount);
+void undo_push_paste(uint32_t slot, uint32_t location, uint32_t anchorCol, uint32_t anchorRow, tModuleKey * pastedKeys, uint32_t pastedCount, const tClipboardModule * clipModules, uint32_t clipModuleCount, const tClipboardCable * clipCables, uint32_t clipCableCount, tUndoMoveEntry * displaced, uint32_t displacedCount);
 
 // notes §1
 void undo_begin_cable_edit(uint32_t slot, uint32_t location);
@@ -114,6 +114,40 @@ void undo_push_perf_name(const char * oldName, const char * newName);
 // Record a change to one perf-settings boolean. slot is the slot index for
 // per-slot fields; ignored for UNDO_PERF_KEYBOARD_RANGE.
 void undo_push_perf_setting(uint8_t which, int32_t slot, uint8_t oldValue, uint8_t newValue);
+
+// Record a morph amount (morphRange as stored: 0-127 up, 129-255 down).
+void undo_push_param_morph(tModuleKey key, uint32_t paramIndex, uint32_t variation, uint32_t group, uint8_t oldRange, uint8_t newRange);
+
+// A settings panel's dial, from press to release: one step holding where it started and ended.
+void undo_begin_dial_edit(tModuleKey key, uint32_t paramIndex, uint32_t variation);
+void undo_commit_dial_edit(void);
+
+// Synth settings, performance settings and the tempo. Commit pushes nothing if none changed.
+void undo_begin_settings_edit(void);
+void undo_commit_settings_edit(void);
+void undo_push_tempo(uint8_t oldBpm, uint8_t newBpm);
+
+// Anything that rewrites much of a patch: kept whole, before and after. scope is a slot, or
+// UNDO_SCOPE_PERF (undoImage.h) for the performance. Commit pushes nothing if nothing changed. notes §12
+void undo_begin_patch_edit(uint32_t scope);
+void undo_commit_patch_edit(void);
+
+// The G2 is about to load a bank patch into this slot; the step is made when it has arrived. notes §9
+void undo_expect_bank_load(uint32_t slot);
+
+// What update_module_up_rates() is about to change, and has changed; it leaves rates alone while a step
+// is being undone or redone. notes §13
+bool undo_applying(void);
+void undo_begin_up_rates(uint32_t slot, uint32_t location);
+void undo_commit_up_rates(void);
+
+// Drops what no longer applies because the G2 put another patch in place. UI thread, no lock held.
+void undo_reconcile(void);
+
+// The whole patch database has been replaced from outside; any thread. The UI thread clears.
+void undo_invalidate(void);
+
+void undo_register_menu_bar(void);
 
 bool undo_can_undo(void);
 bool undo_can_redo(void);

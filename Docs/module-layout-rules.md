@@ -161,6 +161,13 @@ First family done: the Level group, all 16, 2026-09-13. Open question for the ow
 with one or two dials, left-aligning leaves the middle empty; the alternative is to fill the grid
 from the right, towards the I/O column.
 
+## Captions and buttons (2026-12-22, CT)
+- Captions are centred over their jack, dial or button.
+- Standard buttons are drawn 1.5 units larger on every side than their table size (`MODULE_BUTTON_GROW`) and are
+  never narrower than `MODULE_BUTTON_MIN_WIDTH`. Leave that room between neighbours. Rows of narrow
+  buttons (the Vocoder's sixteen) keep their size.
+- Only the Shaded look is maintained: no need to check a face in Classic.
+
 ## Worked examples
 - **Mix4-1B** (2-row): jack-beside-dial pairs, Exp moved to the top-left
   standard position above the Chain jack, meter in a slim right column with

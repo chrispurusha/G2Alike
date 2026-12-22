@@ -40,6 +40,7 @@ extern "C" {
 #include "dataBase.h"
 #include "soundEngine.h"
 #include "noteStack.h"
+#include "frontPanel.h"
 
 // See midiInput.h. CoreMIDI delivers on its own high-priority thread, so the read callback below
 // does no allocation and no locking — it only touches the held-note stack and the engine's atomics.
@@ -54,7 +55,9 @@ extern "C" {
 #define MORPH_GROUP_CTRL_PEDAL    (5)
 
 #define MIDI_CC_MOD_WHEEL         (1)
-#define MIDI_CC_CTRL_PEDAL        (4)
+#define MIDI_CC_CTRL_PEDAL        (11)
+#define MIDI_CC_GLOBAL_WHEEL_1    (96)
+#define MIDI_CC_GLOBAL_WHEEL_2    (97)
 #define MIDI_CC_SUSTAIN           (64) // deeper than any hand; a stuck note past this is dropped, not queued
 
 #define MAX_MIDI_SOURCES          (32)
@@ -209,6 +212,8 @@ static void handle_message(uint32_t word) {
                 morph_moved(sound_engine_set_morph(MORPH_GROUP_CTRL_PEDAL, (double)data2 / 127.0));
             } else if (data1 == MIDI_CC_SUSTAIN) {
                 morph_moved(sound_engine_set_morph(MORPH_GROUP_SUSTAIN, (double)data2 / 127.0));
+            } else if ((data1 == MIDI_CC_GLOBAL_WHEEL_1) || (data1 == MIDI_CC_GLOBAL_WHEEL_2)) {
+                morph_moved(true);   // sound_engine_midi_cc() above has its value
             }
             break;
         }
@@ -218,7 +223,11 @@ static void handle_message(uint32_t word) {
             // Sent as -1..+1; how many semitones that is comes from the patch's own Bend range.
             int32_t raw = (int32_t)(((uint32_t)data2 << 7) | (uint32_t)data1) - 8192;
 
-            sound_engine_pitch_bend((double)raw / 8192.0);
+            morph_moved(sound_engine_pitch_bend((double)raw / 8192.0));
+
+            if (front_panel_active()) {
+                synthlib_request_redraw();   // its pitch stick
+            }
             break;
         }
         case 0xA0:

@@ -209,7 +209,7 @@ static void zero_module_morphs_on_device(tModuleKey key) {
     if ((module == NULL) || !module->active) {
         return;
     }
-    uint32_t params = (module->actualParamCount < MAX_NUM_PARAMETERS) ? module->actualParamCount : MAX_NUM_PARAMETERS;
+    uint32_t  params = (module->actualParamCount < MAX_NUM_PARAMETERS) ? module->actualParamCount : MAX_NUM_PARAMETERS;
 
     for (uint32_t variation = 0; variation < NUM_VARIATIONS_USB; variation++) {
         for (uint32_t param = 0; param < params; param++) {
@@ -692,10 +692,8 @@ uint32_t module_positions_changed(tUndoMoveEntry * entries, uint32_t count) {
     return moved;
 }
 
-void copy_selection(void) {
-    if (gSelection.count == 0) {
-        return;
-    }
+// notes §18
+void snapshot_selection(tClipboard * out) {
     uint32_t slot     = (uint32_t)gSlot;
     uint32_t location = (uint32_t)gLocation;
 
@@ -719,8 +717,8 @@ void copy_selection(void) {
         }
     }
 
-    memset(&gClipboard, 0, sizeof(gClipboard));
-    gClipboard.location = location;
+    memset(out, 0, sizeof(*out));
+    out->location = location;
 
     for (uint32_t si = 0; si < gSelection.count; si++) {
         tModule *          mod = get_module(gSelection.keys[si]);
@@ -728,7 +726,7 @@ void copy_selection(void) {
         if (mod == NULL) {
             continue;
         }
-        tClipboardModule * cm  = &gClipboard.modules[gClipboard.moduleCount++];
+        tClipboardModule * cm  = &out->modules[out->moduleCount++];
         cm->type                = mod->type;
         cm->dColumn             = (int32_t)mod->column - (int32_t)minCol;
         cm->dRow                = (int32_t)mod->row - (int32_t)minRow;
@@ -738,6 +736,11 @@ void copy_selection(void) {
         cm->colour              = mod->colour;
         cm->upRate              = mod->upRate;
         cm->excludeFromMutation = mod->excludeFromMutation;
+
+        if (sampler_file(mod->key) != NULL) {
+            COPY_STRING(cm->samplePath, sampler_file(mod->key));
+            cm->samplePreset = sampler_preset(mod->key);
+        }
         COPY_STRING(cm->name, mod->name);
 
         for (uint32_t v = 0; v < NUM_VARIATIONS_USB; v++) {
@@ -783,7 +786,7 @@ void copy_selection(void) {
         if (!fromSel || !toSel) {
             continue;
         }
-        tClipboardCable * cc      = &gClipboard.cables[gClipboard.cableCount++];
+        tClipboardCable * cc      = &out->cables[out->cableCount++];
         cc->fromOrigIndex = cable->key.moduleFromIndex;
         cc->fromIoCount   = cable->key.connectorFromIoCount;
         cc->toOrigIndex   = cable->key.moduleToIndex;
@@ -792,7 +795,13 @@ void copy_selection(void) {
         cc->colour        = cable->colour;
     }
 
-    gClipboard.active = true;
+    out->active = true;
+}
+
+void copy_selection(void) {
+    if (gSelection.count > 0) {
+        snapshot_selection(&gClipboard);
+    }
 }
 
 void cut_selection(void) {
@@ -805,68 +814,57 @@ void cut_selection(void) {
 
 void paste_snapshot(uint32_t slot, uint32_t location,
                     uint32_t anchorCol, uint32_t anchorRow,
-                    tClipboardModule * modules, uint32_t moduleCount,
-                    tClipboardCable * cables, uint32_t cableCount) {
-    uint32_t indexMap[MAX_NUM_MODULES] = {0};
+                    const tClipboardModule * modules, uint32_t moduleCount,
+                    const tClipboardCable * cables, uint32_t cableCount) {
+    int32_t         indexMap[MAX_NUM_MODULES];   // -1: found no room, so its cables are left out too
+    tMessageContent msg = {0};
+
+    for (uint32_t i = 0; i < MAX_NUM_MODULES; i++) {
+        indexMap[i] = -1;
+    }
 
     selection_clear();
 
     for (uint32_t ci = 0; ci < moduleCount; ci++) {
-        tClipboardModule * cm       = &modules[ci];
-        int32_t            newIndex = find_unique_module_id(location);
+        const tClipboardModule * cm       = &modules[ci];
+        int32_t                  newIndex = find_unique_module_id(location);
 
         if (newIndex < 0) {
             continue;
         }
-        tModule            module   = {0};
-        module.key.slot                    = slot;
-        module.key.location                = location;
-        module.key.index                   = (uint32_t)newIndex;
-        module.type                        = cm->type;
+        tModule                  module   = {0};
+        module.key.slot            = slot;
+        module.key.location        = location;
+        module.key.index           = (uint32_t)newIndex;
+        module.type                = cm->type;
 
-        int32_t            nc       = (int32_t)anchorCol + cm->dColumn;
-        int32_t            nr       = (int32_t)anchorRow + cm->dRow;
-        module.column                      = (uint32_t)(nc < 0 ? 0 : (nc > (int32_t)MAX_COLUMNS ? MAX_COLUMNS : nc));
-        module.row                         = (uint32_t)(nr < 0 ? 0 : (nr > (int32_t)MAX_ROWS ? MAX_ROWS : nr));
-        module.colour                      = cm->colour;
-        module.upRate                      = cm->upRate;
-        module.excludeFromMutation         = cm->excludeFromMutation;
+        int32_t                  nc       = (int32_t)anchorCol + cm->dColumn;
+        int32_t                  nr       = (int32_t)anchorRow + cm->dRow;
+        module.column              = (uint32_t)(nc < 0 ? 0 : (nc > (int32_t)MAX_COLUMNS ? MAX_COLUMNS : nc));
+        module.row                 = (uint32_t)(nr < 0 ? 0 : (nr > (int32_t)MAX_ROWS ? MAX_ROWS : nr));
+        module.colour              = cm->colour;
+        module.upRate              = cm->upRate;
+        module.excludeFromMutation = cm->excludeFromMutation;
         COPY_STRING(module.name, cm->name);
 
-        tMessageContent    msg      = {0};
-        msg.cmd                            = eMsgCmdWriteModule;
-        msg.slot                           = slot;
-        msg.moduleData.moduleKey           = module.key;
-        msg.moduleData.type                = module.type;
-        msg.moduleData.row                 = module.row;
-        msg.moduleData.column              = module.column;
-        msg.moduleData.colour              = module.colour;
-        msg.moduleData.upRate              = module.upRate;
-        msg.moduleData.excludeFromMutation = module.excludeFromMutation;
-        msg.moduleData.modeCount           = module_mode_count(module.type);
-
-        for (uint32_t m = 0; m < MAX_NUM_MODES; m++) {
-            msg.moduleData.mode[m] = (uint8_t)cm->mode[m];
-        }
-
-        COPY_STRING(msg.moduleData.name, cm->name);
-        msg_send(&gToUsbThread, &msg);
+        module.modeCount           = module_mode_count(module.type);
+        module.actualParamCount    = module_param_count(module.type);
 
         write_module(module.key, &module);
 
-        tModule * dbMod = get_module(module.key);
+        tModule *                dbMod    = get_module(module.key);
 
         if (dbMod != NULL) {
             for (uint32_t v = 0; v < NUM_VARIATIONS_USB; v++) {
                 for (uint32_t p = 0; p < module_param_count(module.type); p++) {
-                    dbMod->param[v][p] = cm->param[v][p];
-                    send_param_value(slot, module.key, p, v, cm->param[v][p].value);
+                    dbMod->param[v][p]           = cm->param[v][p];
+                    dbMod->param[v][p].midiCC    = 0;       // the original keeps its MIDI CC
+                    dbMod->param[v][p].hasMidiCC = false;
                 }
             }
 
             for (uint32_t m = 0; m < module_mode_count(module.type); m++) {
                 dbMod->mode[m].value = cm->mode[m];
-                send_mode_value(slot, module.key, m, cm->mode[m]);
             }
 
             for (uint32_t p = 0; p < module_param_count(module.type); p++) {
@@ -875,22 +873,16 @@ void paste_snapshot(uint32_t slot, uint32_t location,
                 for (uint32_t l = 0; l < MAX_NUM_LABELS; l++) {
                     dbMod->paramNameSet[p][l] = cm->paramNameSet[p][l];
                     COPY_STRING(dbMod->paramName[p][l], cm->paramName[p][l]);
-
-                    if (cm->paramNameSet[p][l]) {
-                        tMessageContent nmsg = {0};
-                        nmsg.cmd                       = eMsgCmdSetParamLabel;
-                        nmsg.slot                      = slot;
-                        nmsg.paramLabelData.moduleKey  = module.key;
-                        nmsg.paramLabelData.paramIndex = p;
-                        COPY_STRING(nmsg.paramLabelData.name, cm->paramName[p][l]);
-                        msg_send(&gToUsbThread, &nmsg);
-                    }
                 }
             }
         }
 
+        if ((cm->samplePath[0] != '\0') && sampler_file_set(module.key, cm->samplePath)) {
+            sampler_preset_set(module.key, cm->samplePreset);
+        }
+
         if (cm->origIndex < MAX_NUM_MODULES) {
-            indexMap[cm->origIndex] = (uint32_t)newIndex;
+            indexMap[cm->origIndex] = newIndex;
         }
         selection_add(module.key);
     }
@@ -900,70 +892,61 @@ void paste_snapshot(uint32_t slot, uint32_t location,
 
     // Reconnect internal cables using remapped indices
     for (uint32_t ci = 0; ci < cableCount; ci++) {
-        tClipboardCable * cc       = &cables[ci];
-        uint32_t          newFrom  = indexMap[cc->fromOrigIndex];
-        uint32_t          newTo    = indexMap[cc->toOrigIndex];
+        const tClipboardCable * cc       = &cables[ci];
+        int32_t                 newFrom  = (cc->fromOrigIndex < MAX_NUM_MODULES) ? indexMap[cc->fromOrigIndex] : -1;
+        int32_t                 newTo    = (cc->toOrigIndex < MAX_NUM_MODULES) ? indexMap[cc->toOrigIndex] : -1;
 
-        tCableKey         cableKey = {0};
-        cableKey.slot                      = slot;
-        cableKey.location                  = location;
-        cableKey.moduleFromIndex           = newFrom;
-        cableKey.connectorFromIoCount      = cc->fromIoCount;
-        cableKey.linkType                  = cc->linkType;
-        cableKey.moduleToIndex             = newTo;
-        cableKey.connectorToIoCount        = cc->toIoCount;
+        if ((newFrom < 0) || (newTo < 0)) {
+            continue;
+        }
+        tCableKey               cableKey = {0};
+        cableKey.slot                 = slot;
+        cableKey.location             = location;
+        cableKey.moduleFromIndex      = (uint32_t)newFrom;
+        cableKey.connectorFromIoCount = cc->fromIoCount;
+        cableKey.linkType             = cc->linkType;
+        cableKey.moduleToIndex        = (uint32_t)newTo;
+        cableKey.connectorToIoCount   = cc->toIoCount;
 
-        tCable            cable    = {0};
-        cable.key                          = cableKey;
-        cable.colour                       = cc->colour;
-        cable.active                       = true;
+        tCable                  cable    = {0};
+        cable.key                     = cableKey;
+        cable.colour                  = cc->colour;
+        cable.active                  = true;
         write_cable(cableKey, &cable);
-
-        tMessageContent   msg      = {0};
-        msg.cmd                            = eMsgCmdWriteCable;
-        msg.slot                           = slot;
-        msg.cableData.location             = location;
-        msg.cableData.colour               = cc->colour;
-        msg.cableData.moduleFromIndex      = newFrom;
-        msg.cableData.connectorFromIoIndex = cc->fromIoCount;
-        msg.cableData.linkType             = cc->linkType;
-        msg.cableData.moduleToIndex        = newTo;
-        msg.cableData.connectorToIoIndex   = cc->toIoCount;
-        msg_send(&gToUsbThread, &msg);
     }
+
+    msg.cmd  = eMsgCmdWritePatch;   // notes §19
+    msg.slot = slot;
+    msg_send(&gToUsbThread, &msg);
 
     update_module_up_rates();
     synthlib_request_redraw();
+}
+
+// notes §20
+void paste_with_undo(const tClipboard * from, uint32_t slot, uint32_t location, uint32_t anchorCol, uint32_t anchorRow) {
+    // Modules already here may be pushed down to make room. Their positions are recorded before and
+    // after so ONE Undo puts them back as well as removing what was pasted.
+    tUndoMoveEntry displaced[MAX_NUM_MODULES];
+    uint32_t       displacedCount = module_positions_snapshot(slot, location, displaced);
+
+    paste_snapshot(slot, location, anchorCol, anchorRow, from->modules, from->moduleCount, from->cables, from->cableCount);
+
+    uint32_t       movedCount     = module_positions_changed(displaced, displacedCount);
+
+    undo_push_paste(slot, location, anchorCol, anchorRow, gSelection.keys, gSelection.count,
+                    from->modules, from->moduleCount, from->cables, from->cableCount, displaced, movedCount);
 }
 
 void paste_clipboard(void) {
     if (!gClipboard.active || gClipboard.moduleCount == 0) {
         return;
     }
-    uint32_t       slot           = (uint32_t)gSlot;
-    uint32_t       location       = (uint32_t)gLocation;
-    uint32_t       anchorCol      = 0;
-    uint32_t       anchorRow      = 0;
-    tCoord         mouseCoord     = {0};
+    uint32_t anchorCol  = 0;
+    uint32_t anchorRow  = 0;
+    tCoord   mouseCoord = {0};
 
     get_global_gui_scaled_mouse_coord(&mouseCoord);
     convert_mouse_coord_to_module_column_row(&anchorCol, &anchorRow, mouseCoord);
-
-    // Modules already here may be pushed down to make room. Their positions are recorded before and
-    // after so ONE Undo puts them back as well as removing what was pasted — a paste that shoved half
-    // a column downwards and then only half-undid it would be worse than not shifting at all.
-    tUndoMoveEntry displaced[MAX_NUM_MODULES];
-    uint32_t       displacedCount = module_positions_snapshot(slot, location, displaced);
-
-    paste_snapshot(slot, location, anchorCol, anchorRow,
-                   gClipboard.modules, gClipboard.moduleCount,
-                   gClipboard.cables, gClipboard.cableCount);
-
-    uint32_t       movedCount     = module_positions_changed(displaced, displacedCount);
-
-    undo_push_paste(slot, location, anchorCol, anchorRow,
-                    gSelection.keys, gSelection.count,
-                    gClipboard.modules, gClipboard.moduleCount,
-                    gClipboard.cables, gClipboard.cableCount,
-                    displaced, movedCount);
+    paste_with_undo(&gClipboard, (uint32_t)gSlot, (uint32_t)gLocation, anchorCol, anchorRow);
 }

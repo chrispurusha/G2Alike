@@ -49,6 +49,7 @@ static void signal_handler(int sigraised) {
     _exit(0);
 }
 
+// A crash is left to the system, so it leaves a crash report
 static int init_signals(void) {
     int retVal = EXIT_FAILURE;
 
@@ -56,19 +57,7 @@ static int init_signals(void) {
         retVal = EXIT_SUCCESS;
     }
 
-    if (signal(SIGBUS, signal_handler) != SIG_ERR) {
-        retVal = EXIT_SUCCESS;
-    }
-
-    if (signal(SIGSEGV, signal_handler) != SIG_ERR) {
-        retVal = EXIT_SUCCESS;
-    }
-
     if (signal(SIGTERM, signal_handler) != SIG_ERR) {
-        retVal = EXIT_SUCCESS;
-    }
-
-    if (signal(SIGABRT, signal_handler) != SIG_ERR) {
         retVal = EXIT_SUCCESS;
     }
     return retVal;
@@ -111,6 +100,10 @@ int main(int argc, char ** argv) {
     sound_engine_stop();
     midi_input_stop();
 
+    // The G2 is let go of before the process ends (usbComms notes §83)
+    if (usb_thread_wait(1000) == false) {
+        LOG_ERROR("USB thread still busy at quit\n");
+    }
     clean_up_graphics();
 
     exit(EXIT_SUCCESS);

@@ -5,8 +5,8 @@ the decisions behind it are in `Docs/front-panel-mode-design.md`.
 
 ## 1. file scope
 
-THE G2 KEYBOARD'S FRONT PANEL IN PLACE OF THE PATCH CANVAS, switched from Tools > Show Front Panel / Show
-Editor (CT 2026-10-08: a menu item, not a topbar button). The menu bar and topbar stay; only the module
+THE G2 KEYBOARD'S FRONT PANEL IN PLACE OF THE PATCH CANVAS, switched from the topbar's Panel button or
+Tools > Show Front Panel / Show Editor. The menu bar and topbar stay; only the module
 panes, split bar, scrollbars and dragged cable give way (graphics.c and plugin/g2Draw.c). The mode is a
 document field, so every G2Alike instance has its own; the application remembers it in the preference
 `frontPanelMode`, G2Alike in its state record as `panel=`.
@@ -66,7 +66,8 @@ same module, line 1 shows dashes instead of repeating the name. A global page na
 ## 8. `front_panel_render()`
 
 A FIXED LAYOUT IN mainArea UNITS, centred, the displays between 170 and 300 wide: the canvas widgets
-drawn into it measure their text in those units, so the panel cannot simply be scaled. The area runs
+drawn into it measure their text in those units, so the panel cannot simply be scaled. (Since 2026-12-22 the
+widest is 252 - §14.) The area runs
 from below the topbar and palette band to the bottom of the window. `set_click_region_clip(NULL)`
 first: the last pane drawn would otherwise leave its clip on every region registered here.
 
@@ -100,7 +101,7 @@ formatted (`render_param_last_value_text()`).
 
 ## 12. `panel_button()`
 
-THE LED SAYS IT, NOT THE BUTTON (CT): every panel button is grey and carries a small LED above it, lit
+THE LED SAYS IT, NOT THE BUTTON (CT): every panel button is a black cap with a pale line (grey until 2026-12-22) and carries a small LED above it, lit
 for on - a position's switch, the selected page row and column, Patch Settings. Red, as the G2's are.
 
 ## 13. the colours
@@ -108,4 +109,56 @@ for on - a position's switch, the selected page row and column, Patch Settings. 
 FROM THE MANUAL'S PICTURE OF THE PANEL (p.25), sampled at 300 dpi (CT asked for the G2's own): the
 control area is a pale slate grey in a navy surround - the red is the instrument's casing, not the panel
 - the displays are lime LCDs in near-black bezels, and a lit LED is red. Text printed on the panel is
-the surround's navy. The knobs on the G2 also wear a ring of LEDs showing their position; not drawn yet.
+the surround's navy. Each knob wears its ring of LEDs, one lit for where
+it stands (2026-12-22); a position whose knob does nothing has the ring dark. `kLedOff` and the darker strips are ours.
+
+## 14. the layout (CT 2026-12-22: "closer to the G2 top panel, but still stylised")
+
+LAID OUT AS THE G2'S TOP PANEL: red casing, a navy surround, and two slate sections in it. Left: the main display
+(slot and patch, performance or Patch mode, the page the knobs are on), the four slot buttons, Perf Mode, Octave
+Shift with its five LEDs, and a button for the on-screen keyboard. Right: the four displays headed by the patch
+settings printed there, the eight knobs in their LED rings, the VARIATIONS buttons with the morph groups' names
+under them, PATCH SETTINGS and the PARAMETER PAGES buttons (§10). Everything is drawn with SynthLib's primitives.
+
+ALL FIVE DISPLAYS ARE ONE SIZE, three lines (CT 2026-12-22). The G2's main display has two lines; ours has the
+third so that it matches the others. 252 is the widest the system section holds, so that caps them all.
+
+MORPH turns the VARIATIONS buttons into the morph group buttons: they then set `gMorphGroupFocus`, the group the
+topbar's morph dials highlight and Alt-drag edits. Slots and variations go through the topbar's own handlers
+(`topbar_select_slot()`, `topbar_select_variation()`), so Shift links variations here too. Octave Shift is a patch
+setting: per variation, sent to the G2 and undone.
+
+## 15. the performance controls
+
+PLAYED, NOT EDITED. The pitch stick, mod wheel, the two global wheels, the control pedal and the sustain pedal
+move the local engine's controllers exactly as MIDI does. They change no patch data, so nothing is undone and the
+patch is not marked as changed. The stick springs back when it is let go; the sustain pedal latches on a click,
+as one mouse cannot hold it and play.
+
+THEIR POSITIONS ARE READ BACK FROM THE ENGINE each frame, not kept here, so a wheel moved over MIDI or by a
+plug-in's host moves on the panel as well.
+
+THEY DO NOT REACH THE G2. No message is known that moves a G2's own wheels from the computer, so with a G2 connected
+these play only the local engine. In the plug-in they do not write to the host's parameters either.
+
+## 16. A button held down is drawn down (2026-12-22, CT)
+
+The panel's buttons act on release, so until then nothing showed. `button_held()` keeps where the press was, and
+`panel_button()` draws the button that holds that point pressed in, its pale line dimmed and a little lower. A
+drag off the button leaves it down until the mouse is let go, as a module's buttons do (moduleGraphics notes §105).
+
+## 17. What the lamps, rings and displays show (2026-12-22, CT)
+
+As the instrument's own panel behaves:
+
+- PATCH SETTINGS leaves the displays' top line empty: what each position holds is printed above it.
+- A lamp there is lit for ON. Voices (Poly, Mono, Legato) and the arpeggio's range are choices that are never off, so
+  theirs never lights. Vibrato and Glide light for anything but Off.
+- In Mono and Legato the voice count means nothing: no number, and a dark ring.
+- MORPH turns the eight Variation buttons into the morph groups with none lit. One press lights a group, and while it is
+  lit the knobs set that group's range instead of the parameter (`front_panel_morph_editing()`, the canvas's Alt-drag);
+  the same button again, or Morph, lets go. On the instrument it is held or latched; one mouse can only latch.
+- On the GLOBAL pages a variation is chosen for every enabled slot at once (`select_variation_all_slots()`).
+- Every position's button goes down when pressed, with or without anything assigned to it.
+
+Not done: the Shift functions (copy a variation, Octave Shift for the whole instrument, panic).

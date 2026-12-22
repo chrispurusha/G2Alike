@@ -2058,8 +2058,8 @@ const tParamLocation     paramLocationList[] = {
     // 17 ValSw1-2
     {moduleTypeValSw1to2,  paramTypeUniPolShort,    {{ 40,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,            64,   0, NULL,                                  NULL          },                      // 17 Val
     // 18 X-Fade
-    {moduleTypeXtoFade,    paramTypeCommonDial,     {{ 40,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },                      // 18 Mod
-    {moduleTypeXtoFade,    paramTypePan,            {{ 55,   4}, { 7, 14}}, anchorBottomLeft,  NULL,           128,  64, NULL,                                  NULL          },                      // 18 X-fade
+    {moduleTypeXtoFade,    paramTypeCommonDial,     {{ 40,  -3}, { 7,  7}}, anchorBottomLeft,  "Mod", 128,   0, NULL,                                  NULL          },                      // 18 Mod
+    {moduleTypeXtoFade,    paramTypePan,            {{ 55,   4}, { 7, 14}}, anchorBottomLeft,  "X-Fade", 128,  64, NULL,                                  NULL          },                      // 18 X-fade
     {moduleTypeXtoFade,    paramTypeMenu,           {{ 20,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,             2,   0, logStrMap,                             NULL          },
     // 19 Mix4-1B
     {moduleTypeMix4to1B,   paramTypeCommonDial,     {{ 26,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128, 100, NULL,                                  NULL          },                      // 19 Lev1
@@ -2084,30 +2084,30 @@ const tParamLocation     paramLocationList[] = {
     {moduleTypeModADSR,    paramTypeADRTime,        {{ 37, -17}, { 7,  7}}, anchorBottomLeft,  "D",            128,  54, NULL,                                  NULL          },          // 22 D
     {moduleTypeModADSR,    paramTypeUniPol,         {{ 52, -17}, { 7,  7}}, anchorBottomLeft,  "S",            128, 100, NULL,                                  NULL          },          // 22 S
     {moduleTypeModADSR,    paramTypeADRTime,        {{ 67, -17}, { 7,  7}}, anchorBottomLeft,  "R",            128,  14, NULL,                                  NULL          },          // 22 R
-    {moduleTypeModADSR,    paramTypeCommonDial,     {{ 27,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },          // 22 Attack M
-    {moduleTypeModADSR,    paramTypeCommonDial,     {{ 42,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },          // 22 Decay M
-    {moduleTypeModADSR,    paramTypeCommonDial,     {{ 57,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },          // 22 Sustain M
-    {moduleTypeModADSR,    paramTypeCommonDial,     {{ 72,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },          // 22 Release M
+    {moduleTypeModADSR,    paramTypeCommonDial,     {{ 27,  -3}, { 7,  7}}, anchorBottomLeft,  "A Mod", 128,   0, NULL,                                  NULL          },          // 22 Attack M
+    {moduleTypeModADSR,    paramTypeCommonDial,     {{ 42,  -3}, { 7,  7}}, anchorBottomLeft,  "D Mod", 128,   0, NULL,                                  NULL          },          // 22 Decay M
+    {moduleTypeModADSR,    paramTypeCommonDial,     {{ 57,  -3}, { 7,  7}}, anchorBottomLeft,  "S Mod", 128,   0, NULL,                                  NULL          },          // 22 Sustain M
+    {moduleTypeModADSR,    paramTypeCommonDial,     {{ 72,  -3}, { 7,  7}}, anchorBottomLeft,  "R Mod", 128,   0, NULL,                                  NULL          },          // 22 Release M
     {moduleTypeModADSR,    paramTypeMenu,           {{-15, -17}, { 7,  7}}, anchorBottomRight, NULL,             6,   0, posStrMap,                             NULL          },          // 22 Output Type
     {moduleTypeModADSR,    paramTypeToggle,         {{  3, -17}, { 7,  7}}, anchorBottomLeft,  NULL,             2,   1, kbStrMap,                              offOnColourMap},          // 22 KB
     // 24 LfoC
-    {moduleTypeLfoC,       paramTypeLFORate,        {{ 50,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,  64, NULL,                                  NULL          },          // 24 Rate  *** Could have Freq but tied to Range
+    {moduleTypeLfoC,       paramTypeLFORate,        {{ 50,  -3}, { 7,  7}}, anchorBottomLeft,  "Rate", 128,  64, NULL,                                  NULL          },          // 24 Rate  *** Could have Freq but tied to Range
     {moduleTypeLfoC,       paramTypeMenu,           {{ 20,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,             2,   0, polyMonoStrMap,                        NULL          },          // 24 Mode
-    {moduleTypeLfoC,       paramTypeMenu,           {{ 76,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,             6,   4, posStrMap,                             NULL          },          // 24 OutType
+    {moduleTypeLfoC,       paramTypeMenu,           {{ 78,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,             6,   4, posStrMap,                             NULL          },          // 24 OutType
     {moduleTypeLfoC,       paramTypeMenu,           {{ 30,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,             4,   1, rangeLfoCStrMap,                       NULL          },          // 24 Range  (default 1 = Rate Lo; was 0 which is now Sub after strMap re-order)
     {moduleTypeLfoC,       paramTypeBypass,         {{ -3, -10}, { 5,  5}}, anchorBottomRight, "Bypass",         2,   1, NULL,                                  NULL          },          // 24 Bypass
     // 25 LfoShpA
-    {moduleTypeLfoShpA,    paramTypeLFORate,        {{ 36,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,  64, NULL,                                  NULL          },          // 25 Rate
+    {moduleTypeLfoShpA,    paramTypeLFORate,        {{ 36,  -3}, { 7,  7}}, anchorBottomLeft,  "Rate", 128,  64, NULL,                                  NULL          },          // 25 Rate
     {moduleTypeLfoShpA,    paramTypeMenu,           {{ 36, -17}, { 7,  7}}, anchorBottomLeft,  NULL,             5,   1, rangeLfoStrMap,                        NULL          },          // 25 Range  (default 1 = Rate Lo)
     {moduleTypeLfoShpA,    paramTypeMenu,           {{ 25, -25}, { 7,  7}}, anchorBottomLeft,  "Kbt",            5,   0, offTo100KbStrMap,                      NULL          },          // 25 Kbt
-    {moduleTypeLfoShpA,    paramTypeCommonDial,     {{ 25,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },          // 25 Rate M
+    {moduleTypeLfoShpA,    paramTypeCommonDial,     {{ 25,  -3}, { 7,  7}}, anchorBottomLeft,  "Rate M", 128,   0, NULL,                                  NULL          },          // 25 Rate M
     {moduleTypeLfoShpA,    paramTypeBypass,         {{-10,  -3}, { 5,  5}}, anchorBottomRight, "Bypass",         2,   1, NULL,                                  NULL          },          // 25 Bypass
     {moduleTypeLfoShpA,    paramTypeLfoShape,       {{ 57, -17}, { 7,  7}}, anchorBottomLeft,  "Shape",        128,  64, NULL,                                  NULL          },          // 25 Shape  (1%..99%, neutral at 64 — NOT the oscillators' 50%..99% paramTypeShape)
-    {moduleTypeLfoShpA,    paramTypeCommonDial,     {{ 74,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },          // 25 Phase M
+    {moduleTypeLfoShpA,    paramTypeCommonDial,     {{ 74,  -3}, { 7,  7}}, anchorBottomLeft,  "Phase M", 128,   0, NULL,                                  NULL          },          // 25 Phase M
     {moduleTypeLfoShpA,    paramTypePhase,          {{ 74, -17}, { 7,  7}}, anchorBottomLeft,  "Phase",        128,   0, NULL,                                  NULL          },          // 25 Phase
-    {moduleTypeLfoShpA,    paramTypeCommonDial,     {{ 57,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },          // 25 Shape M
+    {moduleTypeLfoShpA,    paramTypeCommonDial,     {{ 57,  -3}, { 7,  7}}, anchorBottomLeft,  "Shape M", 128,   0, NULL,                                  NULL          },          // 25 Shape M
     {moduleTypeLfoShpA,    paramTypeMenu,           {{ 25, -17}, { 7,  7}}, anchorBottomLeft,  NULL,             2,   0, polyMonoStrMap,                        NULL          },          // 25 Mode
-    {moduleTypeLfoShpA,    paramTypeMenu,           {{-10, -10}, { 7,  7}}, anchorBottomRight, NULL,             6,   4, posStrMap,                             NULL          },          // 25 OutType
+    {moduleTypeLfoShpA,    paramTypeMenu,           {{-10, -16}, { 7,  7}}, anchorBottomRight, NULL,             6,   4, posStrMap,                             NULL          },          // 25 OutType
     {moduleTypeLfoShpA,    paramTypeMenu,           {{ 57, -32}, { 7,  7}}, anchorBottomLeft,  NULL,             6,   0, lfoShpAWaveStrMap,                     NULL          },          // 25 Wave
     // 26 LfoA
     {moduleTypeLfoA,       paramTypeLFORate,        {{ 40,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,  64, NULL,                                  NULL          },          // 26 Rate
@@ -2125,16 +2125,16 @@ const tParamLocation     paramLocationList[] = {
     {moduleTypeOscMaster,  paramTypeMenu,           {{ 28, -15}, { 7,  7}}, anchorBottomLeft,  NULL,             3,   0, pitchTypeStrMap,                       NULL          },          // 27 Tune mode
     {moduleTypeOscMaster,  paramTypeCommonDial,     {{ 12,  -3}, { 7,  7}}, anchorBottomLeft,  "Pitch M",      128,   0, NULL,                                  NULL          },          // 27 Pitch M
     // 28 Saturate
-    {moduleTypeSaturate,   paramTypeCommonDial,     {{ 54,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },          // 28 Amount
-    {moduleTypeSaturate,   paramTypeCommonDial,     {{ 41,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },          // 28 AmountMod
+    {moduleTypeSaturate,   paramTypeCommonDial,     {{ 54,  -3}, { 7,  7}}, anchorBottomLeft,  "Amount", 128,   0, NULL,                                  NULL          },          // 28 Amount
+    {moduleTypeSaturate,   paramTypeCommonDial,     {{ 37,  -3}, { 7,  7}}, anchorBottomLeft,  "Amount M", 128,   0, NULL,                                  NULL          },          // 28 AmountMod
     {moduleTypeSaturate,   paramTypeBypass,         {{-10,  -3}, { 5,  5}}, anchorBottomRight, "Bypass",         2,   1, NULL,                                  NULL          },          // 28 Bypass
     {moduleTypeSaturate,   paramTypeMenu,           {{ 70,  -3}, { 7,  7}}, anchorBottomLeft,  "Curve",          4,   0, saturateCurveStrMap,                   NULL          },          // 28 Curve
     // 29 MetNoise
-    {moduleTypeMetNoise,   paramTypeCommonDial,     {{ 75,  -3}, { 7,  7}}, anchorBottomLeft,  "Colour",       128,  64, NULL,                                  NULL          },          // 29 Colour
+    {moduleTypeMetNoise,   paramTypeCommonDial,     {{ 78,  -3}, { 7,  7}}, anchorBottomLeft,  "Colour",       128,  64, NULL,                                  NULL          },          // 29 Colour
     {moduleTypeMetNoise,   paramTypeCommonDial,     {{ 25,  -3}, { 7,  7}}, anchorBottomLeft,  "Freq",         128,  64, NULL,                                  NULL          },          // 29 Freq
     {moduleTypeMetNoise,   paramTypeBypass,         {{ -3,   3}, { 5,  5}}, anchorTopRight,    "Bypass",         2,   1, NULL,                                  NULL          },          // 28 Bypass
-    {moduleTypeMetNoise,   paramTypeCommonDial,     {{ 12,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },          // 29 Freq M
-    {moduleTypeMetNoise,   paramTypeCommonDial,     {{ 62,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },          // 29 Colour M
+    {moduleTypeMetNoise,   paramTypeCommonDial,     {{ 12,  -3}, { 7,  7}}, anchorBottomLeft,  "Freq M", 128,   0, NULL,                                  NULL          },          // 29 Freq M
+    {moduleTypeMetNoise,   paramTypeCommonDial,     {{ 62,  -3}, { 7,  7}}, anchorBottomLeft,  "Colour M", 128,   0, NULL,                                  NULL          },          // 29 Colour M
     // 30 Device - No controls
     // 31 Noise
     {moduleTypeNoise,      paramTypeCommonDial,     {{ 70,  -3}, { 7,  7}}, anchorBottomLeft,  "Colour",       128,   0, NULL,                                  NULL          },           // 31 Colour  *** Or special dial
@@ -2175,8 +2175,8 @@ const tParamLocation     paramLocationList[] = {
     {moduleTypeEq3band,    paramTypeMenu,           {{  4, -17}, { 7,  7}}, anchorBottomLeft,  NULL,             3,   0, eq2BandLoStrMap,                       NULL          },           // 33 Lo Freq
     {moduleTypeEq3band,    paramTypeMenu,           {{ 55, -17}, { 7,  7}}, anchorBottomLeft,  NULL,             3,   2, eq2BandHiStrMap,                       NULL          },           // 33 Hi Freq
     // 34 ShpExp
-    {moduleTypeShpExp,     paramTypeCommonDial,     {{ 54,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },           // 34 Amount
-    {moduleTypeShpExp,     paramTypeCommonDial,     {{ 41,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },           // 34 AmountMod
+    {moduleTypeShpExp,     paramTypeCommonDial,     {{ 54,  -3}, { 7,  7}}, anchorBottomLeft,  "Amount", 128,   0, NULL,                                  NULL          },           // 34 Amount
+    {moduleTypeShpExp,     paramTypeCommonDial,     {{ 37,  -3}, { 7,  7}}, anchorBottomLeft,  "Amount M", 128,   0, NULL,                                  NULL          },           // 34 AmountMod
     {moduleTypeShpExp,     paramTypeBypass,         {{-10,  -3}, { 5,  5}}, anchorBottomRight, "Bypass",         2,   1, NULL,                                  NULL          },           // 34 Bypass
     {moduleTypeShpExp,     paramTypeMenu,           {{ 70,  -3}, { 7,  7}}, anchorBottomLeft,  "Curve",          4,   0, shpExpCurveStrMap,                     NULL          },           // 34 Curve
     // 35 Driver (hidden module)
@@ -2187,7 +2187,7 @@ const tParamLocation     paramLocationList[] = {
     // 37 Unknown
     // 38 Pulse
     {moduleTypePulse,      paramTypePulseTime,      {{ 62,  -3}, { 7,  7}}, anchorBottomLeft,  "Time",         128,   1, NULL,                                  NULL          },                      // 38 Time
-    {moduleTypePulse,      paramTypeCommonDial,     {{ 42,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },                      // 38 TimeMod
+    {moduleTypePulse,      paramTypeCommonDial,     {{ 42,  -3}, { 7,  7}}, anchorBottomLeft,  "Time M", 128,   0, NULL,                                  NULL          },                      // 38 TimeMod
     {moduleTypePulse,      paramTypeMenu,           {{ 52,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,             3,   0, pulseRangeStrMap,                      NULL          },                      // 38 Range
     // 39 Unknown
     // 40 Mix8-1B
@@ -2202,27 +2202,27 @@ const tParamLocation     paramLocationList[] = {
     {moduleTypeMix8to1B,   paramTypeMenu,           {{  3,   9}, { 7,  7}}, anchorTopLeft,     "Curve",          3,   0, expStrMap,                             NULL          },             // 40 ExpLinDB
     {moduleTypeMix8to1B,   paramTypeMenu,           {{ 16,   9}, { 7,  7}}, anchorTopLeft,     "Pad",            3,   0, db12BPadStrMap,                        NULL          },             // 40 Pad
     // 41 EnvH
-    {moduleTypeEnvH,       paramTypeADRTime,        {{ 50,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,  32, NULL,                                  NULL          },             // 41 Hold
+    {moduleTypeEnvH,       paramTypeADRTime,        {{ 50,  -3}, { 7,  7}}, anchorBottomLeft,  "Hold", 128,  32, NULL,                                  NULL          },             // 41 Hold
     {moduleTypeEnvH,       paramTypeMenu,           {{-32,  -3}, { 7,  7}}, anchorBottomRight, NULL,             4,   0, posNegInvStrMap,                       NULL          },             // 41 Pos
     // 42 Delay (Logic Delay)
     {moduleTypeDelay,      paramTypePulseTime,      {{ 62,  -3}, { 7,  7}}, anchorBottomLeft,  "Time",         128,  64, NULL,                                  NULL          },             // 42 Time
-    {moduleTypeDelay,      paramTypeCommonDial,     {{ 42,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },             // 42 TimeMod
+    {moduleTypeDelay,      paramTypeCommonDial,     {{ 42,  -3}, { 7,  7}}, anchorBottomLeft,  "Time M", 128,   0, NULL,                                  NULL          },             // 42 TimeMod
     {moduleTypeDelay,      paramTypeMenu,           {{ 52,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,             3,   1, pulseRangeStrMap,                      NULL          },             // 42 Range
 
     // 43 Constant
-    {moduleTypeConstant,   paramTypeBipLevel,       {{ 70,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,  64, NULL,                                  NULL          },    // 43 Value
+    {moduleTypeConstant,   paramTypeBipLevel,       {{ 70,  -3}, { 7,  7}}, anchorBottomLeft,  "Value", 128,  64, NULL,                                  NULL          },    // 43 Value
     {moduleTypeConstant,   paramTypeMenu,           {{  0,   0}, { 7,  7}}, anchorMiddle,      NULL,             2,   0, bipUniStrMap,                          NULL          },    // 43 Bip/Uni
     // 44 LevMult  - No Controls
     // 45 FltVoice
     {moduleTypeFltVoice,   paramTypeMenu,           {{ 40, -17}, { 7,  7}}, anchorBottomLeft,  NULL,             9,   0, vowelStrMap,                           NULL          },                      // 45 Vowel1
     {moduleTypeFltVoice,   paramTypeMenu,           {{ 50, -17}, { 7,  7}}, anchorBottomLeft,  NULL,             9,   1, vowelStrMap,                           NULL          },                      // 45 Vowel2
     {moduleTypeFltVoice,   paramTypeMenu,           {{ 60, -17}, { 7,  7}}, anchorBottomLeft,  NULL,             9,   2, vowelStrMap,                           NULL          },                      // 45 Vowel3
-    {moduleTypeFltVoice,   paramTypeCommonDial,     {{-15, -17}, { 7,  7}}, anchorBottomRight, NULL,           128, 100, NULL,                                  NULL          },                      // 45 Level
-    {moduleTypeFltVoice,   paramTypeBipLevel,       {{ 55,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,  64, NULL,                                  NULL          },                      // 45 Vowel
-    {moduleTypeFltVoice,   paramTypeBipolar,        {{ 45,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },                      // 45 VowelMod
-    {moduleTypeFltVoice,   paramTypeBipLevel,       {{ 20,  -3}, { 7,  7}}, anchorBottomLeft,  "Freq",         128,  64, NULL,                                  NULL          },                      // 45 Freq
-    {moduleTypeFltVoice,   paramTypeBipolar,        {{ 10,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },                      // 45 FreqMod
-    {moduleTypeFltVoice,   paramTypeBipLevel,       {{ 30,  -3}, { 7,  7}}, anchorBottomLeft,  "Res",          128,  64, NULL,                                  NULL          },                      // 45 Res
+    {moduleTypeFltVoice,   paramTypeCommonDial,     {{-15, -17}, { 7,  7}}, anchorBottomRight, "Level", 128, 100, NULL,                                  NULL          },                      // 45 Level
+    {moduleTypeFltVoice,   paramTypeBipLevel,       {{ 62,  -3}, { 7,  7}}, anchorBottomLeft,  "Vowel", 128,  64, NULL,                                  NULL          },                      // 45 Vowel
+    {moduleTypeFltVoice,   paramTypeBipolar,        {{ 48,  -3}, { 7,  7}}, anchorBottomLeft,  "Vowel M", 128,   0, NULL,                                  NULL          },                      // 45 VowelMod
+    {moduleTypeFltVoice,   paramTypeBipLevel,       {{ 22,  -3}, { 7,  7}}, anchorBottomLeft,  "Freq",         128,  64, NULL,                                  NULL          },                      // 45 Freq
+    {moduleTypeFltVoice,   paramTypeBipolar,        {{ 10,  -3}, { 7,  7}}, anchorBottomLeft,  "Freq M", 128,   0, NULL,                                  NULL          },                      // 45 FreqMod
+    {moduleTypeFltVoice,   paramTypeBipLevel,       {{ 33,  -3}, { 7,  7}}, anchorBottomLeft,  "Res",          128,  64, NULL,                                  NULL          },                      // 45 Res
     {moduleTypeFltVoice,   paramTypeBypass,         {{ -3, -10}, { 5,  5}}, anchorBottomRight, "Bypass",         2,   1, NULL,                                  NULL          },                      // 45 Bypass
     // 46 EnvAHD
     {moduleTypeEnvAHD,     paramTypeMenu,           {{-26,  -3}, { 7,  7}}, anchorBottomRight, NULL,             4,   0, envShapeStrMap,                        NULL          },                      // 46 Shape
@@ -2233,8 +2233,8 @@ const tParamLocation     paramLocationList[] = {
     {moduleTypeEnvAHD,     paramTypeMenu,           {{-26, -10}, { 7,  7}}, anchorBottomRight, NULL,             4,   0, posNegInvStrMap,                       NULL          },                      // 46 OutType
     {moduleTypeEnvAHD,     paramTypeToggle,         {{ 10,   8}, { 7,  7}}, anchorTopLeft,     NULL,             2,   1, kbStrMap,                              offOnColourMap},
     // 47 Pan
-    {moduleTypePan,        paramTypeCommonDial,     {{ 32,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },          // 47 PanMod
-    {moduleTypePan,        paramTypeLRDial,         {{ 45,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,  64, NULL,                                  NULL          },          // 47 Pan
+    {moduleTypePan,        paramTypeCommonDial,     {{ 32,  -3}, { 7,  7}}, anchorBottomLeft,  "Pan M", 128,   0, NULL,                                  NULL          },          // 47 PanMod
+    {moduleTypePan,        paramTypeLRDial,         {{ 45,  -3}, { 7,  7}}, anchorBottomLeft,  "Pan", 128,  64, NULL,                                  NULL          },          // 47 Pan
     {moduleTypePan,        paramTypeMenu,           {{ 10,  -5}, { 7,  7}}, anchorBottomLeft,  NULL,             2,   0, logStrMap,                             NULL          },          // 47 LogLin
     // 48 MixStereo
     {moduleTypeMixStereo,  paramTypeCommonDial,     {{ 10,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128, 100, NULL,                                  NULL          },          // 48 Lvl1
@@ -2259,7 +2259,7 @@ const tParamLocation     paramLocationList[] = {
     {moduleTypeFltMulti,   paramTypeMenu,           {{ 70, -10}, { 7,  7}}, anchorBottomLeft,  NULL,             2,   1, fltMultiDbStrMap,                      NULL          },          // 49 dB
     {moduleTypeFltMulti,   paramTypeBypass,         {{-17,  -3}, { 5,  5}}, anchorBottomRight, NULL,             2,   1, NULL,                                  NULL          },          // 49 Bypass
     // 50 ConstSwT
-    {moduleTypeConstSwT,   paramTypeCommonDial,     {{ 44,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,  64, NULL,                                  NULL          },          // 50 Value
+    {moduleTypeConstSwT,   paramTypeCommonDial,     {{ 44,  -3}, { 7,  7}}, anchorBottomLeft,  "Value", 128,  64, NULL,                                  NULL          },          // 50 Value
     {moduleTypeConstSwT,   paramTypeToggle,         {{ 28,  -1}, { 7,  7}}, anchorBottomLeft,  NULL,             2,   0, offOnStrMap,                           offOnColourMap},          // 50 Switch
     {moduleTypeConstSwT,   paramTypeMenu,           {{ 12,  -1}, { 7,  7}}, anchorBottomLeft,  NULL,             2,   0, bipUniStrMap,                          NULL          },          // 50 Bip/Uni
     // 51 FltNord
@@ -2274,14 +2274,14 @@ const tParamLocation     paramLocationList[] = {
     {moduleTypeFltNord,    paramTypeMenu,           {{ 70, -20}, { 7,  7}}, anchorBottomLeft,  NULL,             4,   0, nordFilterTypeStrMap,                  NULL          },          // 51 FilterType
     {moduleTypeFltNord,    paramTypeCommonDial,     {{ 55,  -3}, { 7,  7}}, anchorBottomLeft,  "Res M",        128,   0, NULL,                                  NULL          },          // 51 Res M
     // 52 EnvMulti
-    {moduleTypeEnvMulti,   paramTypeUniPol,         {{ 20,  -3}, { 7,  7}}, anchorBottomLeft,  "L1",           128, 127, NULL,                                  NULL          },          // 52 Lvl1
-    {moduleTypeEnvMulti,   paramTypeUniPol,         {{ 40,  -3}, { 7,  7}}, anchorBottomLeft,  "L2",           128,  45, NULL,                                  NULL          },          // 52 Lvl2
-    {moduleTypeEnvMulti,   paramTypeUniPol,         {{ 60,  -3}, { 7,  7}}, anchorBottomLeft,  "L3",           128,  64, NULL,                                  NULL          },          // 52 Lvl3
-    {moduleTypeEnvMulti,   paramTypeUniPol,         {{ 80,  -3}, { 7,  7}}, anchorBottomLeft,  "L4",           128,   0, NULL,                                  NULL          },          // 52 Lvl4
-    {moduleTypeEnvMulti,   paramTypeADRTime,        {{ 10,  -3}, { 7,  7}}, anchorBottomLeft,  "T1",           128,   0, NULL,                                  NULL          },          // 52 Time1
-    {moduleTypeEnvMulti,   paramTypeADRTime,        {{ 30,  -3}, { 7,  7}}, anchorBottomLeft,  "T2",           128,  30, NULL,                                  NULL          },          // 52 Time2
-    {moduleTypeEnvMulti,   paramTypeADRTime,        {{ 50,  -3}, { 7,  7}}, anchorBottomLeft,  "T3",           128,  30, NULL,                                  NULL          },          // 52 Time3
-    {moduleTypeEnvMulti,   paramTypeADRTime,        {{ 70,  -3}, { 7,  7}}, anchorBottomLeft,  "T4",           128,  14, NULL,                                  NULL          },          // 52 Time4
+    {moduleTypeEnvMulti,   paramTypeUniPol,         {{ 16,  -3}, { 7,  7}}, anchorBottomLeft,  "L1",           128, 127, NULL,                                  NULL          },          // 52 Lvl1
+    {moduleTypeEnvMulti,   paramTypeUniPol,         {{ 39,  -3}, { 7,  7}}, anchorBottomLeft,  "L2",           128,  45, NULL,                                  NULL          },          // 52 Lvl2
+    {moduleTypeEnvMulti,   paramTypeUniPol,         {{ 62,  -3}, { 7,  7}}, anchorBottomLeft,  "L3",           128,  64, NULL,                                  NULL          },          // 52 Lvl3
+    {moduleTypeEnvMulti,   paramTypeUniPol,         {{ 85,  -3}, { 7,  7}}, anchorBottomLeft,  "L4",           128,   0, NULL,                                  NULL          },          // 52 Lvl4
+    {moduleTypeEnvMulti,   paramTypeADRTime,        {{  5,  -3}, { 7,  7}}, anchorBottomLeft,  "T1",           128,   0, NULL,                                  NULL          },          // 52 Time1
+    {moduleTypeEnvMulti,   paramTypeADRTime,        {{ 28,  -3}, { 7,  7}}, anchorBottomLeft,  "T2",           128,  30, NULL,                                  NULL          },          // 52 Time2
+    {moduleTypeEnvMulti,   paramTypeADRTime,        {{ 51,  -3}, { 7,  7}}, anchorBottomLeft,  "T3",           128,  30, NULL,                                  NULL          },          // 52 Time3
+    {moduleTypeEnvMulti,   paramTypeADRTime,        {{ 74,  -3}, { 7,  7}}, anchorBottomLeft,  "T4",           128,  14, NULL,                                  NULL          },          // 52 Time4
     {moduleTypeEnvMulti,   paramTypeMenu,           {{  3, -22}, { 7,  7}}, anchorBottomLeft,  NULL,             2,   0, normalResetStrMap,                     NULL          },          // 52 Reset
     {moduleTypeEnvMulti,   paramTypeMenu,           {{ 30, -19}, { 7,  7}}, anchorBottomLeft,  "Sust",           4,   2, multiEnvSustainStrMap,                 NULL          },          // 52 SustainPlacement
     {moduleTypeEnvMulti,   paramTypeMenu,           {{-17, -29}, { 7,  7}}, anchorBottomRight, NULL,             5,   0, posNegInvBipStrMap,                    NULL          },          // 52 OutType
@@ -2312,7 +2312,7 @@ const tParamLocation     paramLocationList[] = {
     {moduleTypeAutomate,   paramTypeInt,            {{ 40,  -3}, { 7,  7}}, anchorBottomLeft,  "Ctrl",         128,   7, NULL,                                  NULL          },             // 57 Ctrl CC
     {moduleTypeAutomate,   paramTypeInt,            {{ 55,  -3}, { 7,  7}}, anchorBottomLeft,  "Val",          128,  64, NULL,                                  NULL          },             // 57 Val
     {moduleTypeAutomate,   paramTypeMenu,           {{ 20,   0}, { 7,  7}}, anchorBottomLeft,  "Ch",            17,   0, midiChanAutomateStrMap,                NULL          },             // 57 Channel
-    {moduleTypeAutomate,   paramTypeMenu,           {{ 33,   0}, { 7,  7}}, anchorBottomLeft,  "Echo",           2,   0, offOnStrMap,                           NULL          },             // 57 Echo
+    {moduleTypeAutomate,   paramTypeMenu,           {{ 31,   0}, { 7,  7}}, anchorBottomLeft,  "Echo",           2,   0, offOnStrMap,                           NULL          },             // 57 Echo
     // 58 Drumsynth — 4 rows: MasterOsc(y=17) | NoiseFilter(y=33) | SlaveOsc(y=49) | Bend/Click/Noise(y=65)
     {moduleTypeDrumSynth,  paramTypeFreqDrum,       {{ 15, -60}, { 7,  7}}, anchorBottomLeft,  "Freq",         128,  42, NULL,                                  NULL          },             // 58 Master Freq
     {moduleTypeDrumSynth,  paramTypeDrumSlaveRatio, {{ 15, -41}, { 7,  7}}, anchorBottomLeft,  "Ratio",        128,  15, NULL,                                  NULL          },             // 58 Slave Ratio
@@ -2336,19 +2336,19 @@ const tParamLocation     paramLocationList[] = {
     // 60 Mux8-1X
     {moduleTypeMux8to1X,   paramTypeCommonDial,     {{ 80,  -3}, { 7,  7}}, anchorBottomLeft,  "X-fade",       128,   0, NULL,                                  NULL          },     // 60 X-fade
     // 61 Clip
-    {moduleTypeClip,       paramTypeCommonDial,     {{ 40,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },     // 61 Clip level M
-    {moduleTypeClip,       paramTypeCommonDial,     {{ 60,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },     // 61 Clip level
+    {moduleTypeClip,       paramTypeCommonDial,     {{ 40,  -3}, { 7,  7}}, anchorBottomLeft,  "Level M", 128,   0, NULL,                                  NULL          },     // 61 Clip level M
+    {moduleTypeClip,       paramTypeCommonDial,     {{ 60,  -3}, { 7,  7}}, anchorBottomLeft,  "Level", 128,   0, NULL,                                  NULL          },     // 61 Clip level
     {moduleTypeClip,       paramTypeMenu,           {{ 10,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,             2,   0, asymSymStrMap,                         NULL          },     // 61 Shape
     {moduleTypeClip,       paramTypeBypass,         {{-10,  -3}, { 5,  5}}, anchorBottomRight, NULL,             2,   1, NULL,                                  NULL          },     // 61 Bypass
     // 62 OverDrive
-    {moduleTypeOverdrive,  paramTypeCommonDial,     {{ 40,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },     // 62 Amount M
-    {moduleTypeOverdrive,  paramTypeCommonDial,     {{ 60,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },     // 62 Amount
+    {moduleTypeOverdrive,  paramTypeCommonDial,     {{ 40,  -3}, { 7,  7}}, anchorBottomLeft,  "Amount M", 128,   0, NULL,                                  NULL          },     // 62 Amount M
+    {moduleTypeOverdrive,  paramTypeCommonDial,     {{ 60,  -3}, { 7,  7}}, anchorBottomLeft,  "Amount", 128,   0, NULL,                                  NULL          },     // 62 Amount
     {moduleTypeOverdrive,  paramTypeBypass,         {{-10,  -3}, { 5,  5}}, anchorBottomRight, NULL,             2,   1, NULL,                                  NULL          },     // 62 Bypass
     {moduleTypeOverdrive,  paramTypeMenu,           {{ 15,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,             4,   0, odTypeStrMap,                          NULL          },     // 62 Type
     {moduleTypeOverdrive,  paramTypeMenu,           {{  3,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,             2,   1, asymSymStrMap,                         NULL          },     // 62 Shape
     // 63 Scratch
     {moduleTypeScratch,    paramTypeScratchRatio,   {{ 28,  -3}, { 7,  7}}, anchorBottomLeft,  "Ratio",        128,  80, NULL,                                  NULL          },     // 63 Ratio
-    {moduleTypeScratch,    paramTypeCommonDial,     {{ 12,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },     // 63 Ratio Mod
+    {moduleTypeScratch,    paramTypeCommonDial,     {{ 12,  -3}, { 7,  7}}, anchorBottomLeft,  "Ratio M", 128,   0, NULL,                                  NULL          },     // 63 Ratio Mod
     {moduleTypeScratch,    paramTypeMenu,           {{ 44,  -1}, { 7,  7}}, anchorBottomLeft,  "Delay",          4,   2, delayStrMap,                           NULL          },     // 63 Delay
     {moduleTypeScratch,    paramTypeBypass,         {{ -3,   0}, { 5,  5}}, anchorMiddleRight, NULL,             2,   1, NULL,                                  NULL          },     // 63 Bypass
     // 64 Gate (Logic Gate) -- no parameters, 2 modes
@@ -2362,7 +2362,7 @@ const tParamLocation     paramLocationList[] = {
     {moduleTypeMix2to1B,   paramTypeMenu,           {{ 21,   6}, { 7,  7}}, anchorTopLeft,     NULL,             3,   0, expStrMap,                             NULL          },            // 66 ExpLinDB
     // 67 Unknown
     // 68 ClkGen
-    {moduleTypeClkGen,     paramTypeCommonDial,     {{ 42,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,  64, NULL,                                  NULL          },                 // 68 Tempo *** needs new dial 24-214 BPM
+    {moduleTypeClkGen,     paramTypeCommonDial,     {{ 42,  -3}, { 7,  7}}, anchorBottomLeft,  "Tempo", 128,  64, NULL,                                  NULL          },                 // 68 Tempo *** needs new dial 24-214 BPM
     {moduleTypeClkGen,     paramTypeBypass,         {{ -3,   3}, { 5,  5}}, anchorTopRight,    NULL,             2,   1, NULL,                                  NULL          },                 // 68 Bypass
     {moduleTypeClkGen,     paramTypeMenu,           {{  3,   0}, { 7,  7}}, anchorBottomLeft,  "Source",         2,   0, clkSrcStrMap,                          NULL          },                 // 68 Clk Source
     {moduleTypeClkGen,     paramTypeMenu,           {{ 60,   0}, { 7,  7}}, anchorBottomLeft,  "Sync every",     6,   2, clkGenBeatSyncStrMap,                  NULL          },                 // 68 BeatSync
@@ -2378,8 +2378,8 @@ const tParamLocation     paramLocationList[] = {
     {moduleTypeNoteScaler, paramTypePlusMinusUnits, {{ 40,  -3}, { 7,  7}}, anchorBottomLeft,  "Range",        128,   0, NULL,                                  NULL          },             // 72 Range *** needs UI element
     // 73 Unknown
     // 74 WaveWrap
-    {moduleTypeWaveWrap,   paramTypeCommonDial,     {{ 40,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },                 // 74 Amount Mod
-    {moduleTypeWaveWrap,   paramTypeCommonDial,     {{ 55,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },                 // 74 Amount
+    {moduleTypeWaveWrap,   paramTypeCommonDial,     {{ 40,  -3}, { 7,  7}}, anchorBottomLeft,  "Amount M", 128,   0, NULL,                                  NULL          },                 // 74 Amount Mod
+    {moduleTypeWaveWrap,   paramTypeCommonDial,     {{ 55,  -3}, { 7,  7}}, anchorBottomLeft,  "Amount", 128,   0, NULL,                                  NULL          },                 // 74 Amount
     {moduleTypeWaveWrap,   paramTypeBypass,         {{-10,  -3}, { 5,  5}}, anchorBottomRight, NULL,             2,   1, NULL,                                  NULL          },                 // 74 Bypass
     // 75 NoteQuant
     {moduleTypeNoteQuant,  paramTypePlusMinusUnits, {{ 28,  -3}, { 7,  7}}, anchorBottomLeft,  "Range",        128, 127, NULL,                                  NULL          },                 // 75 Range
@@ -2393,7 +2393,7 @@ const tParamLocation     paramLocationList[] = {
     {moduleTypeSw4to1,     paramTypeRadioEdit,      {{ 40, -17}, { 7,  7}}, anchorBottomLeft,  NULL,             4,   0, in8StrMap,                             NULL          },                           // 79 Selector
     // 80 Unknown
     // 81 LevAmp
-    {moduleTypeLevAmp,     paramTypeLevAmpDial,     {{ 28,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,  64, NULL,                                  NULL          },    // 81 Gain
+    {moduleTypeLevAmp,     paramTypeLevAmpDial,     {{ 28,  -3}, { 7,  7}}, anchorBottomLeft,  "Gain", 128,  64, NULL,                                  NULL          },    // 81 Gain
     {moduleTypeLevAmp,     paramTypeMenu,           {{ 12,  -1}, { 7,  7}}, anchorBottomLeft,  NULL,             2,   0, levAmpTypeStrMap,                      NULL          },    // 81 Type
     // 82 Rect
     {moduleTypeRect,       paramTypeMenu,           {{ 40,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,             4,   0, rectStrMap,                            NULL          },    // 82 Mode
@@ -2415,8 +2415,8 @@ const tParamLocation     paramLocationList[] = {
     {moduleTypeWindSw,     paramTypeUniPol,         {{ 60,  -3}, { 7,  7}}, anchorBottomLeft,  "To",           128,  80, NULL,                                  NULL          },    // 85 To
     // 86 8Counter -- No controls
     // 87 FltLP
-    {moduleTypeFltLP,      paramTypeFreq,           {{ 50,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,  75, NULL,                                  NULL          },                      // 87 Freq
-    {moduleTypeFltLP,      paramTypeCommonDial,     {{ 35,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },                      // 87 FreqMod
+    {moduleTypeFltLP,      paramTypeFreq,           {{ 50,  -3}, { 7,  7}}, anchorBottomLeft,  "Freq", 128,  75, NULL,                                  NULL          },                      // 87 Freq
+    {moduleTypeFltLP,      paramTypeCommonDial,     {{ 35,  -3}, { 7,  7}}, anchorBottomLeft,  "Freq M", 128,   0, NULL,                                  NULL          },                      // 87 FreqMod
     {moduleTypeFltLP,      paramTypeMenu,           {{ 10,   0}, { 7,  7}}, anchorBottomLeft,  "Kbt",            5,   0, offTo100KbStrMap,                      NULL          },
     // Slope (6/12/18/24/30/36 dB/Oct per the manual's own FltLP section) —
     // already correctly formed (max=6 matches fltLPSlopeStrMap's 6 entries
@@ -2463,7 +2463,7 @@ const tParamLocation     paramLocationList[] = {
 
     // 98 FreqShift
     {moduleTypeFreqShift,  paramTypeFreqShift,      {{ 28,  -3}, { 7,  7}}, anchorBottomLeft,  "FreqShift",    128,   0, NULL,                                  NULL          },               // 98 FreqShift
-    {moduleTypeFreqShift,  paramTypeCommonDial,     {{ 12,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },               // 98 Mod
+    {moduleTypeFreqShift,  paramTypeCommonDial,     {{ 12,  -3}, { 7,  7}}, anchorBottomLeft,  "Mod", 128,   0, NULL,                                  NULL          },               // 98 Mod
     {moduleTypeFreqShift,  paramTypeMenu,           {{ 28, -15}, { 7,  7}}, anchorBottomLeft,  NULL,             3,   2, freqShiftRangeStrMap,                  NULL          },               // 98 Range
     {moduleTypeFreqShift,  paramTypeBypass,         {{ -3,   0}, { 5,  5}}, anchorMiddleRight, "Bypass",         2,   1, NULL,                                  NULL          },               // 98 Bypass
     // 99 Unknown
@@ -2473,14 +2473,14 @@ const tParamLocation     paramLocationList[] = {
     // 102 FltPhase
     {moduleTypeFltPhase,   paramTypeCommonDial,     {{ 10,  -3}, { 7,  7}}, anchorBottomLeft,  "Pitch",        128,   0, NULL,                                  NULL          },                      // 102 Pitch M
     {moduleTypeFltPhase,   paramTypeFreq,           {{ 22, -10}, { 7,  7}}, anchorBottomLeft,  "Freq",         128,  64, NULL,                                  NULL          },                      // 102 Freq
-    {moduleTypeFltPhase,   paramTypeCommonDial,     {{ 42,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },                      // 102 Spread M
+    {moduleTypeFltPhase,   paramTypeCommonDial,     {{ 42,  -3}, { 7,  7}}, anchorBottomLeft,  "Spread M", 128,   0, NULL,                                  NULL          },                      // 102 Spread M
     {moduleTypeFltPhase,   paramTypeBipolar,        {{ 57, -17}, { 7,  7}}, anchorBottomLeft,  "FB",           128,  64, NULL,                                  NULL          },                      // 102 FB
-    {moduleTypeFltPhase,   paramTypeMenu,           {{ 70,   0}, { 7,  7}}, anchorBottomLeft,  "Notch",          6,   2, int16StrMap,                           NULL          },                      // 102 Notch count
+    {moduleTypeFltPhase,   paramTypeMenu,           {{ 73,   0}, { 7,  7}}, anchorBottomLeft,  "Notch",          6,   2, int16StrMap,                           NULL          },                      // 102 Notch count
     {moduleTypeFltPhase,   paramTypeCommonDial,     {{ 38, -17}, { 7,  7}}, anchorBottomLeft,  "Spread",       128,  64, NULL,                                  NULL          },                      // 102 Spread
     {moduleTypeFltPhase,   paramTypeBypass,         {{ -3, -10}, { 5,  5}}, anchorBottomRight, NULL,             2,   1, NULL,                                  NULL          },                      // 102 Bypass
     {moduleTypeFltPhase,   paramTypeCommonDial,     {{ 83,  -3}, { 7,  7}}, anchorBottomLeft,  "Level",        128, 127, NULL,                                  NULL          },                      // 102 Level
-    {moduleTypeFltPhase,   paramTypeCommonDial,     {{ 62,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },                      // 102 FB Mod
-    {moduleTypeFltPhase,   paramTypeMenu,           {{ 68, -12}, { 7,  7}}, anchorBottomLeft,  NULL,             3,   0, fltPhaseTypeStrMap,                    NULL          },                      // 102 Type
+    {moduleTypeFltPhase,   paramTypeCommonDial,     {{ 62,  -3}, { 7,  7}}, anchorBottomLeft,  "FB M", 128,   0, NULL,                                  NULL          },                      // 102 FB Mod
+    {moduleTypeFltPhase,   paramTypeMenu,           {{ 69, -15}, { 7,  7}}, anchorBottomLeft,  NULL,             3,   0, fltPhaseTypeStrMap,                    NULL          },                      // 102 Type
     {moduleTypeFltPhase,   paramTypeMenu,           {{  3, -19}, { 7,  7}}, anchorBottomLeft,  "Kbt",            5,   0, offTo100KbStrMap,                      NULL          },                      // 102 Kbt
     // 103 EqPeak
     {moduleTypeEqPeak,     paramTypeFreq,           {{ 22,  -3}, { 7,  7}}, anchorBottomLeft,  "Freq",         128,  60, NULL,                                  NULL          },                      // 103 Freq
@@ -2546,14 +2546,14 @@ const tParamLocation     paramLocationList[] = {
     // 110 Unknown
     // 111 Unknown
     // 112 LevAdd
-    {moduleTypeLevAdd,     paramTypeCommonDial,     {{ 28,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,  64, NULL,                                  NULL          },   // 112 Constant
+    {moduleTypeLevAdd,     paramTypeCommonDial,     {{ 28,  -3}, { 7,  7}}, anchorBottomLeft,  "Value", 128,  64, NULL,                                  NULL          },   // 112 Constant
     {moduleTypeLevAdd,     paramTypeMenu,           {{ 12,  -1}, { 7,  7}}, anchorBottomLeft,  NULL,             2,   1, bipUniStrMap,                          NULL          },   // 112 Bip/Uni
     // 113 Fade1-2
-    {moduleTypeFade1to2,   paramTypeCommonDial,     {{ 60,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,  64, NULL,                                  NULL          },   // 113 Mix
-    {moduleTypeFade1to2,   paramTypeCommonDial,     {{ 40,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },   // 113 Mix M
+    {moduleTypeFade1to2,   paramTypeCommonDial,     {{ 60,  -3}, { 7,  7}}, anchorBottomLeft,  "Mix", 128,  64, NULL,                                  NULL          },   // 113 Mix
+    {moduleTypeFade1to2,   paramTypeCommonDial,     {{ 40,  -3}, { 7,  7}}, anchorBottomLeft,  "Mix M", 128,   0, NULL,                                  NULL          },   // 113 Mix M
     // 114 Fade2-1
-    {moduleTypeFade2to1,   paramTypeCommonDial,     {{ 60,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,  64, NULL,                                  NULL          },   // 114 Mix
-    {moduleTypeFade2to1,   paramTypeCommonDial,     {{ 40,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },   // 114 Mix M
+    {moduleTypeFade2to1,   paramTypeCommonDial,     {{ 60,  -3}, { 7,  7}}, anchorBottomLeft,  "Mix", 128,  64, NULL,                                  NULL          },   // 114 Mix
+    {moduleTypeFade2to1,   paramTypeCommonDial,     {{ 40,  -3}, { 7,  7}}, anchorBottomLeft,  "Mix M", 128,   0, NULL,                                  NULL          },   // 114 Mix M
     // 115 LevScaler
     {moduleTypeLevScaler,  paramTypedB,             {{ 28,  -3}, { 7,  7}}, anchorBottomLeft,  "L",            128,  64, NULL,                                  NULL          },   // 115 Left slope +- 8 db/oct
     {moduleTypeLevScaler,  paramTypeCommonDial,     {{ 44,  -3}, { 7,  7}}, anchorBottomLeft,  "BP",           128,  64, NULL,                                  NULL          },   // 115 BreakPoint
@@ -2645,8 +2645,8 @@ const tParamLocation     paramLocationList[] = {
     {moduleTypeMix4to1C,   paramTypeMenu,           {{  3,   9}, { 7,  7}}, anchorTopLeft,     "Curve",          3,   0, expStrMap,                             NULL          },                    // 123 Exp
     // 124 Mux8-1 -- No params
     // 125 WahWah
-    {moduleTypeWahWah,     paramTypeFreq,           {{ 35,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },                     // 125 Sweep M
-    {moduleTypeWahWah,     paramTypeCommonDial,     {{ 50,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,  64, NULL,                                  NULL          },                     // 125 Sweep
+    {moduleTypeWahWah,     paramTypeFreq,           {{ 35,  -3}, { 7,  7}}, anchorBottomLeft,  "Sweep M", 128,   0, NULL,                                  NULL          },                     // 125 Sweep M
+    {moduleTypeWahWah,     paramTypeCommonDial,     {{ 50,  -3}, { 7,  7}}, anchorBottomLeft,  "Sweep", 128,  64, NULL,                                  NULL          },                     // 125 Sweep
     {moduleTypeWahWah,     paramTypeBypass,         {{-10,  -3}, { 5,  5}}, anchorBottomRight, "Bypass",         2,   1, NULL,                                  NULL          },                     // 125 Bypass
     // 126 Name
     // 127 Fx-In
@@ -2660,8 +2660,8 @@ const tParamLocation     paramLocationList[] = {
     // 132 DAConv -- No params
     // 133 Unknown
     // 134 FltHP
-    {moduleTypeFltHP,      paramTypeFreq,           {{ 50,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,  60, NULL,                                  NULL          },                     // 134 Freq
-    {moduleTypeFltHP,      paramTypeCommonDial,     {{ 35,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },                     // 134 FreqMod
+    {moduleTypeFltHP,      paramTypeFreq,           {{ 50,  -3}, { 7,  7}}, anchorBottomLeft,  "Freq", 128,  60, NULL,                                  NULL          },                     // 134 Freq
+    {moduleTypeFltHP,      paramTypeCommonDial,     {{ 35,  -3}, { 7,  7}}, anchorBottomLeft,  "Freq M", 128,   0, NULL,                                  NULL          },                     // 134 FreqMod
     {moduleTypeFltHP,      paramTypeMenu,           {{ 10,   0}, { 7,  7}}, anchorBottomLeft,  "Kbt",            5,   0, offTo100KbStrMap,                      NULL          },                     // 134 Kbt
     {moduleTypeFltHP,      paramTypeBypass,         {{-10,  -3}, { 5,  5}}, anchorBottomRight, NULL,             2,   1, NULL,                                  NULL          },                     // 134 Bypass
     // 135 Unknown
@@ -2819,7 +2819,7 @@ const tParamLocation     paramLocationList[] = {
     {moduleTypeNoteZone,   paramTypeNoteDial,       {{ 43,  -3}, { 7,  7}}, anchorBottomLeft,  "Max",          128, 127, NULL,                                  NULL          },                    // 149 Max note
     {moduleTypeNoteZone,   paramTypeBipolar,        {{ 63,  -3}, { 7,  7}}, anchorBottomLeft,  "Trans",        128,  64, NULL,                                  NULL          },                    // 149 Transpose
     {moduleTypeNoteZone,   paramTypeMenu,           {{ 83,   0}, { 7,  7}}, anchorBottomLeft,  "SChan",         21,   0, midiChanStrMap,                        NULL          },                    // 149 Send Channel
-    {moduleTypeNoteZone,   paramTypeMenu,           {{ 60, -14}, { 7,  7}}, anchorBottomLeft,  "Thru",           2,   0, thruStrMap,                            NULL          },                    // 149 Thru mode
+    {moduleTypeNoteZone,   paramTypeMenu,           {{ 60, -16}, { 7,  7}}, anchorBottomLeft,  "Thru",           2,   0, thruStrMap,                            NULL          },                    // 149 Thru mode
     // 150 Compress
     {moduleTypeCompress,   paramTypeCommonDial,     {{  5,  -3}, { 7,  7}}, anchorBottomLeft,  "Thr",           43,  18, NULL,                                  NULL          },                    // 150
     {moduleTypeCompress,   paramTypeCommonDial,     {{ 20,  -3}, { 7,  7}}, anchorBottomLeft,  "Ratio",         67,  20, NULL,                                  NULL          },
@@ -2919,8 +2919,8 @@ const tParamLocation     paramLocationList[] = {
     {moduleTypeFltComb,    paramTypeCommonDial,     {{ 10,  -3}, { 7,  7}}, anchorBottomLeft,  "Pitch",        128,   0, NULL,                                  NULL          },               // 102 Pitch M
     {moduleTypeFltComb,    paramTypeMenu,           {{  3, -19}, { 7,  7}}, anchorBottomLeft,  "Kbt",            5,   0, offTo100KbStrMap,                      NULL          },               // 102 Kbt
     {moduleTypeFltComb,    paramTypeBipolar,        {{ 57, -17}, { 7,  7}}, anchorBottomLeft,  "FB",           128,  64, NULL,                                  NULL          },               // 102 FB
-    {moduleTypeFltComb,    paramTypeCommonDial,     {{ 62,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },               // 102 FB Mod
-    {moduleTypeFltComb,    paramTypeMenu,           {{ 68, -12}, { 7,  7}}, anchorBottomLeft,  NULL,             3,   0, fltPhaseTypeStrMap,                    NULL          },               // 102 Type
+    {moduleTypeFltComb,    paramTypeCommonDial,     {{ 62,  -3}, { 7,  7}}, anchorBottomLeft,  "FB M", 128,   0, NULL,                                  NULL          },               // 102 FB Mod
+    {moduleTypeFltComb,    paramTypeMenu,           {{ 69, -15}, { 7,  7}}, anchorBottomLeft,  NULL,             3,   0, fltPhaseTypeStrMap,                    NULL          },               // 102 Type
     {moduleTypeFltComb,    paramTypeCommonDial,     {{ 83,  -3}, { 7,  7}}, anchorBottomLeft,  "Level",        128, 127, NULL,                                  NULL          },               // 162 Level
     {moduleTypeFltComb,    paramTypeBypass,         {{ -3, -10}, { 5,  5}}, anchorBottomRight, NULL,             2,   1, NULL,                                  NULL          },               // 102 Bypass
     // 163 OscShpA
@@ -2967,10 +2967,10 @@ const tParamLocation     paramLocationList[] = {
     {moduleTypeModAHD,     paramTypeADRTime,        {{ 20, -17}, { 7,  7}}, anchorBottomLeft,  "Attack",       128,   0, NULL,                                  NULL          },                      // 46 Attack
     {moduleTypeModAHD,     paramTypeADRTime,        {{ 40, -17}, { 7,  7}}, anchorBottomLeft,  "Hold",         128,  32, NULL,                                  NULL          },                      // 46 Hold
     {moduleTypeModAHD,     paramTypeADRTime,        {{ 60, -17}, { 7,  7}}, anchorBottomLeft,  "Decay",        128,  14, NULL,                                  NULL          },                      // 46 Decay
-    {moduleTypeModAHD,     paramTypeCommonDial,     {{ 27,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },                      // 167 Attack M
-    {moduleTypeModAHD,     paramTypeCommonDial,     {{ 47,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },                      // 167 Hold M
-    {moduleTypeModAHD,     paramTypeCommonDial,     {{ 67,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },                      // 167 Attack M
-    {moduleTypeModAHD,     paramTypeMenu,           {{-20, -10}, { 7,  7}}, anchorBottomRight, NULL,             6,   0, posStrMap,                             NULL          },
+    {moduleTypeModAHD,     paramTypeCommonDial,     {{ 27,  -3}, { 7,  7}}, anchorBottomLeft,  "Attack M", 128,   0, NULL,                                  NULL          },                      // 167 Attack M
+    {moduleTypeModAHD,     paramTypeCommonDial,     {{ 47,  -3}, { 7,  7}}, anchorBottomLeft,  "Hold M", 128,   0, NULL,                                  NULL          },                      // 167 Hold M
+    {moduleTypeModAHD,     paramTypeCommonDial,     {{ 67,  -3}, { 7,  7}}, anchorBottomLeft,  "Decay M", 128,   0, NULL,                                  NULL          },                      // 167 Attack M
+    {moduleTypeModAHD,     paramTypeMenu,           {{-20, -15}, { 7,  7}}, anchorBottomRight, NULL,             6,   0, posStrMap,                             NULL          },
     {moduleTypeModAHD,     paramTypeToggle,         {{  3, -17}, { 7,  7}}, anchorBottomLeft,  NULL,             2,   1, kbStrMap,                              offOnColourMap},
     // 170 2-In
     {moduleType2toIn,      paramTypeMenu,           {{ 20,  -4}, { 7,  3}}, anchorBottomLeft,  "In from",        4,   0, twoToInSourceStrMap,                   NULL          },
@@ -2984,21 +2984,21 @@ const tParamLocation     paramLocationList[] = {
     {moduleTypeDlySingleA, paramTypeTime,           {{ 56,  -3}, { 7,  7}}, anchorBottomLeft,  "Time",         128,  64, NULL,                                  NULL          },    // 158 Time
     // 173 DlySingleB
     {moduleTypeDlySingleB, paramTypeTime,           {{ 56,  -3}, { 7,  7}}, anchorBottomLeft,  "Time",         128,  64, NULL,                                  NULL          },    // 158 Time
-    {moduleTypeDlySingleB, paramTypeCommonDial,     {{ 40,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,  64, NULL,                                  NULL          },    // 173 Time M
+    {moduleTypeDlySingleB, paramTypeCommonDial,     {{ 40,  -3}, { 7,  7}}, anchorBottomLeft,  "Time M", 128,  64, NULL,                                  NULL          },    // 173 Time M
     // 174 DelayDual
     {moduleTypeDelayDual,  paramTypeTime,           {{ 36,  -3}, { 7,  7}}, anchorBottomLeft,  "Time1",        128,  64, NULL,                                  NULL          },    // 174 Time
-    {moduleTypeDelayDual,  paramTypeCommonDial,     {{ 19,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,  64, NULL,                                  NULL          },    // 174 Time M
+    {moduleTypeDelayDual,  paramTypeCommonDial,     {{ 19,  -3}, { 7,  7}}, anchorBottomLeft,  "Time M", 128,  64, NULL,                                  NULL          },    // 174 Time M
     {moduleTypeDelayDual,  paramTypeTime,           {{ 70,  -3}, { 7,  7}}, anchorBottomLeft,  "Time2",        128,  64, NULL,                                  NULL          },    // 174 Time2
-    {moduleTypeDelayDual,  paramTypeCommonDial,     {{ 53,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,  64, NULL,                                  NULL          },    // 174 Time M
+    {moduleTypeDelayDual,  paramTypeCommonDial,     {{ 53,  -3}, { 7,  7}}, anchorBottomLeft,  "Time M", 128,  64, NULL,                                  NULL          },    // 174 Time M
     // 175 DelayQuad
     {moduleTypeDelayQuad,  paramTypeTimeClk,        {{ 19,  24}, { 7,  7}}, anchorTopLeft,     "Time1",        128,  64, NULL,                                  NULL          },    // 175 Time1
-    {moduleTypeDelayQuad,  paramTypeCommonDial,     {{ 19,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,  64, NULL,                                  NULL          },    // 175 Time1 M
+    {moduleTypeDelayQuad,  paramTypeCommonDial,     {{ 19,  -3}, { 7,  7}}, anchorBottomLeft,  "Time M", 128,  64, NULL,                                  NULL          },    // 175 Time1 M
     {moduleTypeDelayQuad,  paramTypeTimeClk,        {{ 36,  24}, { 7,  7}}, anchorTopLeft,     "Time2",        128,  64, NULL,                                  NULL          },    // 175 Time2
-    {moduleTypeDelayQuad,  paramTypeCommonDial,     {{ 36,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,  64, NULL,                                  NULL          },    // 175 Time2 M
+    {moduleTypeDelayQuad,  paramTypeCommonDial,     {{ 36,  -3}, { 7,  7}}, anchorBottomLeft,  "Time M", 128,  64, NULL,                                  NULL          },    // 175 Time2 M
     {moduleTypeDelayQuad,  paramTypeTimeClk,        {{ 53,  24}, { 7,  7}}, anchorTopLeft,     "Time3",        128,  64, NULL,                                  NULL          },    // 175 Time3
-    {moduleTypeDelayQuad,  paramTypeCommonDial,     {{ 53,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,  64, NULL,                                  NULL          },    // 175 Time3 M
+    {moduleTypeDelayQuad,  paramTypeCommonDial,     {{ 53,  -3}, { 7,  7}}, anchorBottomLeft,  "Time M", 128,  64, NULL,                                  NULL          },    // 175 Time3 M
     {moduleTypeDelayQuad,  paramTypeTimeClk,        {{ 70,  24}, { 7,  7}}, anchorTopLeft,     "Time4",        128,  64, NULL,                                  NULL          },    // 175 Time4
-    {moduleTypeDelayQuad,  paramTypeCommonDial,     {{ 70,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,  64, NULL,                                  NULL          },    // 175 Time4 M
+    {moduleTypeDelayQuad,  paramTypeCommonDial,     {{ 70,  -3}, { 7,  7}}, anchorBottomLeft,  "Time M", 128,  64, NULL,                                  NULL          },    // 175 Time4 M
     {moduleTypeDelayQuad,  paramTypeMenu,           {{ 19,  10}, { 7,  7}}, anchorTopLeft,     NULL,             2,   0, timeClkStrMap,                         NULL          },    // 175 Time/Clk
     // 176 DelayA
     {moduleTypeDelayA,     paramTypeTimeClk,        {{ 19,  -3}, { 7,  7}}, anchorBottomLeft,  "Time",         128,  64, NULL,                                  NULL          },    // 176 Time
@@ -3027,8 +3027,8 @@ const tParamLocation     paramLocationList[] = {
     {moduleTypeOperator,   paramTypeFreq,           {{ 36,  19}, { 7,  7}}, anchorTopLeft,     "Coarse",       128,   1, NULL,                                  NULL          },    // 180 Freq
     {moduleTypeOperator,   paramTypeInt,            {{ 52,  19}, { 7,  7}}, anchorTopLeft,     "Fine",         128,   0, NULL,                                  NULL          },    // 180 Freq
     {moduleTypeOperator,   paramTypeMenu,           {{ 68,  22}, { 7,  7}}, anchorTopLeft,     "Detune",        15,   7, detuneStrMap,                          NULL          },    // 180 FreqDetune
-    {moduleTypeOperator,   paramTypeMenu,           {{ 80,  54}, { 7,  7}}, anchorTopLeft,     "Vel",            8,   0, operator07StrMap,                      NULL          },    // 180 Vel
-    {moduleTypeOperator,   paramTypeMenu,           {{ 80,  63}, { 7,  7}}, anchorTopLeft,     "RateScale",      8,   0, operator07StrMap,                      NULL          },    // 180 RateScale
+    {moduleTypeOperator,   paramTypeMenu,           {{ 82,  53}, { 7,  7}}, anchorTopLeft,     "Vel",            8,   0, operator07StrMap,                      NULL          },    // 180 Vel
+    {moduleTypeOperator,   paramTypeMenu,           {{ 82,  63}, { 7,  7}}, anchorTopLeft,     "RateScale",      8,   0, operator07StrMap,                      NULL          },    // 180 RateScale
     {moduleTypeOperator,   paramTypeInt,            {{ 12,  75}, { 7,  7}}, anchorTopLeft,     "R1",           128,  90, NULL,                                  NULL          },    // 180 R1
     {moduleTypeOperator,   paramTypeInt,            {{ 21,  75}, { 7,  7}}, anchorTopLeft,     "L1",           128,  99, NULL,                                  NULL          },    // 180 L1
     {moduleTypeOperator,   paramTypeInt,            {{ 33,  75}, { 7,  7}}, anchorTopLeft,     "R2",           128,  80, NULL,                                  NULL          },    // 180 R2
@@ -3039,13 +3039,13 @@ const tParamLocation     paramLocationList[] = {
     {moduleTypeOperator,   paramTypeInt,            {{ 84,  75}, { 7,  7}}, anchorTopLeft,     "L4",           128,   0, NULL,                                  NULL          },    // 180 L4
     {moduleTypeOperator,   paramTypeMenu,           {{ 12,  -1}, { 7,  7}}, anchorBottomLeft,  "AMod",           8,   0, operator07StrMap,                      NULL          },    // 180 AMod
     {moduleTypeOperator,   paramTypeNoteDial,       {{ 36, 118}, { 7,  7}}, anchorTopLeft,     "BrPt",         128,  50, NULL,                                  NULL          },    // 180 BrPoint
-    {moduleTypeOperator,   paramTypeMenu,           {{ 12, 120}, { 7,  7}}, anchorTopLeft,     NULL,             4,   0, operatorDepthStrMap,                   NULL          },    // 180 LDepth Mode
+    {moduleTypeOperator,   paramTypeMenu,           {{ 10, 120}, { 7,  7}}, anchorTopLeft,     NULL,             4,   0, operatorDepthStrMap,                   NULL          },    // 180 LDepth Mode
     {moduleTypeOperator,   paramTypeMenu,           {{ 22, 120}, { 7,  7}}, anchorTopLeft,     "Ldepth",         8,   0, operator07StrMap,                      NULL          },    // 180 LDepth
-    {moduleTypeOperator,   paramTypeMenu,           {{ 52, 120}, { 7,  7}}, anchorTopLeft,     NULL,             4,   0, operatorDepthStrMap,                   NULL          },    // 180 RDepth Mode
+    {moduleTypeOperator,   paramTypeMenu,           {{ 50, 120}, { 7,  7}}, anchorTopLeft,     NULL,             4,   0, operatorDepthStrMap,                   NULL          },    // 180 RDepth Mode
     {moduleTypeOperator,   paramTypeMenu,           {{ 62, 120}, { 7,  7}}, anchorTopLeft,     "Rdepth",         8,   0, operator07StrMap,                      NULL          },    // 180 RDepth
     {moduleTypeOperator,   paramTypeInt,            {{ 76,  -3}, { 7,  7}}, anchorBottomLeft,  "Level",        128,  99, NULL,                                  NULL          },    // 180 Level
     {moduleTypeOperator,   paramTypeBypass,         {{ -3, -12}, { 5,  5}}, anchorBottomRight, "Bypass",         2,   1, NULL,                                  NULL          },    // 180 On/Off
-    {moduleTypeOperator,   paramTypeToggle,         {{ 80,  45}, { 7,  7}}, anchorTopLeft,     "KBEnv",          2,   1, offOnStrMap,                           offOnColourMap},    // 180 EnvLB
+    {moduleTypeOperator,   paramTypeToggle,         {{ 82,  44}, { 7,  7}}, anchorTopLeft,     "KBEnv",          2,   1, offOnStrMap,                           offOnColourMap},    // 180 EnvLB
     // 181 DlyEight
     {moduleTypeDlyEight,   paramTypeTime,           {{ 19,  -3}, { 7,  7}}, anchorBottomLeft,  "Time",         128,   0, NULL,                                  NULL          },    // 181 Time
     // 182 DlyStereo
@@ -3081,7 +3081,7 @@ const tParamLocation     paramLocationList[] = {
     // 187 Sw2-1M
     {moduleTypeSw2to1M,    paramTypeMenu,           {{ 37,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,             2,   0, offOnStrMap,                           NULL          },    // 187 Selector *** Needs new UI element
     // 188 ConstSwM
-    {moduleTypeConstSwM,   paramTypeCommonDial,     {{ 44,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,  64, NULL,                                  NULL          },    // 188 Level
+    {moduleTypeConstSwM,   paramTypeCommonDial,     {{ 44,  -3}, { 7,  7}}, anchorBottomLeft,  "Level", 128,  64, NULL,                                  NULL          },    // 188 Level
     {moduleTypeConstSwM,   paramTypeMenu,           {{ 28,  -1}, { 7,  7}}, anchorBottomLeft,  NULL,             2,   0, offOnStrMap,                           NULL          },    // 188 Selector *** needs new UI element
     {moduleTypeConstSwM,   paramTypeMenu,           {{ 12,  -1}, { 7,  7}}, anchorBottomLeft,  NULL,             2,   0, bipUniStrMap,                          NULL          },    // 188 Bip/Uni
     // 189 NoiseGate
@@ -3090,16 +3090,16 @@ const tParamLocation     paramLocationList[] = {
     {moduleTypeNoiseGate,  paramTypeStrMap,         {{ 28,  -3}, { 7,  7}}, anchorBottomLeft,  "Release",      128,  64, noise_gate_releaseStrMap,              NULL          },    // 189 Release
     {moduleTypeNoiseGate,  paramTypeBypass,         {{ -3,   0}, { 5,  5}}, anchorMiddleRight, "Bypass",         2,   1, NULL,                                  NULL          },    // 9 Bypass
     // 190 LfoB
-    {moduleTypeLfoB,       paramTypeLFORate,        {{ 40,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,  64, NULL,                                  NULL          },    // 26 Rate  *** Could have Freq but tied to Range
-    {moduleTypeLfoB,       paramTypeCommonDial,     {{ 30,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },    // 26 Rate M
+    {moduleTypeLfoB,       paramTypeLFORate,        {{ 41,  -3}, { 7,  7}}, anchorBottomLeft,  "Rate", 128,  64, NULL,                                  NULL          },    // 26 Rate  *** Could have Freq but tied to Range
+    {moduleTypeLfoB,       paramTypeCommonDial,     {{ 28,  -3}, { 7,  7}}, anchorBottomLeft,  "Rate M", 128,   0, NULL,                                  NULL          },    // 26 Rate M
     {moduleTypeLfoB,       paramTypeMenu,           {{ 40, -20}, { 7,  7}}, anchorBottomLeft,  NULL,             5,   1, rangeLfoStrMap,                        NULL          },    // 26 Range  (default 1 = Rate Lo)
-    {moduleTypeLfoB,       paramTypeMenu,           {{ 50, -10}, { 7,  7}}, anchorBottomLeft,  "Kbt",            5,   0, offTo100KbStrMap,                      NULL          },    // 26 Kbt
+    {moduleTypeLfoB,       paramTypeMenu,           {{ 30, -28}, { 7,  7}}, anchorBottomLeft,  "Kbt",            5,   0, offTo100KbStrMap,                      NULL          },    // 26 Kbt
     {moduleTypeLfoB,       paramTypeMenu,           {{ 60, -20}, { 7,  7}}, anchorBottomLeft,  NULL,             4,   0, lfoWaveStrMap,                         NULL          },    // 26 Wave
     {moduleTypeLfoB,       paramTypeMenu,           {{ 30, -20}, { 7,  7}}, anchorBottomLeft,  NULL,             2,   0, polyMonoStrMap,                        NULL          },    // 26 Mode
     {moduleTypeLfoB,       paramTypePhase,          {{ 77,  -3}, { 7,  7}}, anchorBottomLeft,  "Phase",        128,   0, NULL,                                  NULL          },    // 26 Phase
     {moduleTypeLfoB,       paramTypeBypass,         {{-10,  -3}, { 5,  5}}, anchorBottomRight, "Bypass",         2,   1, NULL,                                  NULL          },    // 26 Bypass
     {moduleTypeLfoB,       paramTypeMenu,           {{-17, -17}, { 7,  7}}, anchorBottomRight, NULL,             6,   4, posStrMap,                             NULL          },    // 26 OutType
-    {moduleTypeLfoB,       paramTypeCommonDial,     {{ 67,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,   0, NULL,                                  NULL          },    // 26 Phase M
+    {moduleTypeLfoB,       paramTypeCommonDial,     {{ 64,  -3}, { 7,  7}}, anchorBottomLeft,  "Phase M", 128,   0, NULL,                                  NULL          },    // 26 Phase M
     // 191 Unknown
     // 192 Phaser
     {moduleTypePhaser,     paramTypeMenu,           {{  3,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,             2,   0, phaserTypeStrMap,                      NULL          },                      // 192 Type
@@ -3134,19 +3134,19 @@ const tParamLocation     paramLocationList[] = {
     // 199 MonoKey
     {moduleTypeMonoKey,    paramTypeMenu,           {{ 54,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,             3,   0, monoKeyStrMap,                         NULL          },                      // 199 Priority
     // 200 RandomA
-    {moduleTypeRandomA,    paramTypeFreq,           {{ 50,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,  64, NULL,                                  NULL          },                      // 200 Rate
+    {moduleTypeRandomA,    paramTypeFreq,           {{ 50,  -3}, { 7,  7}}, anchorBottomLeft,  "Rate", 128,  64, NULL,                                  NULL          },                      // 200 Rate
     {moduleTypeRandomA,    paramTypeMenu,           {{ 30,   0}, { 7,  7}}, anchorBottomLeft,  NULL,             2,   0, polyMonoStrMap,                        NULL          },                      // 200 Poly/Mono mode
     {moduleTypeRandomA,    paramTypeMenu,           {{ 80,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,             3,   0, bipPosNegStrMap,                       NULL          },                      // 200 OutType
     {moduleTypeRandomA,    paramTypeMenu,           {{ 30,  -9}, { 7,  7}}, anchorBottomLeft,  NULL,             5,   1, rangeStrMap,                           NULL          },                      // 200 Range
     {moduleTypeRandomA,    paramTypeBypass,         {{ -3, -10}, { 5,  5}}, anchorBottomRight, "Bypass",         2,   1, NULL,                                  NULL          },                      // 26 Bypass
     {moduleTypeRandomA,    paramTypeMenu,           {{ 65,   1}, { 7,  7}}, anchorBottomLeft,  "Edge",           5,   4, edgeStepStrMap,                        NULL          },                      // 200 edge
-    {moduleTypeRandomA,    paramTypeMenu,           {{ 65,  -7}, { 7,  7}}, anchorBottomLeft,  "Step",           4,   3, rndStepProbStrMap,                     NULL          },                      // 200 step
+    {moduleTypeRandomA,    paramTypeMenu,           {{ 65,  -9}, { 7,  7}}, anchorBottomLeft,  "Step",           4,   3, rndStepProbStrMap,                     NULL          },                      // 200 step
     // 201 Red2Blue
     // 202 RandomB
-    {moduleTypeRandomB,    paramTypeFreq,           {{ 50,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,           128,  64, NULL,                                  NULL          },                     // 202 Rate
+    {moduleTypeRandomB,    paramTypeFreq,           {{ 50,  -3}, { 7,  7}}, anchorBottomLeft,  "Rate", 128,  64, NULL,                                  NULL          },                     // 202 Rate
     {moduleTypeRandomB,    paramTypeMenu,           {{ 30,   0}, { 7,  7}}, anchorBottomLeft,  NULL,             2,   0, polyMonoStrMap,                        NULL          },                     // 202 Poly/Mono mode
-    {moduleTypeRandomB,    paramTypeMenu,           {{ 40,  -7}, { 7,  7}}, anchorBottomLeft,  "Kbt",            5,   0, offTo100KbStrMap,                      NULL          },                     // 202 Kbt (five-way keyboard tracking, as the LFOs have - was a two-state toggle that could not reach the other three)
-    {moduleTypeRandomB,    paramTypeCommonDial,     {{ 10,  -3}, { 7,  7}}, anchorBottomLeft,  "Rate",         128,   0, NULL,                                  NULL          },                     // 202 Rate M
+    {moduleTypeRandomB,    paramTypeMenu,           {{ 36,  -7}, { 7,  7}}, anchorBottomLeft,  "Kbt",            5,   0, offTo100KbStrMap,                      NULL          },                     // 202 Kbt (five-way keyboard tracking, as the LFOs have - was a two-state toggle that could not reach the other three)
+    {moduleTypeRandomB,    paramTypeCommonDial,     {{ 10,  -3}, { 7,  7}}, anchorBottomLeft,  "Rate M",         128,   0, NULL,                                  NULL          },                     // 202 Rate M
     {moduleTypeRandomB,    paramTypeCommonDial,     {{ 65, -10}, { 7,  7}}, anchorBottomLeft,  "Step",         128, 127, NULL,                                  NULL          },                     // 202 Rate M
     {moduleTypeRandomB,    paramTypeBypass,         {{ -3, -10}, { 5,  5}}, anchorBottomRight, "Bypass",         2,   1, NULL,                                  NULL          },                     // 202 Bypass
     {moduleTypeRandomB,    paramTypeMenu,           {{ 80,  -3}, { 7,  7}}, anchorBottomLeft,  NULL,             3,   0, bipPosNegStrMap,                       NULL          },                     // 202 OutType
@@ -3321,7 +3321,7 @@ const tConnectorLocation connectorLocationList[] = {
     {moduleTypeOscMaster,   connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // Out
     // 28 Saturate
     {moduleTypeSaturate,    connectorDirIn,  connectorTypeControl, {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // 28 In
-    {moduleTypeSaturate,    connectorDirIn,  connectorTypeControl, {{ 35,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   }, // 28 Mod
+    {moduleTypeSaturate,    connectorDirIn,  connectorTypeControl, {{ 31,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   }, // 28 Mod
     {moduleTypeSaturate,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // 28 Out
     // 29 MetNoise
     {moduleTypeMetNoise,    connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--",            labelLocRight}, // 29 FreqMod
@@ -3355,7 +3355,7 @@ const tConnectorLocation connectorLocationList[] = {
     {moduleTypeEq3band,     connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // 33 Out
     // 34 ShpExp
     {moduleTypeShpExp,      connectorDirIn,  connectorTypeControl, {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // 34 In
-    {moduleTypeShpExp,      connectorDirIn,  connectorTypeControl, {{ 35,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   }, // 34 Mod
+    {moduleTypeShpExp,      connectorDirIn,  connectorTypeControl, {{ 31,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   }, // 34 Mod
     {moduleTypeShpExp,      connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // 34 Out
     // 35 Driver
     {moduleTypeDriver,      connectorDirIn,  connectorTypeAudio,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight}, // 35 In1
@@ -3400,7 +3400,7 @@ const tConnectorLocation connectorLocationList[] = {
     {moduleTypeLevMult,     connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 43 Out
     // 45 FltVoice
     {moduleTypeFltVoice,    connectorDirIn,  connectorTypeAudio,   {{ -3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 45 In
-    {moduleTypeFltVoice,    connectorDirIn,  connectorTypeControl, {{ 38,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },    // 45 Vowel
+    {moduleTypeFltVoice,    connectorDirIn,  connectorTypeControl, {{ 41,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },    // 45 Vowel
     {moduleTypeFltVoice,    connectorDirIn,  connectorTypeAudio,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },    // 45 FreqMod
     {moduleTypeFltVoice,    connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 45 Out
     // 46 EnvAHD
@@ -4093,7 +4093,7 @@ const tConnectorLocation connectorLocationList[] = {
     {moduleTypeLfoB,        connectorDirIn,  connectorTypeControl, {{ 15,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rate",          labelLocUp   },  // 190 Rate
     {moduleTypeLfoB,        connectorDirIn,  connectorTypeControl, {{ 22,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },  // 190 Ratevar
     {moduleTypeLfoB,        connectorDirIn,  connectorTypeControl, {{  3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rst",           labelLocUp   },  // 190 Reset
-    {moduleTypeLfoB,        connectorDirIn,  connectorTypeControl, {{ 60,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rate",          labelLocUp   },  // 190 PhaseM
+    {moduleTypeLfoB,        connectorDirIn,  connectorTypeControl, {{ 57,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,          labelLocUp   },  // 190 PhaseM
     {moduleTypeLfoB,        connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },  // 190 Out
     {moduleTypeLfoB,        connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },  // 190 Sync
     // 191 Unknown
@@ -4200,8 +4200,8 @@ const tModeLocation      modeLocationList[] = {
     {moduleTypeDlyStereo,  paramTypeMenu,   {{  3, 30}, { 7, 7}}, anchorTopLeft,     "Range", 3, 0, dlyStereoRangeStrMap}, // 182 Delay Range
     {moduleTypeDlyEight,   paramTypeMenu,   {{  3,  9}, { 7, 7}}, anchorTopLeft,     "Range", 7, 0, delayRangeStrMap    }, // 181 Delay Range
     {moduleTypeOscPM,      paramTypeMenu,   {{ 51, 10}, { 7, 7}}, anchorTopLeft,     "Wave",  2, 0, oscPmWaveStrMap     }, // 183 Wave
-    {moduleTypeRndClkB,    paramTypeMenu,   {{  3,  8}, { 7, 7}}, anchorTopLeft,     "Char",  2, 0, rndClkBCharStrMap   }, // 206 Character
-    {moduleTypeRndPattern, paramTypeToggle, {{  3,  8}, { 7, 7}}, anchorTopLeft,     "Wave",  2, 0, rndPatternWaveStrMap}, // 208 Wave
+    {moduleTypeRndClkB,    paramTypeMenu,   {{  3,  10}, { 7, 7}}, anchorTopLeft,     "Char",  2, 0, rndClkBCharStrMap   }, // 206 Character
+    {moduleTypeRndPattern, paramTypeToggle, {{  3,  10}, { 7, 7}}, anchorTopLeft,     "Wave",  2, 0, rndPatternWaveStrMap}, // 208 Wave
 };
 
 //{moduleTypeReverb,     paramTypeToggle, {{  3,    0}, {14, 7}}, anchorBottomLeft,  "Type",      4, 0, reverbTypeStrMap,    NULL          },

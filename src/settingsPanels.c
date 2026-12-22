@@ -104,7 +104,8 @@ static void build_note_visual_lines(const char * buf, double textW, double textH
     while (gNoteLineCount < MAX_NOTE_VISUAL_LINES) {
         int logicalEnd = pos;
 
-        while (logicalEnd < len && buf[logicalEnd] != '\r') {
+        // A line ends at \r, or at a \n that follows none, as another editor writes it
+        while (logicalEnd < len && buf[logicalEnd] != '\r' && !((buf[logicalEnd] == '\n') && ((logicalEnd == 0) || (buf[logicalEnd - 1] != '\r')))) {
             logicalEnd++;
         }
         int segStart   = pos;

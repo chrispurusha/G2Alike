@@ -661,6 +661,9 @@ typedef struct {
     uint32_t (*graphValue2)(tModuleKey key, tRectangle graphBox, tCoord pointer, int32_t item);
     uint32_t   param2;
     uint32_t   startValue2;      // for its undo
+    bool       morphMoved;       // the drag set a morph amount: which group, and what it was
+    uint32_t   morphGroup;
+    uint8_t    morphBefore;
     int32_t    graphItem;        // which point of its graph the handle is
     tRectangle graphBox;         // on screen, as the handle was drawn
 } tParamDragging;
@@ -808,6 +811,8 @@ typedef struct {
     uint32_t    paramNumLabels[MAX_NUM_PARAMETERS];
     bool        paramNameSet[MAX_NUM_PARAMETERS][MAX_NUM_LABELS];
     char        paramName[MAX_NUM_PARAMETERS][MAX_NUM_LABELS][PROTOCOL_PARAM_NAME_SIZE + 1];
+    char        samplePath[SAMPLER_PATH_SIZE];    // a Sampler's file, empty if none
+    uint32_t    samplePreset;
 } tClipboardModule;
 
 typedef struct {

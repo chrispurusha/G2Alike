@@ -279,8 +279,7 @@ by dragging from the body and confirming the module selects but does not move. T
 `drag_area_click_handler` is registered on `module->dragArea` (the title strip) and is the only thing
 that sets `gModuleDrag`, and the plug-in shares it.
 
-Still not carried over: the move is not recorded for **undo**. The application builds a
-`tUndoMoveEntry` on release; a plug-in has no undo stack, so that stayed behind.
+Undo came later: since 2026-12-22 the plug-in compiles `undo.c`, with one history per instance.
 
 **Dial dragging works**, 2026-08-08. The parameter-drag arm of `cursor_pos()` — 173 lines — moved
 into `canvasDrag.c` as `canvas_param_drag_motion()`, unchanged in behaviour. It learns from arguments

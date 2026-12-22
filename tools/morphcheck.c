@@ -62,6 +62,18 @@ void undo_push_param_change(tModuleKey key, uint32_t paramIndex, uint32_t variat
     (void)newValue;
 }
 
+bool undo_applying(void) {
+    return false;
+}
+
+void undo_begin_up_rates(uint32_t slot, uint32_t location) {
+    (void)slot;
+    (void)location;
+}
+
+void undo_commit_up_rates(void) {
+}
+
 typedef enum {
     eAxisVel = 0,
     eAxisKeyb,

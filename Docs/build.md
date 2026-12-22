@@ -49,6 +49,9 @@ libraries when they are out of date. See `SynthLib/Docs/build.md`.
 
 Open `G2Alike.xcodeproj` and build normally.
 
+Or, without opening Xcode, `./do-build`: a universal Release build that replaces `/Applications/G2Alike.app`
+(`--no-install` only builds; it never quits a running copy).
+
 ### 4. Code formatting (optional)
 
 After editing source files, run from the repository root:

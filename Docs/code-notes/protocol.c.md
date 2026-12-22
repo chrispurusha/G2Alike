@@ -242,6 +242,9 @@ after it de-rates) keeps showing whatever colour it inherited at creation, going
 Audio connectors are skipped — they're always top-rate, upRate never changes their
 colour (see effective_connector_type()'s own comment, moduleResourcesAccess.h).
 
+The G2 is sent the colour command, not a cable write: a write adds a second copy of a cable already there. The changes are kept
+for undo, and none are made while undo is putting a patch back (undo.c notes §13).
+
 ## 21. `write_bank_upload_file()`
 
 Writes a .pch2/.prf2 file from pre-serialized raw content taken directly off the wire during
@@ -349,13 +352,44 @@ saves are current and pass through. For format < 22:
   back to 0.
 - Morph amounts dropped on parameters that lost them (CtrlRcv, CtrlSend, NoteRcv, NoteSend, NoteZone and a few
   others); MIDI controllers dropped on CtrlRcv's and CtrlSend's.
-- Mix4-1S, saved without its Curve, takes it at its default. Only Mix4-1S: the first version extended every short
-  module to our table's count, which for type 121 is 39 where the G2 keeps 37 (80 of its own files), and the G2 then
-  refused the pushed slot (CT 2026-10-12: RedMonday_DZ "failed to load" from the file, yet played).
+- Mix4-1S, saved without its Curve, and Eq2Band, saved without its two Freqs, take them at their defaults. Only
+  these: the first version extended every short module to our table's count, which for type 121 is 39 where the G2
+  keeps 37 (80 of its own files), and the G2 then refused the pushed slot (CT 2026-10-12: RedMonday_DZ "failed to
+  load" from the file, yet played). Eq2Band seen in Koto (2026-12-22).
+- Four dials' morphs keep the END POINT they reached: new amount = law(clamp(old value + amount)) - law(old value)
+  (`scale_param()`, 2026-12-22; MorphingDrumDemo's six Glide morphs of 127 are 87 on the G2). Glide Time, LfoA and LfoC
+  Rate and FltHP Freq have this done whether or not the value itself moves, so a morph past the dial's end is
+  trimmed to it. LfoC's Rate on its Clk range keeps its value, where LfoA's does not.
+- The G2 loads formats 18, 19, 22 and 23 only. The older ones, and 20 and 21, have to be converted before a push.
+- FreqShift lost parameters 1 and 3 and took a new one at the end (1); outputs 0, 3 and 4 and input 2 went, and
+  cables on higher connectors moved down. RandomB lost parameter 8; RndClkB parameters 1 and 5, input 3 and the modes
+  above 1. Type 77 is dropped with its cables.
+
+Up to format 22 a file's Exclude From Mutation flags are not used: every module takes its type's default
+(`default_mutation_lock()`), as on the G2.
+
+Formats 13 to 18 take these first, in this order (`upgrade_module_to_19()`, 2026-12-22):
+- < 14: FltPhase loses parameters 9, 1 and 0 and gains 8-10 at 0; the outputs' Pad, Mix4-1C's 9 (0) and ModAmt's 3
+  (1) are added.
+- < 15: Mute became On/Off, so it is inverted (`kInverted15`, and the patch's own).
+- < 16: levels moved to a new law (`kLevelFrom15`; `kLevel16`, the patch Volume, and `kMixLevel16` unless the
+  mixer's curve is 1), FltLP's Freq as FltHP's above, Vocoder loses parameter 16, DelayB parameter 5 and input 1.
+- < 17: Glide loses parameter 2; drop-downs that lost settings are held at their last (`kLimited17`); StChorus's
+  Detune halves; OscC's and OscD's waves are reordered.
+- < 18: Digitizer loses parameters 3 and 4, PitchTrack 0.
+- < 19: the outputs' Pad is held at 1.
+Removing a parameter takes its morphs, labels, knobs (global ones too) and controllers with it and moves the higher
+ones down. A file of these formats may hold fewer variations; the ones it lacks start at the modules' defaults.
 CHECKED: BCHydro_DZLW's factory file, loaded and saved, now matches the G2's stored copy in every parameter, mode,
 morph, cable and controller (the selected variation and the MIDI channels are the G2's state, not content).
-NOT DONE: the format also reorders FreqShift's parameters, inputs and outputs, and removes one module type
-(Unknown77) - todo.
+CHECKED 2026-12-22 against the G2's own conversion, loaded from its banks: all 76 of its format 19 patches are identical
+(every variation, mode, morph, cable, knob and label; three have a FreqShift), as are nine of its ten format 18 and 19
+performances - RedDevil_DZ came up on another variation, its morphs the same in all of them. The G2 KEEPS DelayB's
+tempo sync, which the NordModularG2-Editor project's converted copies of the same files clear.
+The Exclude From Mutation defaults were checked the same day on 16 of its patches, eight in format 19 and eight in 22.
+NOT CHECKED ON THE G2: formats 13 to 17 (it does not load them), RandomB and RndClkB, and morphs on FltHP, LfoC and
+plain Glide that run past the dial's end (no stored patch has one). Two format 13 and two format 14 files come
+out the same as that project's converted copies.
 
 ## 29. Where one slot of a performance ends (`parse_perf()`)
 
@@ -386,3 +420,11 @@ played (the Mutator sets it when an audition starts, and a select from the G2 se
 so a push does not move the G2 off the audition and a saved patch reopens on a real variation. Files carry variations
 0-8 only (`NUM_VARIATIONS`); `write_param_list_variation()` and `write_morph_params_variation()` write one variation
 alone, for the audition dump (usbComms notes on `send_write_variation()`).
+
+## 32. Where the data ends (`protocol_read_limit()`, 2026-12-21)
+The section parsers read counts out of the data and trusted them, so a damaged patch read - and through a morph's
+variation number, wrote - outside its memory. In a plug-in that is the host's crash. `parse_patch()` and `parse_perf()`
+now set where their data ends; `read_bits()`, which every parser here uses, gives zero beyond it, and the loops that run
+on a count from the data stop there. The settings messages (`parse_synth_settings()`, `parse_performance_settings()`)
+come only from the G2 and set no limit. A module type the tables do not have loads as type 0. Nothing here may end the
+process: the plug-in is inside somebody's host.

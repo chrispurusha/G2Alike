@@ -62,138 +62,6 @@ bool g2_take_gui_message(tMessageContent * out) {
     return true;
 }
 
-void undo_push_param_change(tModuleKey key, uint32_t paramIndex, uint32_t variation, uint32_t oldValue, uint32_t newValue) {
-    (void)key;
-    (void)paramIndex;
-    (void)variation;
-    (void)oldValue;
-    (void)newValue;
-}
-
-void undo_push_mode_change(tModuleKey key, uint32_t modeIndex, uint32_t oldValue, uint32_t newValue) {
-    (void)key;
-    (void)modeIndex;
-    (void)oldValue;
-    (void)newValue;
-}
-
-void undo_push_param_block(tModuleKey key, uint32_t variation, uint32_t count, const uint8_t * oldValues, const uint8_t * newValues) {
-    (void)key;
-    (void)variation;
-    (void)count;
-    (void)oldValues;
-    (void)newValues;
-}
-
-void undo_push_delete_selection(void) {
-}
-
-// The Undo/Redo buttons on the top bar call these. There is no undo stack in the plug-in, so they
-// draw and click but do nothing — which is at least honest, and the buttons are part of the
-// application's bar rather than something added here.
-void undo_undo(void) {
-}
-
-void undo_redo(void) {
-}
-
-// The rest of the undo surface, reached from menus.c. Same reasoning as the pushes above: there is
-// no undo stack here, and the begin/commit pairs bracket edits that simply are not recorded.
-void undo_push_create_module(tModuleKey key, tUndoMoveEntry * displaced, uint32_t displacedCount) {
-    (void)key;
-    (void)displaced;
-    (void)displacedCount;
-}
-
-void undo_push_module_colour(tModuleKey key, uint32_t oldColour, uint32_t newColour) {
-    (void)key;
-    (void)oldColour;
-    (void)newColour;
-}
-
-void undo_push_module_exclude(tModuleKey key, uint8_t oldValue, uint8_t newValue) {
-    (void)key;
-    (void)oldValue;
-    (void)newValue;
-}
-
-// The name fields' commits, reached through textEdit.c
-void undo_push_module_name(tModuleKey key, const char * oldName, const char * newName) {
-    (void)key;
-    (void)oldName;
-    (void)newName;
-}
-
-void undo_push_param_name(tModuleKey key, uint32_t paramIndex, uint32_t labelIndex, const char * oldName, bool oldSet,
-                          const char * newName, bool newSet) {
-    (void)key;
-    (void)paramIndex;
-    (void)labelIndex;
-    (void)oldName;
-    (void)oldSet;
-    (void)newName;
-    (void)newSet;
-}
-
-void undo_push_patch_name(uint32_t slot, const char * oldName, const char * newName) {
-    (void)slot;
-    (void)oldName;
-    (void)newName;
-}
-
-void undo_push_perf_name(const char * oldName, const char * newName) {
-    (void)oldName;
-    (void)newName;
-}
-
-void undo_push_patch_descr(uint32_t slot, uint8_t which, uint8_t oldValue, uint8_t newValue) {
-    (void)slot;
-    (void)which;
-    (void)oldValue;
-    (void)newValue;
-}
-
-// The Performance Settings panel's edits. It joined this build on 2026-09-16 with the rest of the
-// settings-family panels, and undo.c is still the application's alone.
-void undo_push_perf_setting(uint8_t which, int32_t slot, uint8_t oldValue, uint8_t newValue) {
-    (void)which;
-    (void)slot;
-    (void)oldValue;
-    (void)newValue;
-}
-
-void undo_push_knob(uint32_t slot, uint32_t idx1, const tKnob * before1, const tKnob * after1,
-                    int32_t idx2, const tKnob * before2, const tKnob * after2) {
-    (void)slot;
-    (void)idx1;
-    (void)before1;
-    (void)after1;
-    (void)idx2;
-    (void)before2;
-    (void)after2;
-}
-
-void undo_begin_cable_edit(uint32_t slot, uint32_t location) {
-    (void)slot;
-    (void)location;
-}
-
-void undo_commit_cable_edit(void) {
-}
-
-void undo_begin_global_knob_edit(void) {
-}
-
-void undo_commit_global_knob_edit(void) {
-}
-
-void undo_begin_midi_cc_edit(uint32_t slot) {
-    (void)slot;
-}
-
-void undo_commit_midi_cc_edit(void) {
-}
-
 // A device operation starting or finishing. The plug-in never performs one — there is no G2 — but
 // menuActions.c references these unconditionally.
 void device_op_begin(const char * label) {
@@ -203,7 +71,7 @@ void device_op_begin(const char * label) {
 void device_op_end(void) {
 }
 
-// save_zoom_factor() is REAL now — persistence.c is linked, so zoom persists here as it does in the
+// save_zoom_factors() is REAL now — persistence.c is linked, so zoom persists here as it does in the
 // application.
 
 // The application's Controls menu calls this when the dial mode changes. Route it to the plug-in's
@@ -226,25 +94,6 @@ int32_t midi_input_last_cc(void) {
     return -1;
 }
 
-void undo_push_paste(uint32_t slot, uint32_t location, uint32_t anchorCol, uint32_t anchorRow,
-                     tModuleKey * pastedKeys, uint32_t pastedCount,
-                     tClipboardModule * clipModules, uint32_t clipModuleCount,
-                     tClipboardCable * clipCables, uint32_t clipCableCount,
-                     tUndoMoveEntry * displaced, uint32_t displacedCount) {
-    (void)slot;
-    (void)location;
-    (void)anchorCol;
-    (void)anchorRow;
-    (void)pastedKeys;
-    (void)pastedCount;
-    (void)clipModules;
-    (void)clipModuleCount;
-    (void)clipCables;
-    (void)clipCableCount;
-    (void)displaced;
-    (void)displacedCount;
-}
-
 // open_toggle_menu(), open_mode_toggle_menu() and find_unique_module_id() are NO LONGER STUBS —
 // menus.c is linked in now, so the drop-down a toggle or menu parameter opens is the application's
 // own. It was stubbed only while SynthLib's context-menu system could not be linked.
@@ -262,13 +111,5 @@ void wake_glfw(void) {
 void notify_full_patch_change(void) {
     gLocation = locationVa;
     synthlib_request_redraw();
-}
-
-// notes §9
-void undo_push_module_replace(tModuleKey key, const tClipboardModule * before,
-                              const tClipboardModule * after) {
-    (void)key;
-    (void)before;
-    (void)after;
 }
 

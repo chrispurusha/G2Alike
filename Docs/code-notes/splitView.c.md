@@ -101,10 +101,8 @@ in selection_add_rect().
 
 ## 11. `split_view_zoom_to_fit()`
 
-The zoom at which every module in every VISIBLE pane is on screen at once. One zoom serves both
-panes — it is a property of the canvas, not of a pane — so the answer is the SMALLEST any pane
-asks for: whichever area has to shrink furthest sets the figure, and the other then has room to
-spare. A collapsed pane asks for nothing, since no zoom would make it visible.
+Each visible area gets the zoom at which all of its own modules are on screen (§14). A collapsed area asks for nothing, since no
+zoom would make it visible.
 
 Fitted to the SPAN of the modules, not to their distance from the canvas origin, and on both axes
 rather than just the wider one. A patch parked out at column 4 with nothing to its left is no
@@ -137,3 +135,10 @@ THE SEND IS AT THE END, ONCE. Both legs go through set_bar_position(), which app
 asks for a redraw but deliberately does not transmit - barPosition is patch data, so a drag would
 otherwise write a patch descriptor per frame. A keypress is a whole gesture in itself, so the flush
 belongs here. In the plug-in the send is a no-op stub, which costs nothing.
+
+## 14. Each area has its own zoom (2026-12-22)
+
+The Voice and FX areas zoom apart; before this one zoom served both. The zoom is a field of SynthLib's pane, so `scale()` and
+`get_zoom_factor()` answer for the current pane, and code that measures a module must have its pane set. Cmd + wheel zooms the
+area under the pointer, Zoom In and Zoom Out the area last clicked, Reset and Zoom to Fit both. The settings file holds
+`zoomFactor` (Voice) and `zoomFactorFx`, which starts from the Voice value.

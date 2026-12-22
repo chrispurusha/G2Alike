@@ -47,6 +47,18 @@ void undo_push_param_change(tModuleKey key, uint32_t paramIndex, uint32_t variat
     (void)newValue;
 }
 
+bool undo_applying(void) {
+    return false;
+}
+
+void undo_begin_up_rates(uint32_t slot, uint32_t location) {
+    (void)slot;
+    (void)location;
+}
+
+void undo_commit_up_rates(void) {
+}
+
 static uint64_t sHash   = FNV_OFFSET;
 static double   sTime   = 0.0;    // seconds inside sound_engine_render(), across every patch of a run
 static uint32_t sBlocks = 0;

@@ -46,7 +46,7 @@ void setup_main_menu(void);
 // setup_main_menu() right after prefs_init(). Implemented in persistence.c.
 void load_saved_settings(void);
 
-void save_zoom_factor(double zoom);
+void save_zoom_factors(void);
 
 // Controls > Scroll Speed and Zoom Speed: how far one wheel notch moves, 1 to 10, 10 being the full
 // step (WHEEL_SCROLL_STEP, ZOOM_DELTA) and each level a tenth of it. Kept in G2Alike's settings file.
@@ -78,7 +78,18 @@ void sampler_choose_begin(tModuleKey key);
 void sampler_preset_choose(tModuleKey key, uint32_t preset);
 void sampler_choose_open(void);
 // persistence.c - the sample browser remembers its own folder, apart from the patch browser's
-void file_browser_for_samples(bool samples);
+typedef enum {
+    eBrowserPatches,
+    eBrowserSamples,
+    eBrowserBlocks
+} tBrowserFolder;
+
+void file_browser_folder(tBrowserFolder folder);
+
+// The folder the blocks panel lists, "" until there is one; the last sets it from a saved block if there is none
+const char * blocks_folder(void);
+void save_blocks_folder(const char * path);
+void blocks_folder_from_file(const char * path);
 // THE KIND IS PASSED IN, NOT INFERRED. These used to read gGlobalSettings.perfMode, which made the
 // operation follow the G2's mode rather than the menu item the user picked - and meant that in
 // Performance mode a slot's own patch could not be saved to a file at all. See code-notes §14.

@@ -27,11 +27,12 @@ if ($Bump -in 'major', 'minor', 'patch', 'beta', 'final') {
     if (-not $latest) { throw "no existing V* tag to bump from - give an explicit version" }
     if ($latest -notmatch '^[Vv](\d+)\.(\d+)\.(\d+)(-beta\.(\d+))?$') { throw "newest tag '$latest' cannot be bumped" }
     $ma = [int]$Matches[1]; $mi = [int]$Matches[2]; $pa = [int]$Matches[3]; $be = $Matches[5]
+    $start = if ($be) { 1 } else { $null }   # from a finished version, a finished one
     switch ($Bump) {
-        'major' { $ma++; $mi = 0; $pa = 0; $be = 1 }
-        'minor' { $mi++; $pa = 0; $be = 1 }
-        'patch' { $pa++; $be = 1 }
-        'beta'  { if (-not $be) { throw "'$latest' has no -beta.n to bump; use 'patch'" }; $be = [int]$be + 1 }
+        'major' { $ma++; $mi = 0; $pa = 0; $be = $start }
+        'minor' { $mi++; $pa = 0; $be = $start }
+        'patch' { $pa++; $be = $start }
+        'beta'  { if (-not $be) { throw "'$latest' is finished: use patch, minor or major, or give a first beta such as $ma.$mi.$($pa + 1)-beta.1" }; $be = [int]$be + 1 }
         'final' { $be = $null }
     }
     $newTag = if ($be) { "V$ma.$mi.$pa-beta.$be" } else { "V$ma.$mi.$pa" }

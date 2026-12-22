@@ -284,3 +284,20 @@ constant: restore the block, `reverb_step()`, the IR renderer and the node field
 | 180 | Morph group amounts (§26.4) | always the controller - the patch's knobs (Morph module params 0-7) and modes (8-15) never read; groups 7 and 8 never moved | each group's mode: Knob uses the knob (dial/127, every voice alike), otherwise the controller as before; G.Wh1 (group 5, mode 2) and G.Wh2 (group 8) from CC 96/97 | `9a1b8a0` `src/soundEngine.c` `param_value()` |
 | 181 | Flanger Range and FB (§70.2) | the dial's value straight into the delay word and the feedback gain each snapshot | glide to it over 125 ms as every dial does (notes §61), per FX instance in tFxBufState | 647257b |
 | 182 | OscA-OscDual Tune in Partial, 1-32 (§6.1a) | `0.005 x (5.153/0.005)^((tune-1)/31)` Hz, end points only | the Freq scale's note 4(tune - 1) divided by 2048, `440 x 2^((4(tune-1) - 69)/12) / 2048`: 0.0040 Hz at 1, 5.150 Hz at 32; the old law was up to 25 % fast at the bottom | `2e6bdd2` (G2AlikeMaths) `engine/soundEngine.c` `osc_base_pitch()` |
+
+## 2026-12-22
+
+| # | What | Old | New | Old code at |
+|---|---|---|---|---|
+| 183 | Operator outside a DXRouter (§14.7) | not played | a node of its own, reading its own Gate, Note, Vel and FM jacks | `d5ab7e6` (G2AlikeMaths) `engine/soundEngine.c` `module_kind()`, `dx_build()` |
+| 184 | Operator Pitch and Freq jacks (§14.6) | Pitch a linear factor 2u in place of the key, Freq ignored | Pitch in semitones on top of the key, Freq the linear factor 2u - measured on the G2 | `d5ab7e6` (G2AlikeMaths) `engine/soundEngine.c` `dx_step()` |
+| 185 | Operator Fixed with Kbt on (§14.5) | the fixed frequency whatever the key | follows the key from E4 - measured on the G2 | `d5ab7e6` (G2AlikeMaths) `engine/soundEngine.c` `dx_step()` |
+| 186 | ClkDiv (§38.4) | Toggled rests low, flips on every nth edge; Rst waits for the next rising Clk edge | Toggled counts edges round 2n, high below n, so it rests high; Rst sets the count at once (2n - 1 Toggled, 0 Gated) | `d5ab7e6` (G2AlikeMaths) `engine/soundEngine.c` the ClkDiv step |
+| 187 | OscA-OscD square, narrow pulses (§6.3b) | both edges rounded at once, silent at Shape 127 | only the nearer edge rounded, a click left at Shape 127 - measured on the G2 | `d5ab7e6` (G2AlikeMaths) `engine/soundEngine.c` `osc_offset_pulse()` |
+| 188 | OscA-OscD and shape oscillators past the top (§6.4a) | silent above half the engine's rate | the increment stops at 48 kHz and FM is added after | `d5ab7e6` (G2AlikeMaths) `engine/soundEngine.c` `oscillator_step()` |
+| 189 | An idle voice's Operators (§14.2a) | rest at the levels the NEW note gives | rest at those of the voice's own last note, or the note saved with the patch | `d5ab7e6` (G2AlikeMaths) `engine/soundEngine.c` `dx_step()` |
+| 190 | OscA-OscD steps (§6.3c) | rounded over exactly 2 samples at every pitch | the slope in coarse steps, about 3x too steep from 24 kHz up | `d5ab7e6` (G2AlikeMaths) `engine/soundEngine.c` `osc_offset_pulse()`, `OSC_EDGE_SAMPLES` |
+| 191 | Triangle corners (§6.3c) | a cubic with a fitted limit, 2 on OscA/OscB and 1 on OscC/OscD/OscPM | w/2 x near^2 within one sample, flat on OscA/OscB | `d5ab7e6` (G2AlikeMaths) `engine/soundEngine.c` `osc_corner()`, `OSC_CORNER_LIMIT_*` |
+| 192 | Oscillator Pitch inputs (§6.4b) | no limit, no steps | their sum stops at +-64 semitones and moves in 1/128 semitone, before key and Tune | `d5ab7e6` (G2AlikeMaths) `engine/soundEngine.c` `osc_frequency_hz()` |
+| 193 | Pitch Stick morph group (§26.5) | only the plug-in's P.Stick parameter moved it, 0 to 1 | the pitch bend moves it too, -1 to 1 | `d5ab7e6` (G2AlikeMaths) `engine/soundEngine.c` `morph_amount()` |
+| 194 | Control Pedal morph group | CC 4 | CC 11, the expression pedal in the manual's list | `d5ab7e6` (G2AlikeMaths) `src/g2alikemaths.c`; G2Alike `src/midiInput.c`, `plugin/g2Plugin.c` |

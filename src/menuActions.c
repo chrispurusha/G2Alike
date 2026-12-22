@@ -29,6 +29,7 @@
 #include "misc.h"
 #include "defs.h"
 #include "types.h"
+#include "undo.h"
 #include "globalVars.h"
 #include "dataBase.h"
 #include "graphics.h"
@@ -354,8 +355,11 @@ void file_menu_new_patch(void) {
     tMessageContent messageContent = {0};
 
     // notes §11
+    undo_begin_patch_edit((uint32_t)gSlot);
+
     if (!device_ready()) {
         init_patch(gSlot);
+        undo_commit_patch_edit();
         notify_full_patch_change();
         synthlib_request_redraw();
         wake_glfw();
@@ -635,7 +639,7 @@ void restore_menu_everything(void) {
 static tModuleKey sSampleTarget;
 
 static void sampler_chosen(const char * path) {
-    file_browser_for_samples(false);
+    file_browser_folder(eBrowserPatches);
 
     if (path == NULL) {
         return;     // cancelled
@@ -651,11 +655,13 @@ static void sampler_chosen(const char * path) {
         show_alert("Choose Sample", "That file could not be read as a sample file - a Nord .nsmp or .nsmp4, or an E-mu Emulator X bank (.exb, with its SamplePool folder beside it). The Sampler keeps the file it had.");
         return;
     }
+    undo_begin_patch_edit(sSampleTarget.slot);
 
     if (!sampler_file_set(sSampleTarget, path)) {
         show_alert("Choose Sample", "Too many Samplers have files - the limit is 32.");
         return;
     }
+    undo_commit_patch_edit();
     sound_engine_update_from_patch();
     synthlib_request_redraw();
 }
@@ -667,7 +673,9 @@ void sampler_preset_choose(tModuleKey key, uint32_t preset) {
     if ((module == NULL) || (module->type != moduleTypeSampler)) {
         return;
     }
+    undo_begin_patch_edit(key.slot);
     sampler_preset_set(key, preset);
+    undo_commit_patch_edit();
     (void)nord_sample_get(sampler_file(key), preset);
     sound_engine_update_from_patch();
     synthlib_request_redraw();
@@ -683,6 +691,6 @@ void sampler_choose_begin(tModuleKey key) {
 }
 
 void sampler_choose_open(void) {
-    file_browser_for_samples(true);
+    file_browser_folder(eBrowserSamples);
     open_file_browser_read(sampler_chosen);
 }

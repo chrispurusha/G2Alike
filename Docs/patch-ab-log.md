@@ -46,3 +46,22 @@ Out 1/2.
 | Basslines FM4 | engine not as bright | held balance within 2 dB; the G2's tail after release is the same kind as basic sequence's. Ruled out by test patches on the G2: the main envelope's release (its own Shape and times), the voice Chorus, polyphony, the delay (cable removed - the tail stays), the bypassed reverb. Take-to-take spread of the tail is large (5-10 dB) | Open |
 | BassVaria NL3 | - | the "5-7 dB low above 1 kHz" of the first take is at the capture's noise floor - not a finding | Withdrawn |
 
+## 2026-12-22 - patches stored in the G2, by capture
+
+Notes 48, 60 and 72 at velocity 127, held 1 s, slot B, the G2 on the QU-24 (inputs 5/6, low-shelf corrected), the
+engine rendered after a 3 s run-in. Engine less G2 is 14.15 dB on a plain OscB. The G2's master clock was stopped.
+
+| Patch | Heard (CT) | Found | State |
+|---|---|---|---|
+| Select120_DZ | - | 4-17 dB low in the treble: 12 sequencers, the engine ran 8. Now 16 (§58): 2-8 kHz within about 2.3 dB | Fixed |
+| my drum seq3soft | - | silent: its reverb returns to the Voice area on a bus (notes §222a), and its main Out was past the four-Out limit (notes §22). Now within 0.1 dB in level | Fixed |
+| my drum seq | - | silent: the same two faults, and the note it sends as it loads was missing: a Toggled ClkDiv rests high with the clock stopped (reference §38.4). Now within 3 dB in level, near the G2's own spread between takes | Fixed |
+| dumb blips | - | variation 1 within 0.3 dB. Its fifth Out was dropped (notes §22). Variation 3 differs from load to load on both, by the free phases of four oscillators | Matches |
+| Arpeggiaperc, FlamChimes1 | - | mostly within 2 dB, inside the G2's own spread between takes | Matches |
+| Feng Shui, RedSky, No matter_DZ, Strings & Pads NL, VintageOrgan2 | - | three takes each: no further apart than the G2's own takes | Matches |
+| Transporter, Koto, Lead a la Wheel, Sasquatch | - | large differences in some bands in a single take; not repeated | Open |
+| FM Basses | - | silent on the engine: Operators without a DXRouter were not played (reference §14.7). Now within 0.3 dB in level at three keys | Fixed |
+| FM-LandScapes | - | silent for the same reason; then its Pitch and Freq jacks (§14.6), a full-Shape pulse (§6.3b) and an oscillator past 48 kHz (§6.4a). With its slow LFOs unplugged each of the two voices they sweep matches the G2; as written 8 kHz read 3-8 dB low: an oscillator above 24 kHz leaves a click each cycle (§6.3c), and the Pitch inputs stop at 64 semitones (§6.4b). Now 1-8 kHz within 0.3 dB; the lowest bands vary by up to 10 dB between the G2's own notes | Fixed |
+| Robotico | - | its Operator, gated from a sequencer, plays (§14.7): level within 1.1 dB, bands mostly inside the G2's spread between takes | Fixed |
+| Mixturtrautonium | - | level within 1.6 dB, but 2-9 dB brighter above 500 Hz at keys 48 and 60, and the G2 varied from note to note where the engine did not: an idle voice rests at its own last note (§14.2a). Now 500 Hz-8 kHz within 2 dB over five notes | Fixed |
+| organ 4 my drum, economic choir, Addi-bells, prophet 5(defaul, Devine moods, DreamPad DLX, Basics NL2, EavyLeads NL2, TiluLead, mulch control, PitchPlay | - | silent on the engine and on the G2 at note 60, on the stored variation | Matches |

@@ -57,12 +57,20 @@ extern "C" {
 // Suppresses a spurious leftUp event after dismissing the notes editor by
 // clicking outside it — prevents immediately re-triggering topbar controls.
 
+static void begin_patch_dial(uint32_t moduleIndex, uint32_t paramIndex) {
+    uint32_t slot = (uint32_t)gPatchParamsEdit.slot;
+
+    undo_begin_dial_edit((tModuleKey){slot, (uint32_t)locationMorph, moduleIndex}, paramIndex, patch_settings_variation(slot));
+}
+
 static bool check_ss_section(tCoord coord, const tSynthSettingItem * items, int count) {
     int i = 0;
 
     for (i = 0; i < count; i++) {
         if (within_rectangle(coord, *items[i].rect)) {
+            undo_begin_settings_edit();
             items[i].act(below_rect(*items[i].rect));
+            undo_commit_settings_edit();   // nothing when it opened a list: that commits its own choice
             return true;
         }
     }
@@ -135,9 +143,11 @@ bool handle_patch_notes_mouse(tCoord coord, tMouseButton mouseButton) {
             if (newSize > PATCH_NOTES_SIZE) {
                 newSize = PATCH_NOTES_SIZE;
             }
+            undo_begin_patch_edit((uint32_t)gPatchNotesEdit.slot);
             memcpy(gPatchNotes[gPatchNotesEdit.slot], gPatchNotesEdit.buffer, newSize);
             gPatchNotes[gPatchNotesEdit.slot][newSize] = '\0';
             gPatchNotesSize[gPatchNotesEdit.slot]      = newSize;
+            undo_commit_patch_edit();
             gPatchNotesEdit.active                     = false;
 
             msg.cmd                                    = eMsgCmdWritePatch;
@@ -179,6 +189,7 @@ bool handle_perf_settings_mouse(tCoord coord, tMouseButton mouseButton) {
             gPerfSettingsPanelRects.closePressed = true;
         } else if (within_rectangle(coord, gPerfSettingsPanelRects.masterClock)) {
             gPerfTempoDragging = true;
+            undo_begin_settings_edit();
 
             if (synthlib_dial_mode() != eDialModeRotary) {
                 canvas_drag_begin();
@@ -282,18 +293,21 @@ bool handle_patch_params_mouse(tCoord coord, tMouseButton mouseButton) {
             gPatchParamClosePressed = true;
         } else if (within_rectangle(coord, gPatchParamRects[pPVibratoAmount])) {
             gVibAmountDragging = true;
+            begin_patch_dial(patchModuleVibrato, VIBRATO_DEPTH);
 
             if (synthlib_dial_mode() != eDialModeRotary) {
                 canvas_drag_begin();
             }
         } else if (within_rectangle(coord, gPatchParamRects[pPVibratoRate])) {
             gVibRateDragging = true;
+            begin_patch_dial(patchModuleVibrato, VIBRATO_RATE);
 
             if (synthlib_dial_mode() != eDialModeRotary) {
                 canvas_drag_begin();
             }
         } else if (within_rectangle(coord, gPatchParamRects[pPGlideTime])) {
             gGlideTimeDragging = true;
+            begin_patch_dial(patchModuleGlide, GLIDE_SPEED);
 
             if (synthlib_dial_mode() != eDialModeRotary) {
                 canvas_drag_begin();

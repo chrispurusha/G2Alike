@@ -68,3 +68,7 @@ Plenty of keyboards send this instead of channel pressure, and an MPE controller
 send either. The engine has a single voice, so only the note actually sounding is
 allowed to move the morph; without that test a key still held underneath would fight
 the one being played.
+
+## 7. `MIDI_CC_CTRL_PEDAL` is 11 (2026-12-22)
+The manual's MIDI controller list gives the expression pedal as CC 11. CC 4 was used until this date, here, in the
+plug-in's mapping and in G2AlikeMaths, so a pedal sending 11 did nothing.

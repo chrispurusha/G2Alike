@@ -199,72 +199,49 @@ void engine_only_header_apply(uint32_t slot, const uint8_t * header, size_t leng
     }
 }
 
-int write_database_to_file(const char * filepath, uint32_t slot) {
-    FILE *    file           = NULL;
-    //uint8_t ch          = 0;
-    size_t    writtenSize    = 0;
-    char      charBuff[1024] = {0};
-    char      eol[]          = {0x0d, 0x0a, 0x00};
-    uint8_t * buff           = NULL;
-    uint32_t  bitPos         = 0;
-    uint32_t  calcCrc        = 0;
+// notes §5 - the whole .pch2 image, or .pchx when `extended`, in a buffer the caller frees. NULL on failure.
+uint8_t * write_patch_to_memory(uint32_t slot, bool extended, size_t * sizeOut) {
+    static const char base[]   = "Version=Nord Modular G2 File Format 1\r\n"
+                                 "Type=Patch\r\n"
+                                 "Version=23\r\n"
+                                 "Info=BUILD 320\r\n";
+    size_t            headSize = sizeof(base) + (extended ? (MAX_SAMPLER_FILES * (SAMPLER_PATH_SIZE + 64u)) : 0u);   // a Sample= and a SamplePreset= line each
+    char *            header   = (char *)malloc(headSize);
+    size_t            headLen  = 0;
+    uint32_t          bitPos   = 0;
+    uint32_t          calcCrc  = 0;
+    // calloc, not malloc and memset: the work buffer is large, and zeroed pages cost nothing until used
+    uint8_t *         buff     = (uint8_t *)calloc(1, PATCH_FILE_SIZE);
 
-    file = fopen(filepath, "wb");
+    *sizeOut = 0;
 
-    if (!file) {
-        LOG_ERROR("Error opening file\n");
-        return EXIT_FAILURE;
-    }
-    // Couldn't really find a nice way to construct the write buffer, so allocating on the heap
-    buff = (uint8_t *)malloc(PATCH_FILE_SIZE);
-
-    if (buff == NULL) {
+    if ((buff == NULL) || (header == NULL)) {
         LOG_ERROR("Failed to allocate buffer\n");
-        fclose(file);
-        return EXIT_FAILURE;
+        free(buff);
+        free(header);
+        return NULL;
     }
-    memset(buff, 0, PATCH_FILE_SIZE);
-
-    // Header text, which seems to be constant across latest patch files
-    snprintf(charBuff, sizeof(charBuff) - 1, "Version=Nord Modular G2 File Format 1");
-    fwrite(charBuff, 1, strlen(charBuff), file);
-    fwrite(eol, 1, strlen(eol), file);
-    snprintf(charBuff, sizeof(charBuff) - 1, "Type=Patch");
-    fwrite(charBuff, 1, strlen(charBuff), file);
-    fwrite(eol, 1, strlen(eol), file);
-    snprintf(charBuff, sizeof(charBuff) - 1, "Version=23");
-    fwrite(charBuff, 1, strlen(charBuff), file);
-    fwrite(eol, 1, strlen(eol), file);
-    snprintf(charBuff, sizeof(charBuff) - 1, "Info=BUILD 320");
-    fwrite(charBuff, 1, strlen(charBuff), file);
-    fwrite(eol, 1, strlen(eol), file);
+    headLen  = (size_t)snprintf(header, headSize, "%s", base);
 
     // notes §2 - a .pchx names its engine-only modules' files here, and keeps those modules below
-    bool extended = has_suffix(filepath, PCHX_EXTENSION);
+    for (uint32_t i = 0; extended && (i < MAX_SAMPLER_FILES); i++) {
+        const tSamplerFile * sample = &gSamplerFile[i];
 
-    if (extended) {
-        for (uint32_t i = 0; i < MAX_SAMPLER_FILES; i++) {
-            const tSamplerFile * sample = &gSamplerFile[i];
+        if (  sample->used && (sample->key.slot == slot) && (strchr(sample->path, '\r') == NULL)
+           && (strchr(sample->path, '\n') == NULL) && (headLen < headSize)) {
+            const char * area = (sample->key.location == (uint32_t)locationFx) ? "FX" : "VA";
 
-            if (  sample->used && (sample->key.slot == slot) && (strchr(sample->path, '\r') == NULL)
-               && (strchr(sample->path, '\n') == NULL)) {
-                snprintf(charBuff, sizeof(charBuff) - 1, "Sample=%s,%u,%s",
-                         (sample->key.location == (uint32_t)locationFx) ? "FX" : "VA", (unsigned)sample->key.index, sample->path);
-                fwrite(charBuff, 1, strlen(charBuff), file);
-                fwrite(eol, 1, strlen(eol), file);
+            headLen += (size_t)snprintf(header + headLen, headSize - headLen, "Sample=%s,%u,%s\r\n", area,
+                                        (unsigned)sample->key.index, sample->path);
 
-                if (sample->preset != 0u) {   // notes §2 - a bank's preset, after its Sample= line
-                    snprintf(charBuff, sizeof(charBuff) - 1, "SamplePreset=%s,%u,%u",
-                             (sample->key.location == (uint32_t)locationFx) ? "FX" : "VA", (unsigned)sample->key.index,
-                             (unsigned)sample->preset);
-                    fwrite(charBuff, 1, strlen(charBuff), file);
-                    fwrite(eol, 1, strlen(eol), file);
-                }
+            if ((sample->preset != 0u) && (headLen < headSize)) {   // notes §2 - a bank's preset, after its Sample= line
+                headLen += (size_t)snprintf(header + headLen, headSize - headLen, "SamplePreset=%s,%u,%u\r\n", area,
+                                            (unsigned)sample->key.index, (unsigned)sample->preset);
             }
         }
     }
-    charBuff[0] = '\0';
-    fwrite(charBuff, 1, 1, file);
+
+    headLen  = ((headLen < headSize) ? headLen : (headSize - 1u)) + 1u; // with the terminating NUL, which the format keeps
     protocol_include_engine_only(extended);
 
     write_bit_stream(buff, &bitPos, 8, 23); // Version
@@ -290,24 +267,57 @@ int write_database_to_file(const char * filepath, uint32_t slot) {
     write_patch_notes(slot, buff, &bitPos);
     protocol_include_engine_only(false);
 
-    bitPos      = BYTE_TO_BIT(BIT_TO_BYTE_ROUND_UP(bitPos)); // Final byte alignment round-up
+    bitPos  = BYTE_TO_BIT(BIT_TO_BYTE_ROUND_UP(bitPos));     // Final byte alignment round-up
 
-    calcCrc     = calc_crc16(buff, BIT_TO_BYTE_ROUND_UP(bitPos));
+    calcCrc = calc_crc16(buff, BIT_TO_BYTE_ROUND_UP(bitPos));
 
     write_bit_stream(buff, &bitPos, 16, calcCrc);
 
-    writtenSize = fwrite(buff, 1, BIT_TO_BYTE_ROUND_UP(bitPos), file);
+    size_t    binLen = BIT_TO_BYTE_ROUND_UP(bitPos);
 
-    if (writtenSize != BIT_TO_BYTE_ROUND_UP(bitPos)) {
-        LOG_ERROR("Written %zu of %u\n", writtenSize, BIT_TO_BYTE_ROUND_UP(bitPos));
-    }
-
-    if (BIT_TO_BYTE_ROUND_UP(bitPos) > ((PATCH_FILE_SIZE * 3) / 4)) {
+    if (binLen > ((PATCH_FILE_SIZE * 3) / 4)) {
         LOG_ERROR("Write file size > 3/4 of %d, might need to increase PATCH_FILE_SIZE\n", PATCH_FILE_SIZE);
     }
+    uint8_t * image  = (uint8_t *)malloc(headLen + binLen);
+
+    if (image != NULL) {
+        memcpy(image, header, headLen);
+        memcpy(image + headLen, buff, binLen);
+        *sizeOut = headLen + binLen;
+    }
     free(buff);
+    free(header);
+    return image;
+}
+
+static int write_image_to_file(const char * filepath, uint8_t * image, size_t size) {
+    FILE * file    = NULL;
+
+    if (image == NULL) {
+        return EXIT_FAILURE;
+    }
+    file = fopen(filepath, "wb");
+
+    if (!file) {
+        LOG_ERROR("Error opening file\n");
+        free(image);
+        return EXIT_FAILURE;
+    }
+    size_t written = fwrite(image, 1, size, file);
+
+    if (written != size) {
+        LOG_ERROR("Written %zu of %zu\n", written, size);
+    }
+    free(image);
     fclose(file);
-    return EXIT_SUCCESS;
+    return (written == size) ? EXIT_SUCCESS : EXIT_FAILURE;
+}
+
+int write_database_to_file(const char * filepath, uint32_t slot) {
+    size_t    size  = 0;
+    uint8_t * image = write_patch_to_memory(slot, has_suffix(filepath, PCHX_EXTENSION), &size);
+
+    return write_image_to_file(filepath, image, size);
 }
 
 // The whole .prf2 image - text header, binary, CRC - in a buffer the caller frees. NULL on failure.
@@ -416,26 +426,8 @@ uint8_t * write_perf_to_memory(size_t * sizeOut, bool engineOnly) {
 }
 
 int write_perf_to_file(const char * filepath) {
-    size_t    size    = 0;
-    uint8_t * image   = write_perf_to_memory(&size, has_suffix(filepath, PRFX_EXTENSION));   // notes §3
-    FILE *    file    = NULL;
+    size_t    size  = 0;
+    uint8_t * image = write_perf_to_memory(&size, has_suffix(filepath, PRFX_EXTENSION));   // notes §3
 
-    if (image == NULL) {
-        return EXIT_FAILURE;
-    }
-    file = fopen(filepath, "wb");
-
-    if (!file) {
-        LOG_ERROR("Error opening file\n");
-        free(image);
-        return EXIT_FAILURE;
-    }
-    size_t    written = fwrite(image, 1, size, file);
-
-    if (written != size) {
-        LOG_ERROR("Written %zu of %zu\n", written, size);
-    }
-    free(image);
-    fclose(file);
-    return (written == size) ? EXIT_SUCCESS : EXIT_FAILURE;
+    return write_image_to_file(filepath, image, size);
 }

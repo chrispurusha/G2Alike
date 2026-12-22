@@ -67,7 +67,7 @@ loop, or at a threshold. The classification comes from reading each model and is
 | Module | State | Reference | On the G2 | Open | Fixed point |
 |---|---|---|---|---|---|
 | Osc A | Confirmed on the G2 | §6.3 | captures (G2Captures/osca); OscC/OscD level against it 09-12 | Freq mode and Partial below 33 now track Kbt (§6.1a) - heard on Osc C only | Doubles: phase accumulator in doubles |
-| Osc B | Confirmed on the G2 | §6.3, §6.6-§6.8 | 5 waves x 8 pitches, harmonics within 0.1 dB (09-17); DualSaw below zero 0.1 dB (10-08) | FM and Sync not compared on the G2; Shape 127's one-sample click not modelled; Freq mode and Partial below 33 now track Kbt (§6.1a) - heard on Osc C only | Doubles: phase accumulator in doubles |
+| Osc B | Confirmed on the G2 | §6.3, §6.6-§6.8 | 5 waves x 8 pitches, harmonics within 0.1 dB (09-17); DualSaw below zero 0.1 dB (10-08) | FM and Sync not compared on the G2; Freq mode and Partial below 33 now track Kbt (§6.1a) - heard on Osc C only | Doubles: phase accumulator in doubles |
 | Osc C | Confirmed on the G2 | §6.3, §6.1a | Saw, Sqr50/25/10, Tri at 440-3520 Hz (09-17); Freq mode tracks the key: AdditiveG2 within 1.4 dB per octave (10-16) | FM not compared on the G2 | Doubles: phase accumulator in doubles |
 | Osc D | Confirmed on the G2 | §6.3, §6.1a | level and harmonics against OscA (09-12) | Pitch Type: Freq tracking heard on Osc C (10-16), not on Osc D | Doubles: phase accumulator in doubles |
 | Osc Phase Mod | Confirmed on the G2 | §53 | Sine and Tri at 330 Hz phase-modulated by a 262 Hz sine, PhM 32-127: every sideband within 0.37 dB, level on the rig offset (10-25); Bassic and Basslines FM4 (10-16) | Sync not compared; Freq mode and Partial below 33 now track Kbt (§6.1a) - heard on Osc C only | Doubles: phase and Phase M in doubles; the sine is the module's polynomial |
@@ -80,7 +80,7 @@ loop, or at a threshold. The classification comes from reading each model and is
 | Osc Percussion | Confirmed on the G2 | §40 | 8 takes: levels 0.1 dB, decay 2 ms, pitch exact (09-25) | - | Saturating doubles: DSP words carried in doubles, saturated |
 | Drum Synth | Confirmed on the G2 | §39 | Master Freq 0.2% (09-21); noise, click, oscillator energies within 0.8 dB (09-25) | level curve set by §39.3, not fitted to the 09-20 sweeps | Saturating doubles: the integer words carried in doubles |
 | Osc String | Confirmed on the G2 | §70.4 | noise through it, Decay 64-120, Damp 0-64: resonances within 3.7 cents and 0.6 dB at Decay 64; pitch at Tune 64/100/112 within 1.2 cents, level within 0.4 dB (10-25) | peak heights at Decay 100-120 narrower than the measurement resolves | Doubles |
-| FM Operator | Confirmed on the G2 | §14.2-§14.6 | envelope, level, FM depth, feedback, level and rate scaling, velocity (10-03); an idle voice starts from L4: Backtalk DX repeated notes as the G2 within 0.7 dB (10-16) | AMod and Pitch inputs (§14.6) not yet compared (to-test); Gate/Note/Vel jacks read from the voice | Integer control: envelope, level and rate offsets in words; the operator in doubles |
+| FM Operator | Confirmed on the G2 | §14.2-§14.7 | envelope, level, FM depth, feedback, level and rate scaling, velocity (10-03); an idle voice starts from L4: Backtalk DX repeated notes as the G2 within 0.7 dB (10-16); on its own and its AMod, Pitch and Freq jacks (12-22) | Inside a DXRouter, Gate/Note/Vel are read from the voice | Integer control: envelope, level and rate offsets in words; the operator in doubles |
 | DX Router | Confirmed on the G2 | §14.1, §14.5 | Main level 8.8 dB against 8.45 (10-03); Backtalk DX held tone within 1-2 dB per octave (10-16) | Out1-Out6 not used outside the node | Integer control: envelope, level and rate offsets in words; the operators in doubles |
 | Driver | Confirmed on the G2 | §70.5, §70.5a | Reed and Bow, Stiffness and Embouchure 32/96, In2 0 and +32 units, a sine on In1: 16 settings within 0.06 dB per harmonic and 0.03 dB in level (10-25) | -Lip- and -Mallet- share the Reed and were not played | Doubles |
 | Resonator | Confirmed on the G2 | §70.4a | noise through all five Algs at Decay 100, Damp 32, Pos 64: resonances within 4 cents (Tube3 one at 14), peaks within 1.7 dB mean, level within 0.3 dB; Tune 100 to 0.7 cents (10-25) | Pos and the pitch inputs not swept | Doubles |
@@ -260,7 +260,7 @@ loop, or at a threshold. The classification comes from reading each model and is
 | Delay | Confirmed on the G2 | §46 | Pos, Neg and Cycle against a logic reference on the G2, Sub/Lo/Hi at four Times from 95 ms to 985 ms: each delayed edge within 1.2 ms of the law (0.7%), the other immediate (10-25) | the Time Mod input not compared | Not affected |
 | Gate | Confirmed on the G2 | §38.2 | all six types on both gates, set differently, at all four input pairs (10-25); the Types are modes, which the engine read as missing parameters - every Gate was an AND until this date | - | Not affected |
 | FlipFlop | Confirmed on the G2 | §38.3 | D and RS walked step by step on the G2 by its LEDs: the input order (Clk, In, Rst), D on the clock's rise, RS toggle, S and Rst (10-25) | - | Not affected |
-| ClkDiv | Confirmed on the G2 | §38.4 | 14 pattern seq steps once a bar, as on the G2 (10-07) | - | Not affected |
+| ClkDiv | Confirmed on the G2 | §38.4 | 14 pattern seq steps once a bar, as on the G2 (10-07); Toggled rests high (12-22) | - | Not affected |
 | 8Counter | Confirmed on the G2 | §68.6 | reset and ten clock edges walked by its LEDs on the G2: the one-hot output steps and wraps after the eighth; Rst holds it at the first through an edge (10-25) | - | Not affected |
 | BinCounter | Confirmed on the G2 | §68.6 | reset and ten clock edges walked by its LEDs on the G2: the outputs are the count's bits; Rst clears and holds (10-25) | - | Not affected |
 | ADConv | Confirmed on the G2 | §68.7 | eleven Constants from -64 to +64 units walked by its LEDs on the G2: every bit as the law has it, the top saturating at 127 (10-25) | - | Integer words: the input's word, bit by bit |
@@ -333,7 +333,6 @@ individual checks; `capture-inventory.md` the rigs and what is already on disk.
 | Noise through each filter, as FltMulti was (§10.3) | LP, HP, Nord, Classic, Static Filter | the filters most stage patches use; no response ever captured |
 | A gate train through each envelope | Envelope ADR, ADDSR, D, Multi; Mod ADSR's Attack and Sustain mod | their stage structure has never been heard against a G2 |
 | Rate at a few dials, and BPM/Clk against the master clock | LFO B, and BPM/Clk on LFO A, LFO C and LFO Shp A | LFO C's Hi and Lo done 10-25 (reference §28.7); its Sub and BPM are left |
-| A Constant into each jack | FM Operator's AMod and Pitch (§14.6) | added 2026-10-09; nothing on file exercises them |
 | Model fully, then capture | Delay Dual/Quad/Eight, FlipFlop, Device, Eq 3-band's mid width | Approximate or Partial |
 
 
@@ -347,5 +346,5 @@ broken.
 In 1/2. The application has no input device yet, so there they are silent.
 
 The palette offers 170 of the 210 types in `types.h`; the rest the G2 does not offer from its own
-menus. `Operator` and `Name` sit outside `module_kind()` - an Operator plays only as part of the
-DXRouter that owns it (§14), and a Name module is text.
+menus. An `Operator` a DXRouter modulates plays inside that router (§14), any other on its own (§14.7);
+a `Name` module is text.

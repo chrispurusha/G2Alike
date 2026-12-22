@@ -45,6 +45,7 @@ void front_panel_render(void);
 // The patch-settings knob drag, run from canvasDrag.c's gesture table so both builds share it
 bool front_panel_drag_motion(tCoord coord, double rawX, double rawY);
 void front_panel_drag_cancel(void);
+bool front_panel_morph_editing(void);           // a drag sets the focused morph group's range, as Alt does
 
 // A right-click while the panel is up: a knob's or a button's parameter menu. Consumes every click.
 bool front_panel_right_click(tCoord coord);

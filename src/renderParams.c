@@ -1359,6 +1359,13 @@ tRectangle render_paramType1FreqShift(tModule * module, tRectangle rectangle, ch
     return render_dial_with_text(gParamRenderArea, rectangle, label, buff, (double)STANDARD_BUTTON_TEXT_HEIGHT, paramValue, range, morphRange, colour);
 }
 
+// A button's caption, over the middle of its face; `textWidth` is the button's before its margins
+double caption_over_button_x(double x, double textWidth, const char * caption, double textHeight) {
+    double face = draw_button_bounds((tRectangle){{0.0, 0.0}, {textWidth, textHeight}}).size.w;
+
+    return x + ((face - get_text_width(caption, textHeight, eNoCache)) / 2.0);
+}
+
 tRectangle render_paramType1StandardToggle(tModule * module, tRectangle rectangle, char * label, char * buff, int buffSize, double paramValue, uint32_t range, uint32_t morphrange, tRgb colour, uint32_t paramIndex, uint32_t paramRef, const char ** strMap) {
     double y                      = rectangle.coord.y;
     double textHeight             = (double)STANDARD_BUTTON_TEXT_HEIGHT;
@@ -1378,11 +1385,15 @@ tRectangle render_paramType1StandardToggle(tModule * module, tRectangle rectangl
     // notes §13
     if (strlen(label) > 0) {
         set_rgb_colour((tRgb)RGB_BLACK);
-        render_text(gParamRenderArea, (tRectangle){{rectangle.coord.x, y - textHeight}, {BLANK_SIZE, textHeight}}, label);
+        render_text(gParamRenderArea, (tRectangle){{caption_over_button_x(rectangle.coord.x, largest_text_width(paramLocationList[paramRef].range, strMap, textHeight, eCache), label, textHeight), y - textHeight - MODULE_BUTTON_GROW}, {BLANK_SIZE, textHeight}}, label);
     }
 
     if (paramLocationList[paramRef].colourMap != NULL) {
         buttonBackgroundColour = paramLocationList[paramRef].colourMap[(int)paramValue];
+    }
+
+    if (paramLocationList[paramRef].rectangle.size.w >= STANDARD_BUTTON_FIELD) {   // not the Vocoder's sixteen in a row
+        grow_next_button(MODULE_BUTTON_MIN_WIDTH, MODULE_BUTTON_GROW);
     }
     return draw_button(gParamRenderArea, (tRectangle){{rectangle.coord.x, y}, {largest_text_width(paramLocationList[paramRef].range, strMap, textHeight, eCache), textHeight}}, strMap[(int)paramValue], buttonBackgroundColour);
 }

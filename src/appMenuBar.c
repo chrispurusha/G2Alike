@@ -36,6 +36,7 @@ extern "C" {
 #include "palette.h"
 #include "splitView.h"
 #include "mutatorUI.h"
+#include "blocksPanel.h"
 #include "paramPages.h"
 #include "paramOverview.h"
 #include "midiCcList.h"
@@ -678,32 +679,37 @@ void open_controls_menu(tCoord anchor) {
 static void action_zoom_in(int index) {
     (void)index;
     set_zoom_factor(get_zoom_factor() + ZOOM_DELTA, (tCoord){0.0, 0.0});
-    save_zoom_factor(get_zoom_factor());
+    save_zoom_factors();
     wake_glfw();
 }
 
 static void action_zoom_out(int index) {
     (void)index;
     set_zoom_factor(get_zoom_factor() - ZOOM_DELTA, (tCoord){0.0, 0.0});
-    save_zoom_factor(get_zoom_factor());
+    save_zoom_factors();
     wake_glfw();
 }
 
 static void action_zoom_reset(int index) {
     (void)index;
-    set_zoom_factor(NO_ZOOM, (tCoord){0.0, 0.0});
-    save_zoom_factor(get_zoom_factor());
+    uint32_t prev = module_pane();
+
+    for (uint32_t pane = 0; pane < module_pane_count(); pane++) {   // both areas, as Zoom to Fit
+        set_module_pane(pane);
+        set_zoom_factor(NO_ZOOM, (tCoord){0.0, 0.0});
+    }
+
+    set_module_pane(prev);
+    save_zoom_factors();
     wake_glfw();
 }
 
 // Pulls back far enough to see the whole patch — what a large patch needs before anything else is
-// worth doing to it. The scroll is half the job and has to come second: see
-// split_view_scroll_to_content().
+// worth doing to it. Each area gets the zoom that suits it.
 static void action_zoom_to_fit(int index) {
     (void)index;
-    set_zoom_factor(split_view_zoom_to_fit(), (tCoord){0.0, 0.0});
-    split_view_scroll_to_content();
-    save_zoom_factor(get_zoom_factor());
+    split_view_zoom_to_fit();
+    save_zoom_factors();
     wake_glfw();
 }
 
@@ -757,9 +763,25 @@ static void action_toggle_palette(int index) {
     palette_toggle();
 }
 
+#define PREF_KEY_SIGNAL_METERS    "signalMeters"
+
+static void action_toggle_signal_meters(int index) {
+    (void)index;
+    gSignalMetersHidden = !gSignalMetersHidden;
+#ifndef SYNTHLIB_PLUGIN_BUILD
+    prefs_set_int(PREF_KEY_SIGNAL_METERS, gSignalMetersHidden ? 0 : 1);
+#endif
+    synthlib_request_redraw();
+}
+
+void signal_meters_load_preference(void) {
+    gSignalMetersHidden = (prefs_get_int(PREF_KEY_SIGNAL_METERS, 1) == 0);
+}
+
 void open_view_menu(tCoord anchor) {
     // notes §6
-    static tMenuItem items[11]                        = {0};
+    static tMenuItem items[12]                        = {0};
+    static char      signalLabel[40]                  = {0};
     static char      paletteLabel[40]                 = {0};
     static char      overlayLabel[overlayModeMax][40] = {0};
     int              i                                = 0;
@@ -782,6 +804,12 @@ void open_view_menu(tCoord anchor) {
     items[i++] = (tMenuItem){
         paletteLabel, front_panel_active() ? (tRgb)RGB_GREY_5 : (palette_is_open() ? (tRgb)RGB_CONTEXT_MENU_GREEN : (tRgb)RGB_GREY_3),
         front_panel_active() ? NULL : action_toggle_palette, 0, NULL, 0, 0.0
+    };
+
+    // the sound engine's levels round the audio sockets - moduleGraphics.c notes §109
+    snprintf(signalLabel, sizeof(signalLabel), "%s Signal Meters (Sound Engine)", gSignalMetersHidden ? " " : "*");
+    items[i++] = (tMenuItem){
+        signalLabel, gSignalMetersHidden ? (tRgb)RGB_GREY_3 : (tRgb)RGB_CONTEXT_MENU_GREEN, action_toggle_signal_meters, 0, NULL, 0, 0.0
     };
 
     // The five overlay views, the active one ticked. overlayModeNone isn't offered as an entry of
@@ -985,8 +1013,18 @@ static void action_deassign_midi_cc_selection(int index) {
     midi_cc_deassign_selection();
 }
 
+static void action_toggle_blocks_panel(int index) {
+    (void)index;
+
+    if (gBlocksPanel.active) {
+        close_blocks_panel();
+    } else {
+        open_blocks_panel();
+    }
+}
+
 void open_tools_menu(tCoord anchor) {
-    static tMenuItem items[11];  // 9 entries + the NULL terminator, with room to grow
+    static tMenuItem items[12];  // 10 entries + the NULL terminator, with room to grow
     // The two selection entries have nothing to act on without one, so they are greyed rather
     // than letting the click be a silent no-op.
     bool             haveSelection = gSelection.count > 0;
@@ -1004,6 +1042,9 @@ void open_tools_menu(tCoord anchor) {
     };
     items[i++] = (tMenuItem){
         "Patch Adjuster", (tRgb)RGB_GREY_3, action_open_patch_adjuster, 0, NULL, 0, 0.0
+    };
+    items[i++] = (tMenuItem){
+        gBlocksPanel.active ? "Close Building Blocks" : "Building Blocks", (tRgb)RGB_GREY_3, action_toggle_blocks_panel, 0, NULL, 0, 0.0
     };
     items[i++] = (tMenuItem){
         "Assign MIDI CC to Knobs", (tRgb)RGB_GREY_3, action_assign_midi_cc_all, 0, NULL, 0, 0.0

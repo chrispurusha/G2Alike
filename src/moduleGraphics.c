@@ -34,6 +34,7 @@ extern "C" {
 #include "utilsGraphics.h"
 #include "waveModels.h"
 #include "moduleGraphics.h"
+#include "cableChain.h"
 #include "soundEngine.h"    // sound_engine_module_meter() - see volume_source()
 #include "meterDisplay.h"
 #include "nordSample.h"
@@ -71,7 +72,7 @@ typedef struct {
 // Where the Channel Select group being pressed was drawn. One press is in flight at a time, so one
 // rectangle is enough — and it is only meaningful between this press and its own release, which is
 // exactly the window the click registry's capture covers.
-static tRectangle         sRadioPressRect;
+static tRectangle sRadioPressRect;
 
 typedef struct {
     eCanvasWidgetKind kind;
@@ -404,7 +405,7 @@ static void drag_area_click_handler(tCoord coord, eClickPhase phase, void * user
 // notes §14
 static tParamClickCtx morph_click_ctx(const tModule * module, uint32_t index) {
     return (tParamClickCtx){
-               eCanvasWidgetMorph, module->key, index
+        eCanvasWidgetMorph, module->key, index
     };
 }
 
@@ -889,17 +890,17 @@ void render_mode_common(tRectangle rectangle, tModule * module, uint32_t modeRef
     switch (modeLocationList[modeRef].type) {
         case paramTypeOscWave:
         {
-            char       buff[16]     = {0};
+            char          buff[16]     = {0};
 
             snprintf(buff, sizeof(buff), "%u", modeValue);
             // notes §26
-            double     modeLabelH   = rectangle.size.h / 4.0;
-            tRectangle modeDialRect = rectangle;
+            double        modeLabelH   = rectangle.size.h / 4.0;
+            tRectangle    modeDialRect = rectangle;
 
-            modeDialRect.coord.y                                                               += (modeLocationList[modeRef].label != NULL) ? (modeLabelH * 2.0) : modeLabelH;
-            modeDialRect.size.h                                                                 = modeDialRect.size.w;
-            module->mode[modeIndex].rectangle                                                   = render_dial_with_text(moduleArea, modeDialRect, (char *)modeLocationList[modeRef].label, buff, modeLabelH, modeValue, modeLocationList[modeRef].range, 0, (tRgb)RGB_GREY_5); // TODO: Check if Mode can be morphed
-            tModeClickCtx modeCtx = {
+            modeDialRect.coord.y             += (modeLocationList[modeRef].label != NULL) ? (modeLabelH * 2.0) : modeLabelH;
+            modeDialRect.size.h               = modeDialRect.size.w;
+            module->mode[modeIndex].rectangle = render_dial_with_text(moduleArea, modeDialRect, (char *)modeLocationList[modeRef].label, buff, modeLabelH, modeValue, modeLocationList[modeRef].range, 0, (tRgb)RGB_GREY_5);                                                   // TODO: Check if Mode can be morphed
+            tModeClickCtx modeCtx      = {
                 eCanvasWidgetMode, module->key, modeIndex
             };
 
@@ -933,14 +934,17 @@ void render_mode_common(tRectangle rectangle, tModule * module, uint32_t modeRef
             if (modeLocationList[modeRef].label != NULL) {
                 set_rgb_colour((tRgb)RGB_BLACK);
                 render_text(moduleArea,
-                            (tRectangle){{rectangle.coord.x, y - textHeight}, {rectangle.size.w, textHeight}},
+                            (tRectangle){{caption_over_button_x(rectangle.coord.x, module_wave_picker_mode(module->type, modeIndex) ? get_text_width(WAVE_MENU_CAPTION, textHeight, eNoCache) : largest_text_width(modeLocationList[modeRef].range, strMap, textHeight, eCache),
+                                                                modeLocationList[modeRef].label, textHeight), y - textHeight - MODULE_BUTTON_GROW}, {BLANK_SIZE, textHeight}
+                            },
                             (char *)modeLocationList[modeRef].label);
             }
             // notes §28
-            bool isWaves = module_wave_picker_mode(module->type, modeIndex);
+            bool          isWaves = module_wave_picker_mode(module->type, modeIndex);
 
+            grow_next_button(MODULE_BUTTON_MIN_WIDTH, MODULE_BUTTON_GROW);
             held_button_mark(true, module, modeIndex);   // notes §105
-            module->mode[modeIndex].rectangle                                                   = draw_button(moduleArea, (tRectangle){{rectangle.coord.x, y}, {isWaves ? get_text_width(WAVE_MENU_CAPTION, textHeight, eNoCache) : largest_text_width(modeLocationList[modeRef].range, strMap, textHeight, eCache), textHeight}}, isWaves ? "" : strMap[modeValue], (tRgb)RGB_BACKGROUND_GREY);
+            module->mode[modeIndex].rectangle = draw_button(moduleArea, (tRectangle){{rectangle.coord.x, y}, {isWaves ? get_text_width(WAVE_MENU_CAPTION, textHeight, eNoCache) : largest_text_width(modeLocationList[modeRef].range, strMap, textHeight, eCache), textHeight}}, isWaves ? "" : strMap[modeValue], (tRgb)RGB_BACKGROUND_GREY);
 
             if (isWaves == true) {
                 render_wave_icon(module->mode[modeIndex].rectangle, module->type, modeValue,
@@ -1073,7 +1077,7 @@ void render_display_common(tRectangle rectangle, tModule * module, uint32_t disp
 
         case displayTypeDrumPreset:
         {
-            double            width  = 0.0;
+            double          width  = 0.0;
 
             // As wide as the widest name, so the button does not change size as the dials move.
             for (int32_t preset = -1; preset < (int32_t)drum_synth_preset_count(); preset++) {
@@ -1082,12 +1086,12 @@ void render_display_common(tRectangle rectangle, tModule * module, uint32_t disp
                 width = (w > width) ? w : width;
             }
 
-            tRectangle        button = draw_button(moduleArea,
-                                                   (tRectangle){{rectangle.coord.x, rectangle.coord.y}, {width, STANDARD_BUTTON_TEXT_HEIGHT}},
-                                                   drum_synth_preset_name((uint32_t)drum_synth_preset_matching(module->param[variation])),
-                                                   (tRgb)RGB_BACKGROUND_GREY);
+            tRectangle      button = draw_button(moduleArea,
+                                                 (tRectangle){{rectangle.coord.x, rectangle.coord.y}, {width, STANDARD_BUTTON_TEXT_HEIGHT}},
+                                                 drum_synth_preset_name((uint32_t)drum_synth_preset_matching(module->param[variation])),
+                                                 (tRgb)RGB_BACKGROUND_GREY);
 
-            tModuleClickCtx   ctx    = {
+            tModuleClickCtx ctx    = {
                 eCanvasWidgetModule, module->key
             };
 
@@ -1181,12 +1185,128 @@ void render_led_common(tRectangle rectangle, tModule * module, uint32_t ledRef, 
     }
 }
 
-#define DIAL_LINK_GAP    (1.0)     // points short of the dial's box, whose edge the skirt reaches
+#define CAPTION_INSET      (4.0)
+#define DIAL_LINK_REACH    (8.0)   // percent of the face from a jack to the dial it feeds
+#define DIAL_LINK_GAP      (1.0)   // points short of the dial's box, whose edge the skirt reaches
+
+tRectangle adjust_rectangle(tRectangle moduleBase, tRectangle relative, tAnchor anchor, tModule * module);
+static tRectangle sFaceRect;       // the face whose jacks are being drawn
+
+// notes §103 - a groove from the jack to the dial it feeds
+static void draw_dial_link(double x0, double x1, double y) {
+    if (x1 <= x0) {
+        return;
+    }
+    set_rgba_colour((tRgba){0.0, 0.0, 0.0, 0.55});
+    render_line(moduleArea, (tCoord){x0, y}, (tCoord){x1, y}, 2.0);
+    set_rgba_colour((tRgba){1.0, 1.0, 1.0, 0.45});
+    render_line(moduleArea, (tCoord){x0, y + 1.5}, (tCoord){x1, y + 1.5}, 1.0);
+}
+
+// Over the middle of the jack, kept on the face
+static double caption_over_jack_x(tRectangle jack, const char * caption) {
+    double width = get_text_width(caption, STANDARD_TEXT_HEIGHT, eNoCache);
+    double left  = sFaceRect.coord.x + CAPTION_INSET;
+    double right = sFaceRect.coord.x + sFaceRect.size.w - CAPTION_INSET - width;
+
+    return fmax(left, fmin(right, jack.coord.x + ((jack.size.w - width) / 2.0)));
+}
+
+static bool is_dial(tParamType type) {
+    switch (type) {
+        case paramTypeCustomData:
+        case paramTypeToggle:
+        case paramTypeMenu:
+        case paramTypeRadioEdit:
+        case paramTypeBypass:
+        case paramTypeEnable:
+        case paramTypePush:
+        case paramTypeSlider:
+            return false;
+
+        default:
+            return true;
+    }
+}
+
+// The left edge of a dial standing just right of an input and level with it, which is the dial it feeds; 0 if none
+static double fed_dial_x(tModule * module, tRectangle jack) {
+    double middle = jack.coord.y + (jack.size.h / 2.0);
+    double right  = jack.coord.x + jack.size.w;
+
+    for (uint32_t p = 0; p < module_param_count(module->type); p++) {
+        uint32_t   ref  = module->param[gPatchDescr[module->key.slot].activeVariation][p].paramRef;   // drawn before the jacks
+
+        if (!is_dial(paramLocationList[ref].type) || param_drawn_by_graph(module->type, p)) {
+            continue;
+        }
+        tRectangle dial = adjust_rectangle(sFaceRect, paramLocationList[ref].rectangle, paramLocationList[ref].anchor, module);
+        double     gap  = dial.coord.x - right;
+
+        if ((gap > 0.0) && (gap < scale_from_percent(DIAL_LINK_REACH)) && (fabs((dial.coord.y + (dial.size.w / 2.0)) - middle) < scale_from_percent(2.0))) {
+            return dial.coord.x;
+        }
+    }
+
+    return 0.0;
+}
+
+// notes §109 - the level at an audio socket, as a ring round it: what the engine plays there, or for an
+// input what reaches it down its cable
+#define SIGNAL_RING_WIDTH    (3.0)
+#define SIGNAL_RING_STEPS    (12u)
+
+bool signal_meter_value(tModule * module, uint32_t connectorIndex, uint32_t * value) {
+    tCableNode node = {0};
+
+    if ((module->key.slot != ((uint32_t)gSlot % MAX_SLOTS)) || !cable_chain_node_from_connector(module, connectorIndex, &node)) {
+        return false;
+    }
+
+    if (!node.isOutput) {
+        tCableNode root = {0};
+
+        if (!cable_chain_find_root(module->key.slot, module->key.location, node, &root)) {
+            return false;
+        }
+        node = root;
+    }
+    return sound_engine_output_meter(module->key.location, node.moduleIndex, node.ioCount, value);
+}
+
+static void render_signal_ring(tRectangle jack, bool isOutput, tModule * module, uint32_t connectorIndex) {
+    static const tRgb kTrack = {0.16, 0.16, 0.17};
+    uint32_t          value  = 0;
+
+    if (gSignalMetersHidden || !signal_meter_value(module, connectorIndex, &value)) {
+        return;
+    }
+    tCoord            centre = {jack.coord.x + (jack.size.w / 2.0), jack.coord.y + (jack.size.h / 2.0)};
+    double            inner  = (jack.size.w / 2.0) + (isOutput ? 1.4 : 0.6);   // clear of a square socket's corners
+    double            outer  = inner + SIGNAL_RING_WIDTH;
+    uint32_t          level  = value & 0x0fu;
+    bool              clip   = (level >= 12u) || ((value & 0x40u) != 0u);
+
+    if (clip) {
+        level = 12u;
+    }
+    double            start  = value_to_angle(0, SIGNAL_RING_STEPS + 1u);
+    double            lit    = value_to_angle(level, SIGNAL_RING_STEPS + 1u);
+    double            end    = value_to_angle(SIGNAL_RING_STEPS, SIGNAL_RING_STEPS + 1u);
+
+    set_rgb_colour(kTrack);
+    render_ring_part_angle(moduleArea, centre, inner - 0.4, outer + 0.5, start - 4.0, end + 4.0, 24);
+
+    if (level > 0u) {
+        set_rgb_colour(clip ? (tRgb)RGB_RED_7 : ((level > 7u) ? (tRgb)RGB_YELLOW_7 : (tRgb)RGB_GREEN_7));
+        render_ring_part_angle(moduleArea, centre, inner, outer, start, lit, 24);
+    }
+}
 
 void render_connector_common(tRectangle rectangle, tModule * module, tConnectorDir dir, tConnectorType type, uint32_t connectorListIndex, uint32_t connectorIndex) {
     if (connectorIndex >= MAX_NUM_CONNECTORS) {
         LOG_ERROR("MAX_NUM_CONNECTORS needs increasing to >= %u\n", connectorIndex + 1);
-        exit(1);
+        return;
     }
     module->connector[connectorIndex].coord = rectangle.coord;  // Register where we're rendering this connector, for cable connecting
     // notes §31
@@ -1201,11 +1321,17 @@ void render_connector_common(tRectangle rectangle, tModule * module, tConnectorD
         double x0  = rectangle.coord.x + rectangle.size.w;
         double x1  = rectangle.coord.x + scale_from_percent(gap) - DIAL_LINK_GAP;
 
-        set_rgba_colour((tRgba){0.0, 0.0, 0.0, 0.55});
-        render_line(moduleArea, (tCoord){x0, y}, (tCoord){x1, y}, 2.0);
-        set_rgba_colour((tRgba){1.0, 1.0, 1.0, 0.45});
-        render_line(moduleArea, (tCoord){x0, y + 1.5}, (tCoord){x1, y + 1.5}, 1.0);
-    } else if (connectorLocationList[connectorListIndex].label != NULL) {
+        draw_dial_link(x0, x1, y);
+    } else if (linkLabel == NULL) {
+        if ((dir == connectorDirIn) && (dial_style() == eDialStyleShaded)) {
+            double x0 = rectangle.coord.x + rectangle.size.w;
+            double x1 = fed_dial_x(module, rectangle);
+
+            if (x1 > x0) {
+                draw_dial_link(x0, x1 - DIAL_LINK_GAP, rectangle.coord.y + (rectangle.size.h / 2.0));
+            }
+        }
+    } else {
         tRectangle textRectangle = rectangle;
         textRectangle.size.w = BLANK_SIZE;
         textRectangle.size.h = STANDARD_TEXT_HEIGHT;
@@ -1215,6 +1341,7 @@ void render_connector_common(tRectangle rectangle, tModule * module, tConnectorD
         switch (connectorLocationList[connectorListIndex].labelLoc) {
             case labelLocUp:
                 textRectangle.coord.y -= STANDARD_TEXT_HEIGHT; // May need scaling
+                textRectangle.coord.x  = caption_over_jack_x(rectangle, linkLabel);
                 break;
             case labelLocDown:
                 // notes §32
@@ -1237,7 +1364,7 @@ void render_connector_common(tRectangle rectangle, tModule * module, tConnectorD
     // The passed-in dir, not module->connector[].dir — they hold the same value from the same
     // connectorLocationList entry, and using the parameter keeps this drawing code independent of
     // when the array happens to have been filled.
-    bool shaded = (dial_style() == eDialStyleShaded);
+    bool               shaded       = (dial_style() == eDialStyleShaded);
 
     if (shaded) {   // notes §96
         module->connector[connectorIndex].rectangle = render_jack_shaded(moduleArea, rectangle, dir == connectorDirIn,
@@ -1247,11 +1374,15 @@ void render_connector_common(tRectangle rectangle, tModule * module, tConnectorD
     } else {
         module->connector[connectorIndex].rectangle = render_rectangle(moduleArea, (tRectangle){rectangle.coord, {rectangle.size.w, rectangle.size.h}});
     }
+
+    if (effective_connector_type(type, module->upRate) == connectorTypeAudio) {
+        render_signal_ring(rectangle, dir == connectorDirOut, module, connectorIndex);
+    }
     // notes §34
-    module->connector[connectorIndex].rectangle.coord.x                                          -= CONNECTOR_HIT_PADDING;
-    module->connector[connectorIndex].rectangle.coord.y                                          -= CONNECTOR_HIT_PADDING;
-    module->connector[connectorIndex].rectangle.size.w                                           += 2.0 * CONNECTOR_HIT_PADDING;
-    module->connector[connectorIndex].rectangle.size.h                                           += 2.0 * CONNECTOR_HIT_PADDING;
+    module->connector[connectorIndex].rectangle.coord.x -= CONNECTOR_HIT_PADDING;
+    module->connector[connectorIndex].rectangle.coord.y -= CONNECTOR_HIT_PADDING;
+    module->connector[connectorIndex].rectangle.size.w  += 2.0 * CONNECTOR_HIT_PADDING;
+    module->connector[connectorIndex].rectangle.size.h  += 2.0 * CONNECTOR_HIT_PADDING;
 
     tConnectorClickCtx connectorCtx = {
         eCanvasWidgetConnector, module->key, connectorIndex
@@ -1348,6 +1479,7 @@ static double mode_drawn_height(tRectangle relative, tParamType type) {
 
 // notes §37
 static void render_module_connectors(tRectangle rectangle, tModule * module) {
+    sFaceRect = rectangle;
     uint32_t connector = 0;
 
     for (uint32_t i = module->connectorIndexCache; i < array_size_connector_location_list(); i++) {
@@ -1991,14 +2123,14 @@ static void graph_handle_register(tModule * module, uint32_t handleIndex, uint32
     if (handleIndex >= GRAPH_HANDLES_MAX) {
         return;
     }
-    double            scale = screenBox.size.w / graphRect.size.w;
-    double            hit   = GRAPH_HANDLE_SIZE * GRAPH_HANDLE_HIT * scale;
-    tRectangle        area  = {{
-                                   screenBox.coord.x + ((centre.x - graphRect.coord.x) * scale) - (hit / 2.0),
-                                   screenBox.coord.y + ((centre.y - graphRect.coord.y) * scale) - (hit / 2.0)
-                               },      {hit,hit}};
+    double          scale = screenBox.size.w / graphRect.size.w;
+    double          hit   = GRAPH_HANDLE_SIZE * GRAPH_HANDLE_HIT * scale;
+    tRectangle      area  = {{
+                                 screenBox.coord.x + ((centre.x - graphRect.coord.x) * scale) - (hit / 2.0),
+                                 screenBox.coord.y + ((centre.y - graphRect.coord.y) * scale) - (hit / 2.0)
+                             },    {hit,hit}};
 
-    tGraphHandleCtx   ctx   = {
+    tGraphHandleCtx ctx   = {
         {
             eCanvasWidgetParam, module->key, paramIndex
         }, value, value2, param2, item, screenBox
@@ -3352,8 +3484,8 @@ static void render_keyquant_keyboard(tRectangle rectangle, tModule * module) {
     // recently registered click region wins, clicked - on top. Each key hands the click to its own
     // note parameter's context, so it toggles exactly as that parameter's on/off widget does.
     for (uint32_t key = 0; key < KEYBOARD_WHITE_KEYS; key++) {
-        uint32_t   param = kWhiteParam[key];
-        tRectangle shape = {{box.coord.x + (key * whiteWidth), box.coord.y}, {whiteWidth, box.size.h}};
+        uint32_t       param = kWhiteParam[key];
+        tRectangle     shape = {{box.coord.x + (key * whiteWidth), box.coord.y}, {whiteWidth, box.size.h}};
 
         tParamClickCtx ctx   = {
             eCanvasWidgetParam, module->key, param
@@ -3366,8 +3498,8 @@ static void render_keyquant_keyboard(tRectangle rectangle, tModule * module) {
     }
 
     for (uint32_t key = 0; key < KEYBOARD_BLACK_KEYS; key++) {
-        uint32_t   param = kBlackParam[key];
-        tRectangle shape = {{box.coord.x + (kBlackAt[key] * whiteWidth) - (blackWidth / 2.0), box.coord.y}, {blackWidth, blackHeight}};
+        uint32_t       param = kBlackParam[key];
+        tRectangle     shape = {{box.coord.x + (kBlackAt[key] * whiteWidth) - (blackWidth / 2.0), box.coord.y}, {blackWidth, blackHeight}};
 
         tParamClickCtx ctx   = {
             eCanvasWidgetParam, module->key, param
@@ -3680,17 +3812,17 @@ static void render_sampler_file(tArea area, tRectangle moduleRectangle, const tM
 }
 
 void render_module(tModule * module) {
-    double     moduleHeight               = gModuleProperties[module->type].height;
-    double     xPos                       = module->column * MODULE_X_SPAN;
-    double     yPos                       = module->row * MODULE_Y_SPAN;
-    double     xWidth                     = MODULE_WIDTH;
-    double     yHeight                    = (moduleHeight * MODULE_Y_SPAN) - MODULE_Y_GAP;
-    char       buff[CLAVIA_NAME_SIZE + 1] = {0};
-    tRgb       rgb                        = {0};
+    double          moduleHeight               = gModuleProperties[module->type].height;
+    double          xPos                       = module->column * MODULE_X_SPAN;
+    double          yPos                       = module->row * MODULE_Y_SPAN;
+    double          xWidth                     = MODULE_WIDTH;
+    double          yHeight                    = (moduleHeight * MODULE_Y_SPAN) - MODULE_Y_GAP;
+    char            buff[CLAVIA_NAME_SIZE + 1] = {0};
+    tRgb            rgb                        = {0};
 
-    tRectangle moduleRectangle            = {{xPos, yPos}, {xWidth, yHeight}};
+    tRectangle      moduleRectangle            = {{xPos, yPos}, {xWidth, yHeight}};
 
-    rgb                                                                        = gModuleColourMap[module->colour];
+    rgb = gModuleColourMap[module->colour];
 
     if (dial_style() == eDialStyleShaded) {
         module->rectangle = render_panel_shaded(moduleArea, moduleRectangle, rgb);   // notes §95
@@ -3698,7 +3830,7 @@ void render_module(tModule * module) {
         set_rgb_colour(rgb);
         module->rectangle = render_rectangle_with_border(moduleArea, moduleRectangle);
     }
-    tModuleClickCtx moduleCtx = {
+    tModuleClickCtx moduleCtx                  = {
         eCanvasWidgetModule, module->key
     };
 
@@ -4076,9 +4208,9 @@ void render_morph_groups(void) {
             // + textHeight on top of the existing + 16 because render_dial_with_text() is
             // dial-anchored: the rect is now the circle and the value string is drawn in the row
             // above it, where it previously started at the rect's own y.
-            tRectangle dialRect = render_dial_with_text(mainArea, (tRectangle){{rectangle.coord.x, rectangle.coord.y + 16 + textHeight}, {rectangle.size.w, rectangle.size.w}}, NULL, dialValueStr, textHeight, module->param[variation][i].value, 128, module->param[variation][i].morphRange[gMorphGroupFocus], dialColour);
+            tRectangle     dialRect = render_dial_with_text(mainArea, (tRectangle){{rectangle.coord.x, rectangle.coord.y + 16 + textHeight}, {rectangle.size.w, rectangle.size.w}}, NULL, dialValueStr, textHeight, module->param[variation][i].value, 128, module->param[variation][i].morphRange[gMorphGroupFocus], dialColour);
 
-            tParamClickCtx dialCtx = morph_click_ctx(module, i);
+            tParamClickCtx dialCtx  = morph_click_ctx(module, i);
 
             register_click_region_copy(dialRect, eClickLayerPanel, morph_param_click_handler, &dialCtx, sizeof(dialCtx));
 

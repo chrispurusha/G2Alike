@@ -19,9 +19,12 @@ table is the only thing that describes the result honestly.
 ## 3. `snapshot_module()`
 
 Everything about a module that has to survive being deleted and put back: type, position,
-colour, up-rate, name, every variation's params, modes, and any custom param labels. The same
+colour, up-rate, name, every variation's params, modes, morph amounts, and any custom param labels. The same
 snapshot serves delete-undo, create-redo and the clipboard, which is why it is a tClipboardModule
 rather than a private struct.
+
+`recreate_module()` must also set `modeCount` and `actualParamCount`: they say how many of each a saved file writes. Until
+2026-12-22 it did not, so a patch saved after undoing a delete had lost that module's modes and morphs.
 
 ## 4. `apply_midi_cc()`
 
@@ -56,3 +59,45 @@ a replace changes the type, the parameter count, the mode count, every parameter
 possibly the name, and picking those apart afterwards would be a second chance to get the role
 mapping wrong. update_module_up_rates() is not called here - the cable entry that always
 accompanies this one calls it, and the two are applied together.
+
+## 8. Steps and limits (`stack_push()`)
+
+One click can push several entries: a deleted module, then the rates of the modules it fed. Each entry carries
+`gEditorInputSerial`, which counts mouse, key and menu input; entries with the same number are one step and are undone and
+redone together. The history keeps at most 100 steps, 8192 entries and 64 MB, and drops whole steps from the old end, never
+the newest.
+
+## 9. `undo_reconcile()`
+
+An entry only makes sense against the patch it was made on. When something else replaces a slot's content (a patch chosen on
+the G2, a reconnect, another slot set) `gPatchContentSerial` moves, and the entries for that slot are dropped, with those of
+the performance, whose kept images hold the slot. A replaced performance drops every slot's. The G2's own settings
+(`UNDO_SCOPE_G2`) survive. A bank load asked for here is expected instead (`undo_expect_bank_load()`) and becomes a step.
+
+## 10. One history per document
+
+The history hangs off the document, so each plug-in instance undoes only its own edits. `undo_invalidate()` may be called
+from any thread; it only marks the history stale, and the next reconcile on the editor's thread clears it.
+
+## 11. Settings
+
+Synth Settings, Performance Settings and the master clock are kept as before-and-after copies. Putting one back changes only
+the bytes that edit changed, so a setting the G2 has altered since is left alone.
+
+## 12. Whole-patch edits
+
+`undo_begin_patch_edit()` before, `undo_commit_patch_edit()` after: two images (undoImage.c), pushed only when they differ.
+For edits that touch too much to list.
+
+## 13. Module rates
+
+Adding or deleting a module or cable makes `update_module_up_rates()` work out every module's rate again, which can change
+modules the edit never touched, and the cables from them. Those changes are an entry of their own in the same step. While
+undo is putting things back the calculation is skipped (`undo_applying()`), or it would overrule the rates being restored.
+
+## 14. What has no undo
+
+Not edits to the sound: the split position, zoom, cable visibility, the slot and variation shown, clock run and stop, and
+buttons that act only while held. Bank Store, Delete and Restore write to the G2's memory and cannot be taken back.
+Mutator auditions are undone by not keeping them. Changing between patch and performance mode, and loading a performance
+from a bank, clear the history.

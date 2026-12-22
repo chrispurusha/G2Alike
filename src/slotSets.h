@@ -28,6 +28,7 @@ extern "C" {
 #include <stddef.h>
 #include <stdint.h>
 
+bool file_is_performance(const char * path);
 bool file_image_body(const uint8_t * buff, int64_t size, int64_t * body, uint8_t * type); // notes §2
 bool perf_image_parse(const uint8_t * buff, int64_t size);                                // notes §2
 void perf_mode_set(bool perf);                                                            // notes §1

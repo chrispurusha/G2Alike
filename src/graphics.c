@@ -37,6 +37,7 @@ extern "C" {
 
 
 #include "defs.h"
+#include "blockFile.h"
 #include "synthlibDefs.h"
 #include "types.h"
 #include "utils.h"
@@ -67,6 +68,8 @@ extern "C" {
 #include "perfSettingsResources.h"
 #include "menus.h"
 #include "undo.h"
+#include "undoImage.h"
+#include "slotSets.h"
 #include "deviceSync.h"
 #include "mutatorUI.h"
 #include "mousePanels.h"
@@ -194,6 +197,7 @@ void init_graphics(void) {
 
     split_view_init();   // one pane showing the Voice Area — the pre-split behaviour, as the default
     front_panel_load_preference();
+    signal_meters_load_preference();
     register_glfw_wake_cb(wake_glfw);
     sound_engine_set_variation_wake(wake_glfw);   // soundEngine notes §215
     register_full_patch_change_notify_cb(notify_full_patch_change);
@@ -262,6 +266,8 @@ void read_file_into_memory_and_process(const char * filepath) {
     uint32_t  readCrc    = 0;
     uint32_t  calcCrc    = 0;
     uint32_t  slot       = gSlot;
+
+    undo_begin_patch_edit(file_is_performance(filepath) ? UNDO_SCOPE_PERF : slot);   // undo.c notes §12: committed once it is in
 
     if (device_ready()) {
         // Online: hand the entire load to the USB thread as one ordered command. It opens the file,
@@ -396,6 +402,10 @@ static void on_file_opened(const char * path) {
         recent_files_add(path);    // File > Open Recent — same event that settles File > Save's target
         // Read AFTER the load: it is the load that settles perf vs patch
         remember_file_path(path, gGlobalSettings.perfMode == 1);
+
+        if (gDeviceOpInProgress == 0) {
+            undo_commit_patch_edit();
+        }
         //set_window_title(path);
     }
     gNeedFocus = true;
@@ -581,6 +591,10 @@ static void on_load_confirmed(bool confirmed) {
     if (!confirmed) {
         return;
     }
+
+    if (!gLoadPeekIsPerf) {
+        undo_expect_bank_load((uint32_t)gSlot);
+    }
     msg.cmd                           = eMsgCmdLoadPatch;
     msg.bankLocationPerfData.bank     = gLoadPeekBank;
     msg.bankLocationPerfData.location = gLoadPeekLocation;
@@ -648,6 +662,8 @@ static void check_action_flags(void) {
         tMessageContent resp = {0};
 
         if (msg_receive(&gToGuiThread, eRcvPoll, &resp) == EXIT_SUCCESS) {
+            gEditorInputSerial++;   // undo.c notes §8
+
             const char * slash          = strrchr(resp.fileResultData.path, '/');
             const char * baseName       = (slash != NULL) ? slash + 1 : resp.fileResultData.path;
             char         alertMsg[1100] = {0};
@@ -655,6 +671,7 @@ static void check_action_flags(void) {
             switch (resp.cmd) {
                 case eRspFileLoad:
                     device_op_end();
+                    undo_commit_patch_edit();
 
                     if (resp.fileResultData.result != EXIT_SUCCESS) {
                         snprintf(alertMsg, sizeof(alertMsg),
@@ -677,6 +694,7 @@ static void check_action_flags(void) {
 
                 case eRspNewPatch:
                     device_op_end();
+                    undo_commit_patch_edit();
 
                     if (resp.fileResultData.result != EXIT_SUCCESS) {
                         show_alert("New Patch Failed", "The G2 did not accept the new patch. It may have gone offline.");
@@ -791,6 +809,14 @@ static void check_action_flags(void) {
 
                 case eRspShowOpenSample:
                     sampler_choose_open();   // menuActions.c notes §15
+                    break;
+
+                case eRspShowSaveBlock:
+                    block_save_open();       // blockFile.c notes §1
+                    break;
+
+                case eRspShowInsertBlock:
+                    block_insert_open();
                     break;
 
                 case eRspOpenPath:
@@ -1021,27 +1047,10 @@ static const tSynthLibPopup gAppPopups[] = {
     {"floatingPanels", SYNTHLIB_POPUP_LAYER_CONTEXT_MENU - 10, false, NULL, floating_panels_render,       NULL, floating_panels_mouse, floating_panels_key, floating_panels_scroll, NULL},
 };
 
-// SynthLib menuBar notes §2: Undo and Redo at the menu bar's right end, where every plug-in has them
-static bool menu_bar_can_undo(bool redo) {
-    return redo ? undo_can_redo() : undo_can_undo();
-}
-
-static void menu_bar_undo(bool redo) {
-    if (redo) {
-        undo_redo();
-    } else {
-        undo_undo();
-    }
-}
-
-static const tMenuBarUndo   gMenuBarUndo = {
-    menu_bar_can_undo, menu_bar_undo
-};
-
 static void register_app_popups(void) {
     synthlib_popups_register(gAppPopups, (uint32_t)(sizeof(gAppPopups) / sizeof(gAppPopups[0])));
     synthlib_popups_set_menu_bar(gAppMenuBar, app_menu_bar_rect);
-    menu_bar_set_undo(&gMenuBarUndo);
+    undo_register_menu_bar();
 }
 
 // Renders one full frame and swaps buffers. Extracted from do_graphics_loop's inlined render block
@@ -1164,6 +1173,7 @@ void do_graphics_loop(void) {
 
     while ((!synthlib_quit_requested()) && (!glfwWindowShouldClose((GLFWwindow *)synthlib_window()))) {
         check_action_flags();
+        undo_reconcile();
         SYNTHLIB_UPDATE_TICK("G2Alike", "chrispurusha/G2Alike");   // SynthLib synthlibUpdate notes §1
         // notes §41
         synthlib_popups_tick();

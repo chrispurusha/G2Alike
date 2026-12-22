@@ -45,8 +45,16 @@ extern "C" {
 #include <unistd.h>
 
 #include "defs.h"
+#include "blockFile.h"
+#include "blockLibrary.h"
+#include "blocksPanel.h"
+#include "floatingPanels.h"
+#include "textEdit.h"
 #include "synthlibDefs.h"
 #include "types.h"
+#include "undo.h"
+#include "canvasDrag.h"
+#include "patchAdjuster.h"
 #include "globalVars.h"
 #include "dataBase.h"
 #include "msgQueue.h"
@@ -226,6 +234,36 @@ static void backdoor_dump_state(char * out, size_t outMax) {
 }
 
 // notes §3
+// Every audio socket the engine meters, as its ring shows it
+static void backdoor_signal_dump(void) {
+    FILE *         file   = fopen(backdoor_result_path(), "w");
+
+    if (file == NULL) {
+        return;
+    }
+    const uint32_t locs[] = {(uint32_t)locationVa, (uint32_t)locationFx};
+
+    fprintf(file, "OK\n");
+
+    for (uint32_t l = 0; l < 2; l++) {
+        for (uint32_t index = 0; index < MAX_NUM_MODULES; index++) {
+            tModule * module = get_module_slot((uint32_t)gSlot, locs[l], index);
+
+            for (uint32_t c = 0; (module != NULL) && (module->type != 0) && (c < module_connector_count(module->type)); c++) {
+                uint32_t value = 0;
+
+                if ((effective_connector_type(module->connector[c].type, module->upRate) == connectorTypeAudio) && signal_meter_value(module, c, &value)) {
+                    fprintf(file, "%s %s %s%u = %u%s\n", (l == 0) ? "VA" : "FX", module->name,
+                            (module->connector[c].dir == connectorDirIn) ? "in" : "out", (unsigned)c,
+                            (unsigned)(value & 0x0fu), ((value & 0x40u) != 0u) ? " clip" : "");
+                }
+            }
+        }
+    }
+
+    fclose(file);
+}
+
 static void backdoor_led_dump(void) {
     FILE *         file       = fopen(backdoor_result_path(), "w");
 
@@ -513,6 +551,10 @@ static void backdoor_dispatch(const char * cmd, const char * arg) {
             return;
         }
         read_file_into_memory_and_process(arg);
+
+        if (gDeviceOpInProgress == 0) {
+            undo_commit_patch_edit();
+        }
         synthlib_request_redraw();
         backdoor_write_result("OK\n");
     } else if (strcmp(cmd, "BANKLOAD") == 0) {
@@ -528,6 +570,9 @@ static void backdoor_dispatch(const char * cmd, const char * arg) {
         }
         tMessageContent msg      = {0};
 
+        if (strcasecmp(kind, "PERF") != 0) {
+            undo_expect_bank_load((uint32_t)gSlot);
+        }
         msg.cmd                           = eMsgCmdLoadPatch;
         msg.bankLocationPerfData.bank     = bank - 1;
         msg.bankLocationPerfData.location = location - 1;
@@ -627,7 +672,13 @@ static void backdoor_dispatch(const char * cmd, const char * arg) {
             backdoor_write_result("ERROR: expected 'BEND <-1..1>'\n");
             return;
         }
-        sound_engine_pitch_bend(bend);
+
+        if (sound_engine_pitch_bend(bend) == true) {
+            database_read_lock();
+            sound_engine_update_from_patch();
+            database_read_unlock();
+        }
+        synthlib_request_redraw();
         backdoor_write_result("OK\n");
     } else if (strcmp(cmd, "DEVSLOT") == 0) {
         // DEVSLOT <0-3|A-D> - select the slot on the DEVICE as well, as the topbar's slot button does
@@ -684,6 +735,7 @@ static void backdoor_dispatch(const char * cmd, const char * arg) {
         // DEVPERF on|off - performance or patch mode, as the topbar's mode button: on the G2 when connected,
         // otherwise each mode's own set of slots here (slotSets.c notes §1)
         perf_mode_set((arg != NULL) && (strcmp(arg, "on") == 0));
+        undo_clear();
         synthlib_request_redraw();
         backdoor_write_result("OK\n");
     } else if (strcmp(cmd, "NEWPATCH") == 0) {
@@ -1345,6 +1397,8 @@ static void backdoor_dispatch(const char * cmd, const char * arg) {
         backdoor_write_result(text);
     } else if (strcmp(cmd, "LEDDUMP") == 0) {
         backdoor_led_dump();
+    } else if (strcmp(cmd, "SIGNALDUMP") == 0) {
+        backdoor_signal_dump();
     } else if (strcmp(cmd, "PARAMDUMP") == 0) {
         backdoor_param_dump();
     } else if (strcmp(cmd, "MENU") == 0) {
@@ -1591,6 +1645,127 @@ static void backdoor_dispatch(const char * cmd, const char * arg) {
         }
         synthlib_request_redraw();
         backdoor_write_result(placed ? "OK\n" : "ERROR: no room\n");
+    } else if (strcmp(cmd, "UNDO") == 0) {
+        undo_undo();
+        backdoor_write_result("OK\n");
+    } else if (strcmp(cmd, "REDO") == 0) {
+        undo_redo();
+        backdoor_write_result("OK\n");
+    } else if (strcmp(cmd, "SAVEBLOCK") == 0) {
+        // SAVEBLOCK <path> - the selected modules as a block file, as the module menu's Save as Block
+        const char * problem   = block_save(arg);
+        char         text[256] = {0};
+
+        snprintf(text, sizeof(text), "%s%s\n", (problem == NULL) ? "OK" : "ERROR: ", (problem == NULL) ? "" : problem);
+        backdoor_write_result(text);
+    } else if (strcmp(cmd, "INSERTBLOCK") == 0) {
+        // INSERTBLOCK <VA|FX> <column> <row> <path>
+        char         locName[8] = {0};
+        char         text[256]  = {0};
+        uint32_t     column     = 0;
+        uint32_t     row        = 0;
+        int          used       = 0;
+
+        if ((sscanf(arg, "%7s %u %u %n", locName, &column, &row, &used) < 3) || (used == 0)) {
+            backdoor_write_result("ERROR: expected 'INSERTBLOCK <VA|FX> <column> <row> <path>'\n");
+            return;
+        }
+        const char * problem    = block_insert(arg + used, (uint32_t)gSlot,
+                                               (strncasecmp(locName, "FX", 2) == 0) ? (uint32_t)locationFx : (uint32_t)locationVa, column, row);
+
+        snprintf(text, sizeof(text), "%s%s\n", (problem == NULL) ? "OK" : "ERROR: ", (problem == NULL) ? "" : problem);
+        backdoor_write_result(text);
+    } else if (strcmp(cmd, "PANELS") == 0) {
+        // PANELS DOWN|MOVE|UP <x> <y>, PANELS KEY <GLFW key>, PANELS TYPE <text> - the floating panels' own mouse and
+        // keys, in the canvas's units, as a posted event does not reach them
+        char   what[8] = {0};
+        tCoord at      = {0};
+        int    used    = 0;
+        bool   taken   = false;
+
+        (void)sscanf(arg, "%7s %n", what, &used);
+        (void)sscanf(arg + used, "%lf %lf", &at.x, &at.y);
+
+        if (strcmp(what, "DOWN") == 0) {
+            taken = floating_panels_mouse(at, mouseButtonLeftDown);
+        } else if (strcmp(what, "MOVE") == 0) {
+            taken = floating_panels_drag(at);
+        } else if (strcmp(what, "UP") == 0) {
+            taken = floating_panels_mouse(at, mouseButtonLeftUp);
+        } else if (strcmp(what, "KEY") == 0) {
+            taken = floating_panels_key((int)at.x, 0, GLFW_PRESS);
+        } else if (strcmp(what, "TYPE") == 0) {
+            for (const char * c = arg + used; *c != '\0'; c++) {
+                taken = text_edit_char((unsigned int)*c);
+            }
+        }
+        backdoor_write_result(taken ? "OK taken\n" : "OK not taken\n");
+    } else if (strcmp(cmd, "MOUSE") == 0) {
+        // MOUSE DOWN|MOVE|UP|RIGHT <x> <y> [ALT] - notes §31: the canvas's own mouse handling, with Rotary dials only
+        char   what[8] = {0};
+        char   alt[8]  = {0};
+        tCoord at      = {0};
+
+        if (sscanf(arg, "%7s %lf %lf %7s", what, &at.x, &at.y, alt) < 3) {
+            backdoor_write_result("ERROR: expected 'MOUSE DOWN|MOVE|UP|RIGHT <x> <y> [ALT]'\n");
+            return;
+        }
+
+        if (strcmp(what, "DOWN") == 0) {
+            mouse_button(at, mouseButtonLeftDown, 0);
+        } else if (strcmp(what, "UP") == 0) {
+            mouse_button(at, mouseButtonLeftUp, 0);
+        } else if (strcmp(what, "RIGHT") == 0) {
+            mouse_button(at, mouseButtonRightDown, 0);
+            mouse_button(at, mouseButtonRightUp, 0);
+        } else if (gPatchAdjuster.active && (gPatchAdjuster.dragKnob >= 0)) {
+            handle_patch_adjuster_cursor_pos(at);
+        } else {
+            (void)canvas_gesture_motion(&(tCanvasGestureEvent){
+                .coord = at, .rawX = at.x, .rawY = at.y, .slot = gSlot, .location = gLocation, .altHeld = (strcmp(alt, "ALT") == 0)
+            });
+        }
+        synthlib_request_redraw();
+        backdoor_write_result("OK\n");
+    } else if (strcmp(cmd, "PICK") == 0) {
+        // PICK <text> - the item of the open context menu whose label holds the text
+        tMenuItem * items = (gContextMenu.active && (gContextMenu.depth > 0)) ? gContextMenu.frame[0].items : NULL;
+
+        for (uint32_t i = 0; (items != NULL) && (items[i].label != NULL); i++) {
+            if ((strstr(items[i].label, arg) != NULL) && (items[i].action != NULL)) {
+                gContextMenu.items = items;   // what action() reads its choice from
+                items[i].action((int)i);
+                close_context_menu();
+                synthlib_request_redraw();
+                backdoor_write_result("OK\n");
+                return;
+            }
+        }
+
+        backdoor_write_result("ERROR: no such item\n");
+    } else if (strcmp(cmd, "BLOCKS") == 0) {
+        // BLOCKS OPEN|CLOSE, BLOCKS FOLDER <path>, or BLOCKS for what the panel would list
+        char text[4096] = {0};
+        int  used       = snprintf(text, sizeof(text), "OK\n");
+
+        if (strcmp(arg, "OPEN") == 0) {
+            open_blocks_panel();
+        } else if (strcmp(arg, "CLOSE") == 0) {
+            close_blocks_panel();
+        } else if (strncmp(arg, "FOLDER ", 7) == 0) {
+            save_blocks_folder(arg + 7);
+        } else {
+            block_library_scan();
+        }
+
+        for (uint32_t i = 0; (i < block_library_count()) && (used < ((int)sizeof(text) - 512)); i++) {
+            const tBlock * block = block_library_get(i);
+
+            used += snprintf(text + used, sizeof(text) - (size_t)used, "%s|%s|%u modules|%s|%s|%.120s\n", block->group, block->name,
+                             block->moduleCount, block->favourite ? "favourite" : "", block->tags, block->notes);
+        }
+
+        backdoor_write_result(text);
     } else if (strcmp(cmd, "SELECT") == 0) {
         // SELECT <VA|FX> <index>, or SELECT NONE — the engine keys off the selection, and clicking a
         // module's header strip by coordinate was the single most error-prone step in driving it.
@@ -1983,13 +2158,24 @@ static void backdoor_dispatch(const char * cmd, const char * arg) {
         synthlib_request_redraw();
         backdoor_write_result("OK\n");
     } else if (strcmp(cmd, "ZOOM") == 0) {
-        double zoom = 0.0;
+        // ZOOM <0.25-2.0> [VA|FX] - both areas unless one is named
+        double   zoom   = 0.0;
+        char     loc[8] = {0};
+        uint32_t prev   = module_pane();
 
-        if (sscanf(arg, "%lf", &zoom) != 1) {
-            backdoor_write_result("ERROR: expected 'ZOOM <0.25-2.0>'\n");
+        if (sscanf(arg, "%lf %7s", &zoom, loc) < 1) {
+            backdoor_write_result("ERROR: expected 'ZOOM <0.25-2.0> [VA|FX]'\n");
             return;
         }
-        set_zoom_factor(zoom, (tCoord){0.0, 0.0});
+
+        for (uint32_t pane = 0; pane < module_pane_count(); pane++) {
+            if ((loc[0] == '\0') || (strcasecmp(loc, (pane == 0) ? "VA" : "FX") == 0)) {
+                set_module_pane(pane);
+                set_zoom_factor(zoom, (tCoord){0.0, 0.0});
+            }
+        }
+
+        set_module_pane(prev);
         synthlib_request_redraw();
         backdoor_write_result("OK\n");
     } else if (strcmp(cmd, "SPLIT") == 0) {
@@ -2051,6 +2237,7 @@ void backdoor_poll(void) {
     }
     fclose(f);
     remove(cmdPath);
+    gEditorInputSerial++;   // undo.c notes §8
 
     size_t       len       = strlen(line);
 

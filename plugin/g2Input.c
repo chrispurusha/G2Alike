@@ -40,6 +40,7 @@
 #include "bankBrowser.h"
 #include "fileBrowser.h"
 #include "frontPanel.h"
+#include "floatingPanels.h"
 #include "misc.h"              // wheel_scroll_speed(), wheel_zoom_speed() - Controls > Scroll / Zoom Speed
 #include "synthlibPopups.h"    // synthlib_popups_dispatch_scroll() — the wheel, as the app routes it
 #include "mouseTopbar.h"
@@ -53,6 +54,7 @@
 #include "g2View.h"      // cursor_is_captured() — the hidden-pointer safety net
 #include "g2Input.h"
 #include "virtualKeyboard.h"
+#include "undo.h"
 #include "textEdit.h"     // the name fields and patch notes - notes §26
 
 // notes §3
@@ -77,6 +79,11 @@ static bool dispatch_drag(void) {
         palette_cursor_moved(gMouse);
 
         if (palette_drag_active() == true) {
+            return true;
+        }
+
+        // notes §27
+        if (floating_panels_drag(gMouse) == true) {
             return true;
         }
 
@@ -410,6 +417,20 @@ bool g2_input_key(int character, bool cmdHeld) {
         if (character == '-') {
             canvas_zoom_step(-ZOOM_DELTA);
             return true;
+        }
+
+        // notes §28 - with nothing of ours left to take back, the key is the host's own undo
+        if ((character == 'z') || (character == 'Z')) {
+            bool redo = shift_modifier_held() || (character == 'Z');
+
+            if (redo ? undo_can_redo() : undo_can_undo()) {
+                if (redo) {
+                    undo_redo();
+                } else {
+                    undo_undo();
+                }
+                return true;
+            }
         }
         return false;
     }

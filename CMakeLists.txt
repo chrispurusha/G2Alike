@@ -29,31 +29,44 @@ set(SYNTHLIB_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../SynthLib" CACHE PATH "shared Sy
 # The synchronized folders SynthLib/src, src, G2AlikeMaths/engine, Resources, every source file in them.
 set(G2_SOURCES
     "${SYNTHLIB_DIR}/src/alertDialog.c"
+    "${SYNTHLIB_DIR}/src/audioFile.c"
     "${SYNTHLIB_DIR}/src/bankBrowser.cpp"
     "${SYNTHLIB_DIR}/src/breakpointGraph.c"
     "${SYNTHLIB_DIR}/src/buttonPress.c"
+    "${SYNTHLIB_DIR}/src/circuitSolver.c"
     "${SYNTHLIB_DIR}/src/clickRegion.c"
     "${SYNTHLIB_DIR}/src/contextMenu.c"
     "${SYNTHLIB_DIR}/src/emuBank.c"
     "${SYNTHLIB_DIR}/src/envelopeView.c"
     "${SYNTHLIB_DIR}/src/fileBrowser.cpp"
     "${SYNTHLIB_DIR}/src/floatingPanel.c"
+    "${SYNTHLIB_DIR}/src/fxCrusher.c"
+    "${SYNTHLIB_DIR}/src/fxDelay.c"
+    "${SYNTHLIB_DIR}/src/fxDrive.c"
+    "${SYNTHLIB_DIR}/src/fxReverb.c"
+    "${SYNTHLIB_DIR}/src/fxTone.c"
+    "${SYNTHLIB_DIR}/src/fxVoiceDrive.c"
     "${SYNTHLIB_DIR}/src/geometry.c"
+    "${SYNTHLIB_DIR}/src/halfband.c"
     "${SYNTHLIB_DIR}/src/inputState.c"
     "${SYNTHLIB_DIR}/src/inputStateGlfw.c"
     "${SYNTHLIB_DIR}/src/knobShade.c"
     "${SYNTHLIB_DIR}/src/menuBar.c"
     "${SYNTHLIB_DIR}/src/meterView.c"
+    "${SYNTHLIB_DIR}/src/midiFileWrite.c"
     "${SYNTHLIB_DIR}/src/midiPortDialog.c"
     "${SYNTHLIB_DIR}/src/prefs.cpp"
     "${SYNTHLIB_DIR}/src/presetBanks.c"
     "${SYNTHLIB_DIR}/src/presetBanksMenu.c"
     "${SYNTHLIB_DIR}/src/renderBackend.c"
     "${SYNTHLIB_DIR}/src/renderBackendGL.c"
+    "${SYNTHLIB_DIR}/src/sampleSets.c"
     "${SYNTHLIB_DIR}/src/synthlibGlobals.c"
     "${SYNTHLIB_DIR}/src/synthlibHost.c"
     "${SYNTHLIB_DIR}/src/synthlibMidi.c"
+    "${SYNTHLIB_DIR}/src/synthlibMidiAlsa.c"
     "${SYNTHLIB_DIR}/src/synthlibMidiPorts.c"
+    "${SYNTHLIB_DIR}/src/synthlibMidiPortsAlsa.c"
     "${SYNTHLIB_DIR}/src/synthlibPersistence.c"
     "${SYNTHLIB_DIR}/src/synthlibPopups.c"
     "${SYNTHLIB_DIR}/src/synthlibQueue.c"
@@ -68,6 +81,9 @@ set(G2_SOURCES
     src/appMenuBar.c
     src/audioOutput.c
     src/backdoor.c
+    src/blockFile.c
+    src/blockLibrary.c
+    src/blocksPanel.c
     src/canvasCoords.c
     src/canvasDrag.c
     src/dataBase.c
@@ -112,6 +128,7 @@ set(G2_SOURCES
     src/topbarRender.c
     src/topbarResourcesAccess.c
     src/undo.c
+    src/undoImage.c
     src/usbComms.c
     src/usbLog.c
     src/virtualKeyboard.c

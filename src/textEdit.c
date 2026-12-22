@@ -36,10 +36,11 @@
 #include "settingsPanels.h"
 #include "menus.h"
 #include "undo.h"
+#include "blocksPanel.h"
 #include "textEdit.h"
 
 bool any_text_edit_active(void) {
-    return any_name_edit_active() || gPatchNotesEdit.active;
+    return any_name_edit_active() || gPatchNotesEdit.active || blocks_panel_typing();
 }
 
 // notes §1
@@ -50,6 +51,9 @@ static bool notes_own_keyboard(void) {
 }
 
 bool text_edit_char(unsigned int value) {
+    if (blocks_panel_char(value)) {
+        return true;
+    }
     bool taken = any_name_edit_active() || notes_own_keyboard();
 
     if (gPatchNameEdit.active) {
@@ -133,6 +137,10 @@ bool text_edit_char(unsigned int value) {
 }
 
 bool text_edit_key(int key, int mods, int action) {
+    if (blocks_panel_typing()) {
+        return handle_blocks_panel_key(key, mods, action) || (action == GLFW_RELEASE);
+    }
+
     if (notes_own_keyboard()) {
         if (action == GLFW_PRESS || action == GLFW_REPEAT) {
             size_t   len       = strlen(gPatchNotesEdit.buffer);
@@ -158,9 +166,11 @@ bool text_edit_key(int key, int mods, int action) {
                 if (newSize > PATCH_NOTES_SIZE) {
                     newSize = PATCH_NOTES_SIZE;
                 }
+                undo_begin_patch_edit((uint32_t)gPatchNotesEdit.slot);
                 memcpy(gPatchNotes[gPatchNotesEdit.slot], gPatchNotesEdit.buffer, newSize);
                 gPatchNotes[gPatchNotesEdit.slot][newSize] = '\0';
                 gPatchNotesSize[gPatchNotesEdit.slot]      = newSize;
+                undo_commit_patch_edit();
                 gPatchNotesEdit.active                     = false;
                 tMessageContent msg     = {0};
                 msg.cmd                                    = eMsgCmdWritePatch;
@@ -404,8 +414,10 @@ bool text_edit_key(int key, int mods, int action) {
                 gSynthNameEdit.cursorPos = (uint32_t)len;
             } else if (key == GLFW_KEY_ENTER || key == GLFW_KEY_KP_ENTER) {
                 gSynthNameEdit.active = false;
+                undo_begin_settings_edit();
                 COPY_STRING(gSynthSettings.name, gSynthNameEdit.buffer);
                 send_synth_settings_msg();
+                undo_commit_settings_edit();
             } else if (key == GLFW_KEY_ESCAPE) {
                 gSynthNameEdit.active = false;
             }

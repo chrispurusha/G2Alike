@@ -65,6 +65,8 @@ int parse_midi_cc(uint8_t * buff, int length, uint32_t slot);
 void midi_cc_parse_set_solicited(bool solicited);
 int parse_patch_version(uint8_t * buff, int length);
 int parse_patch(uint32_t slot, uint8_t * buff, int length);
+const uint8_t * protocol_read_limit(const uint8_t * end);   // protocol.c notes §32
+uint32_t read_bits(uint8_t * buff, uint32_t * bitPos, uint32_t numBits);
 int parse_perf(uint8_t * buff, int length);
 void send_module_move_msg(tModule * module);
 void send_param_value(uint32_t slot, tModuleKey moduleKey, uint32_t paramIdx, uint32_t variation, uint32_t value);

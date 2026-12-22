@@ -45,16 +45,59 @@
 #include "soundEngine.h"
 
 #define RESOURCE_FULL_PERCENT    (100.0)   // a resource at this share of the DSP is full
-#define LEVELS_X                 (376.0)   // notes §7: the gap between Redo and Stopped, free in the app and the plug-in
-#define LEVELS_Y                 (6.0)
+#define LEVELS_X                 (139.0)   // notes §7
+#define LEVELS_Y                 (4.0)
 #define LEVELS_W                 (90.0)
 #define LEVELS_H                 (26.0)
 #define LEVELS_COLOUR            {0.40, 0.95, 0.60}
+
+// notes §9 - the bar's three rows and its groups
+#define ROW_1_Y                  (7.0 + MENU_BAR_HEIGHT)
+#define ROW_2_Y                  (34.0 + MENU_BAR_HEIGHT)
+#define ROW_3_Y                  (61.0 + MENU_BAR_HEIGHT)
+#define COLUMN_LABEL_Y           (4.0 + MENU_BAR_HEIGHT)   // over a dial, as the morph groups' names
+#define COLUMN_LABEL_INSET       (3.0)
+#define ROW_LABEL_DROP           (2.0)                     // a label beside a button, level with its text
+#define ONLINE_X                 (20.0)
+#define NOT_G2_X                 (92.0)
+#define SELECT_LABEL_X           (252.0)
+#define LOAD_LABEL_X             (449.0)
+#define LOAD_CYCLES_X            (468.0)
+#define LOAD_MEMORY_X            (514.0)
+#define VIEW_LABEL_X             (572.0)
+#define DIVIDER_TOP              (6.0 + MENU_BAR_HEIGHT)
+#define DIVIDER_HEIGHT           (TOP_BAR_HEIGHT - 12.0)
+
+static const double      gDividerX[] = {242.0, 442.0, 562.0, 690.0, 820.0};
 
 static tSynthLibLevels * gTopBarLevels;
 
 void top_bar_set_levels(tSynthLibLevels * levels) {
     gTopBarLevels = levels;
+}
+
+static void render_label(double x, double y, const char * text) {
+    set_rgb_colour((tRgb)RGB_BLACK);
+    render_text(mainArea, (tRectangle){{x, y}, {BLANK_SIZE, STANDARD_TEXT_HEIGHT}}, text);
+}
+
+// notes §9 - a dial with its name and value over it, drawn as a morph group's is
+static void render_topbar_dial(tTopbarControlId id, const char * label, const char * value, uint32_t position, uint32_t range) {
+    tCoord at = topbar_control_def(id)->coord;
+
+    render_label(at.x - COLUMN_LABEL_INSET, COLUMN_LABEL_Y, label);
+    gTopbarControls[id].rectangle = render_dial_with_text(mainArea, (tRectangle){at, {TOPBAR_DIAL_SIZE, TOPBAR_DIAL_SIZE}}, NULL, value,
+                                                          STANDARD_TEXT_HEIGHT, position, range, 0, (tRgb)RGB_GREY_3);
+}
+
+// A groove: a dark line with a light one beside it
+static void render_dividers(void) {
+    for (uint32_t i = 0; i < ARRAY_SIZE(gDividerX); i++) {
+        set_rgb_colour((tRgb)RGB_GREY_3);
+        render_rectangle(mainArea, (tRectangle){{gDividerX[i], DIVIDER_TOP}, {1.0, DIVIDER_HEIGHT}});
+        set_rgb_colour((tRgb)RGB_GREY_7);
+        render_rectangle(mainArea, (tRectangle){{gDividerX[i] + 1.0, DIVIDER_TOP}, {1.0, DIVIDER_HEIGHT}});
+    }
 }
 
 void render_top_bar(void) {
@@ -91,8 +134,11 @@ void render_top_bar(void) {
     if ((gTopBarLevels != NULL) && sound_engine_active()) {
         synthlib_levels_draw((tRectangle){{LEVELS_X, LEVELS_Y + MENU_BAR_HEIGHT}, {LEVELS_W, LEVELS_H}}, gTopBarLevels, (tRgb)LEVELS_COLOUR);
     }
-    set_rgb_colour((tRgb)RGB_BLACK);
-    render_text(mainArea, (tRectangle){{400, 43 + MENU_BAR_HEIGHT}, {BLANK_SIZE, STANDARD_TEXT_HEIGHT}}, "Variation");
+    render_dividers();
+    render_label(SELECT_LABEL_X, ROW_1_Y + ROW_LABEL_DROP, "Slot");
+    render_label(SELECT_LABEL_X, ROW_2_Y + ROW_LABEL_DROP, "Variation");
+    render_label(SELECT_LABEL_X, ROW_3_Y + ROW_LABEL_DROP, "Voices");
+    render_label(VIEW_LABEL_X, ROW_2_Y + ROW_LABEL_DROP, "Cables");
 
     COPY_STRING(patchNameCopy, gGlobalSettings.slot[slot].patchName);
 
@@ -152,10 +198,7 @@ void render_top_bar(void) {
             double volumeDb = patch_volume_db((double)module->param[variation][VOLUME_LEVEL].value);
 
             snprintf(buff, sizeof(buff), (volumeDb <= -10.0) ? "%.0fdB" : "%.1fdB", volumeDb);
-            render_text(mainArea, (tRectangle){{gTopbarControls[topbarPatchVolumeId].rectangle.coord.x, gTopbarControls[topbarPatchVolumeId].rectangle.coord.y - 12}, {BLANK_SIZE, STANDARD_TEXT_HEIGHT}}, buff);
-            // The rect this returns was stored in gParamRectangle and never read by anything — the
-            // topbar volume dial is hit-tested through gTopbarControls, not the param array.
-            render_dial(mainArea, gTopbarControls[topbarPatchVolumeId].rectangle, module->param[variation][VOLUME_LEVEL].value, 128, 0, (tRgb)RGB_GREY_7);
+            render_topbar_dial(topbarPatchVolumeId, "Volume", buff, module->param[variation][VOLUME_LEVEL].value, 128);
         }
     }
 
@@ -214,6 +257,11 @@ void render_top_bar(void) {
                                      ? (tRgb)RGB_GREEN_ON : (tRgb)RGB_BACKGROUND_GREY;
         }
 
+        // notes §5 - and so with the slots
+        if ((i >= (int)topbarSlotAId) && (i <= (int)topbarSlotDId) && !gTopbarControls[i].isPressed) {
+            buttonBackgroundColour = (((uint32_t)i - (uint32_t)topbarSlotAId) == slot) ? (tRgb)RGB_GREEN_ON : (tRgb)RGB_BACKGROUND_GREY;
+        }
+
         if (isLinked && !gTopbarControls[i].isPressed) {
             bool isSelected = (((uint32_t)i - (uint32_t)topbarVariation1Id) == gPatchDescr[slot].activeVariation);
 
@@ -240,10 +288,8 @@ void render_top_bar(void) {
     }
     set_rgb_colour(commsStateColour);
 
-    // Online/Offline indicator: top-left now there's room — same x as "Patch Mode" (20), same row as
-    // "Undo" (y = 8). Tx/Rx sit just to its right, stacked vertically.
-    double onlineX = 20.0;
-    double onlineY = 8.0 + MENU_BAR_HEIGHT;
+    double onlineX = ONLINE_X;
+    double onlineY = ROW_1_Y;
     double onlineW = get_text_width("Offline", STANDARD_BUTTON_TEXT_HEIGHT, eCache);
 
     // Tx (top) / Rx (bottom) activity as two blank boxes stacked to the right of Online, each roughly
@@ -276,14 +322,10 @@ void render_top_bar(void) {
         bool                      visible  = gPatchDescr[slot].visible[i];
         tTopbarControlId          toggleId = (tTopbarControlId)((int)topbarCableColourToggle0Id + i);
         tRgb                      colour   = gTopbarControls[toggleId].isPressed ? (tRgb)RGB_GREY_7 : gCableColourMap[i];
-        double                    x        = 700.0 + (i * (get_text_width("X", STANDARD_BUTTON_TEXT_HEIGHT, eCache) + 5));
         const tTopbarControlDef * def      = topbar_control_def(toggleId);
 
-        if (visible) {
-            gTopbarControls[toggleId].rectangle = draw_button(mainArea, (tRectangle){{x, def->coord.y}, {get_text_width("X", STANDARD_BUTTON_TEXT_HEIGHT, eCache), STANDARD_BUTTON_TEXT_HEIGHT}}, "X", colour);
-        } else {
-            gTopbarControls[toggleId].rectangle = draw_button(mainArea, (tRectangle){{x, def->coord.y}, {get_text_width("X", STANDARD_BUTTON_TEXT_HEIGHT, eCache), STANDARD_BUTTON_TEXT_HEIGHT}}, " ", colour);
-        }
+        gTopbarControls[toggleId].rectangle = draw_button(mainArea, (tRectangle){def->coord, {get_text_width("X", STANDARD_BUTTON_TEXT_HEIGHT, eCache), STANDARD_BUTTON_TEXT_HEIGHT}},
+                                                          visible ? "X" : " ", colour);
     }
 
     bool hideAll = gCablesHideAll;
@@ -305,15 +347,7 @@ void render_top_bar(void) {
     }
 
     snprintf(buff, sizeof(buff), "%u BPM", gGlobalSettings.masterClock);
-    {
-        // render_dial_with_text() is dial-anchored: the rect is the circle's bounding square and
-        // text grows upwards from it. The topbar entry's coord is still where the BPM string goes,
-        // so the dial itself sits one text row below that.
-        tCoord tempoCoord = topbar_control_def(topbarTempoDialId)->coord;
-
-        tempoCoord.y                                += STANDARD_BUTTON_TEXT_HEIGHT;
-        gTopbarControls[topbarTempoDialId].rectangle = render_dial_with_text(mainArea, (tRectangle){tempoCoord, {20, 20}}, NULL, buff, STANDARD_BUTTON_TEXT_HEIGHT, gGlobalSettings.masterClock >= 30 ? gGlobalSettings.masterClock - 30 : 0, 211, 0, (tRgb)RGB_BACKGROUND_GREY);
-    }
+    render_topbar_dial(topbarTempoDialId, "Clock", buff, gGlobalSettings.masterClock >= 30 ? gGlobalSettings.masterClock - 30 : 0, 211);
     {
         tRgb clockCol = gTopbarControls[topbarClockRunStopId].isPressed ? (tRgb)RGB_GREY_7 : (clockRunning ? (tRgb)RGB_GREEN_ON : (tRgb)RGB_BACKGROUND_GREY);
         gTopbarControls[topbarClockRunStopId].rectangle = draw_button(mainArea, (tRectangle){topbar_control_def(topbarClockRunStopId)->coord, {get_text_width("Stopped", STANDARD_BUTTON_TEXT_HEIGHT, eCache), STANDARD_BUTTON_TEXT_HEIGHT}}, (char *)(clockRunning ? "Running" : "Stopped"), clockCol);
@@ -327,7 +361,7 @@ void render_top_bar(void) {
     {
         tRgb perfModeCol = gTopbarControls[topbarPerfModeId].isPressed ? (tRgb)RGB_GREY_7 : (tRgb)RGB_BACKGROUND_GREY;
         gTopbarControls[topbarPerfModeId].rectangle = draw_button(mainArea,
-                                                                  (tRectangle){{20, 42 + MENU_BAR_HEIGHT}, {get_text_width("Patch Mode", STANDARD_BUTTON_TEXT_HEIGHT, eCache), STANDARD_BUTTON_TEXT_HEIGHT}},
+                                                                  (tRectangle){topbar_control_def(topbarPerfModeId)->coord, {get_text_width("Patch Mode", STANDARD_BUTTON_TEXT_HEIGHT, eCache), STANDARD_BUTTON_TEXT_HEIGHT}},
                                                                   buff, perfModeCol);
     }
 
@@ -353,7 +387,7 @@ void render_top_bar(void) {
                                                                       perfNameDisplay, perfNameCol);
         }
     }
-    // notes §6 - while any slot holds what the G2 cannot play, say so beside the performance's name
+    // notes §6 - while any slot holds what the G2 cannot play, say so
     {
         bool engineOnly = false;
 
@@ -362,37 +396,26 @@ void render_top_bar(void) {
         }
 
         if (engineOnly) {
-            const tTopbarControlDef * def = topbar_control_def(topbarPerfNameId);
-            double                    x   = def->coord.x + get_text_width(LONGEST_PATCH_NAME, STANDARD_BUTTON_TEXT_HEIGHT, eCache) + 6.0;
-
             set_rgb_colour((tRgb)RGB_RED_7);
-            render_text(mainArea, (tRectangle){{x, def->coord.y + 1.0}, {BLANK_SIZE, STANDARD_TEXT_HEIGHT}}, "Not G2");
+            render_text(mainArea, (tRectangle){{NOT_G2_X, ROW_1_Y + ROW_LABEL_DROP}, {BLANK_SIZE, STANDARD_TEXT_HEIGHT}}, "Not G2");
             set_rgb_colour((tRgb)RGB_BLACK);
         }
     }
     {
-        double       resLabelH  = STANDARD_TEXT_HEIGHT * 0.7;
-        double       col1X      = 600.0;
-        double       col2X      = 644.0;
-        double       row1Y      = 44.0 + MENU_BAR_HEIGHT;
-        double       row2Y      = 60.0 + MENU_BAR_HEIGHT;
-        double       valW       = get_text_width("XX.X%", STANDARD_BUTTON_TEXT_HEIGHT, eCache);
-        double       labelX     = 581.0;
-        double       headerY    = row1Y - resLabelH - 2.0;
-        double       rowLabelOY = (STANDARD_TEXT_HEIGHT - resLabelH) / 2.0;
+        double       valW      = get_text_width("XX.X%", STANDARD_BUTTON_TEXT_HEIGHT, eCache);
 
-        render_text(mainArea, (tRectangle){{col1X, headerY}, {BLANK_SIZE, resLabelH}}, "Cycles");
-        render_text(mainArea, (tRectangle){{col2X, headerY}, {BLANK_SIZE, resLabelH}}, "Memory");
-        render_text(mainArea, (tRectangle){{labelX, row1Y + rowLabelOY}, {BLANK_SIZE, resLabelH}}, "VA");
-        render_text(mainArea, (tRectangle){{labelX, row2Y + rowLabelOY}, {BLANK_SIZE, resLabelH}}, "FX");
+        render_label(LOAD_CYCLES_X, ROW_1_Y + ROW_LABEL_DROP, "Cycles");
+        render_label(LOAD_MEMORY_X, ROW_1_Y + ROW_LABEL_DROP, "Mem");
+        render_label(LOAD_LABEL_X, ROW_2_Y + ROW_LABEL_DROP, "VA");
+        render_label(LOAD_LABEL_X, ROW_3_Y + ROW_LABEL_DROP, "FX");
 
         // The G2's own figures (a share of one DSP); at 100% or more the patch does not fit, so they
         // take the voice count's warning red (g2-budget-estimate-design.md)
-        const double values[4]  = {
+        const double values[4] = {
             gResourceAlloc[slot].cycles[locationVa], gResourceAlloc[slot].cycles[locationFx],
             gResourceAlloc[slot].mem[locationVa],    gResourceAlloc[slot].mem[locationFx]
         };
-        const tCoord at[4]      = {{col1X, row1Y}, {col1X, row2Y}, {col2X, row1Y}, {col2X, row2Y}};
+        const tCoord at[4]     = {{LOAD_CYCLES_X, ROW_2_Y}, {LOAD_CYCLES_X, ROW_3_Y}, {LOAD_MEMORY_X, ROW_2_Y}, {LOAD_MEMORY_X, ROW_3_Y}};
 
         for (uint32_t r = 0; r < 4u; r++) {
             snprintf(buff, sizeof(buff), "%.1f%%", values[r]);

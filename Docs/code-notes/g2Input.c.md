@@ -309,3 +309,13 @@ plug-in had no route to them at all: Rename opened the field and every key went 
 under Ableton the letters played notes from its computer MIDI keyboard (CT). It runs after SynthLib's
 popups, as `key_callback()` and `char_event()` order it in the application, and a key it takes is
 spent - `g2View.m` and `g2ViewWin.c` return without passing it to the host.
+
+## 27. Floating panels being moved (2026-12-22)
+
+`dispatch_drag()` hands a drag to `floating_panels_drag()` first, as `cursor_pos()` does in the application. Before this no
+floating panel could be moved in the plug-in, and a block could not be dragged off its panel.
+
+## 28. Cmd-Z in the plug-in (2026-12-22)
+
+The editor takes Cmd-Z and Shift-Cmd-Z while it has an edit of its own to undo or redo. With none left the key is passed on, and
+the host's own undo gets it.

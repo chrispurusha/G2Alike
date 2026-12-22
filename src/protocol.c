@@ -69,19 +69,42 @@ static void record_param_count_mismatch(tModuleType moduleType, uint32_t deviceC
     fclose(file);
 }
 
+// notes §32 - where the data being parsed ends, on this thread; NULL for no limit
+static _Thread_local const uint8_t * sReadEnd = NULL;
+
+const uint8_t * protocol_read_limit(const uint8_t * end) {
+    const uint8_t * previous = sReadEnd;
+
+    sReadEnd = end;
+    return previous;
+}
+
+static bool read_past_end(const uint8_t * buff, uint32_t bitPos, uint32_t numBits) {
+    return (sReadEnd != NULL) && ((buff + (((uint64_t)bitPos + numBits + 7u) >> 3)) > sReadEnd);
+}
+
+// read_bit_stream(), but zero past the end of the data
+uint32_t read_bits(uint8_t * buff, uint32_t * bitPos, uint32_t numBits) {
+    if (read_past_end(buff, *bitPos, numBits)) {
+        *bitPos += numBits;
+        return 0;
+    }
+    return read_bit_stream(buff, bitPos, numBits);
+}
+
 void read_clavia_string(uint8_t * buff, uint32_t * bitPos, char * name, int nameSize) {
     int i = 0;
 
     if (nameSize != CLAVIA_NAME_SIZE + 1) {
         LOG_ERROR("Called with invalid size of %d\n", nameSize);
-        exit(1);
+        return;
     }
     pthread_mutex_lock(&gStringCopyMutex);
 
     memset(name, 0, nameSize);
 
     for (i = 0; i < CLAVIA_NAME_SIZE; i++) {
-        name[i] = (uint8_t)read_bit_stream(buff, bitPos, 8);
+        name[i] = (uint8_t)read_bits(buff, bitPos, 8);
 
         if (name[i] == '\0') {
             break;
@@ -108,22 +131,24 @@ void write_clavia_string(uint8_t * buff, uint32_t * bitPos, const char * name) {
 }
 
 void parse_patch_descr(uint32_t slot, uint8_t * buff, uint32_t * subOffset) {
-    gPatchDescr[slot].unknown1        = read_bit_stream(buff, subOffset, 32);
-    gPatchDescr[slot].unknown2        = read_bit_stream(buff, subOffset, 29);
-    gPatchDescr[slot].voiceCount      = read_bit_stream(buff, subOffset, 5);
-    gPatchDescr[slot].barPosition     = read_bit_stream(buff, subOffset, 14);
-    gPatchDescr[slot].unknown3        = read_bit_stream(buff, subOffset, 3);
-    gPatchDescr[slot].visible[0]      = read_bit_stream(buff, subOffset, 1);
-    gPatchDescr[slot].visible[1]      = read_bit_stream(buff, subOffset, 1);
-    gPatchDescr[slot].visible[2]      = read_bit_stream(buff, subOffset, 1);
-    gPatchDescr[slot].visible[3]      = read_bit_stream(buff, subOffset, 1);
-    gPatchDescr[slot].visible[4]      = read_bit_stream(buff, subOffset, 1);
-    gPatchDescr[slot].visible[5]      = read_bit_stream(buff, subOffset, 1);
-    gPatchDescr[slot].visible[6]      = read_bit_stream(buff, subOffset, 1);
-    gPatchDescr[slot].monoPoly        = read_bit_stream(buff, subOffset, 2);
-    gPatchDescr[slot].activeVariation = read_bit_stream(buff, subOffset, 8);
-    gPatchDescr[slot].category        = read_bit_stream(buff, subOffset, 8);
-    gPatchDescr[slot].unknown4        = read_bit_stream(buff, subOffset, 12);
+    gPatchDescr[slot].unknown1        = read_bits(buff, subOffset, 32);
+    gPatchDescr[slot].unknown2        = read_bits(buff, subOffset, 29);
+    gPatchDescr[slot].voiceCount      = read_bits(buff, subOffset, 5);
+    gPatchDescr[slot].barPosition     = read_bits(buff, subOffset, 14);
+    gPatchDescr[slot].unknown3        = read_bits(buff, subOffset, 3);
+    gPatchDescr[slot].visible[0]      = read_bits(buff, subOffset, 1);
+    gPatchDescr[slot].visible[1]      = read_bits(buff, subOffset, 1);
+    gPatchDescr[slot].visible[2]      = read_bits(buff, subOffset, 1);
+    gPatchDescr[slot].visible[3]      = read_bits(buff, subOffset, 1);
+    gPatchDescr[slot].visible[4]      = read_bits(buff, subOffset, 1);
+    gPatchDescr[slot].visible[5]      = read_bits(buff, subOffset, 1);
+    gPatchDescr[slot].visible[6]      = read_bits(buff, subOffset, 1);
+    gPatchDescr[slot].monoPoly        = read_bits(buff, subOffset, 2);
+    uint32_t variation = read_bits(buff, subOffset, 8);
+
+    gPatchDescr[slot].activeVariation = (variation < NUM_VARIATIONS_USB) ? variation : 0u;
+    gPatchDescr[slot].category        = read_bits(buff, subOffset, 8);
+    gPatchDescr[slot].unknown4        = read_bits(buff, subOffset, 12);
 
     LOG_MODULE_DATA("  Voice Count %u\n", gPatchDescr[slot].voiceCount);
     LOG_MODULE_DATA("  Bar Position %u\n", gPatchDescr[slot].barPosition);
@@ -148,7 +173,7 @@ uint8_t peek_patch_category(const uint8_t * content, uint32_t contentLen) {
     uint32_t bitOffset = 0;
 
     while (BIT_TO_BYTE(bitOffset) < contentLen) {
-        uint8_t type  = (uint8_t)read_bit_stream((uint8_t *)content, &bitOffset, 8);
+        uint8_t type  = (uint8_t)read_bits((uint8_t *)content, &bitOffset, 8);
         int16_t count = 0;
 
         if (type != SUB_RESPONSE_SEL_PARAM_PAGE) {
@@ -156,7 +181,7 @@ uint8_t peek_patch_category(const uint8_t * content, uint32_t contentLen) {
             if ((BIT_TO_BYTE(bitOffset) + 2) > contentLen) {
                 break;
             }
-            count = (int16_t)read_bit_stream((uint8_t *)content, &bitOffset, 16);
+            count = (int16_t)read_bits((uint8_t *)content, &bitOffset, 16);
 
             if ((count < 0) || (BIT_TO_BYTE(bitOffset) + (uint32_t)count > contentLen)) {
                 break;
@@ -169,7 +194,7 @@ uint8_t peek_patch_category(const uint8_t * content, uint32_t contentLen) {
             // activeVariation(8) — see parse_patch_descr above.
             uint32_t categoryBitOffset = bitOffset + 100;
 
-            return (uint8_t)read_bit_stream((uint8_t *)content, &categoryBitOffset, 8);
+            return (uint8_t)read_bits((uint8_t *)content, &categoryBitOffset, 8);
         }
         bitOffset += SIGNED_BYTE_TO_BIT(count);
     }
@@ -210,30 +235,35 @@ void parse_module_list(uint32_t slot, uint8_t * buff, uint32_t * subOffset) {
     LOG_MODULE_DATA("Module list\n");
 
     key.slot     = slot;
-    key.location = read_bit_stream(buff, subOffset, 2);
+    key.location = read_bits(buff, subOffset, 2);
     LOG_MODULE_DATA("Location       0x%x\n", key.location);
-    uint32_t   moduleCount = read_bit_stream(buff, subOffset, 8);
+    uint32_t   moduleCount = read_bits(buff, subOffset, 8);
     LOG_MODULE_DATA("Module Count   %d\n", moduleCount);
 
-    for (i = 0; i < moduleCount; i++) {
-        type                        = read_bit_stream(buff, subOffset, 8);
-        key.index                   = read_bit_stream(buff, subOffset, 8);
+    for (i = 0; (i < moduleCount) && !read_past_end(buff, *subOffset, 1); i++) {
+        type                        = read_bits(buff, subOffset, 8);
+        key.index                   = read_bits(buff, subOffset, 8);
 
         if ((key.location >= (uint32_t)locationMax) || (key.index >= MAX_NUM_MODULES)) {
             LOG_ERROR("Module key out of bounds location=%u index=%u\n", key.location, key.index);
             break;
         }
+
+        if (type >= (uint32_t)moduleTypeMax) {
+            LOG_ERROR("Module type %u unknown, index=%u\n", type, key.index);
+            type = (uint32_t)moduleTypeUnknown0;
+        }
         module                      = get_module_slot(key.slot, key.location, key.index);
         module->active              = true;
         module->key                 = key;
         module->type                = type;
-        module->column              = read_bit_stream(buff, subOffset, 7);
-        module->row                 = read_bit_stream(buff, subOffset, 7);
-        module->colour              = read_bit_stream(buff, subOffset, 8);
-        module->upRate              = read_bit_stream(buff, subOffset, 1);
-        module->excludeFromMutation = read_bit_stream(buff, subOffset, 1);
-        module->unknown1            = read_bit_stream(buff, subOffset, 6);
-        module->modeCount           = read_bit_stream(buff, subOffset, 4);
+        module->column              = read_bits(buff, subOffset, 7);
+        module->row                 = read_bits(buff, subOffset, 7);
+        module->colour              = read_bits(buff, subOffset, 8);
+        module->upRate              = read_bits(buff, subOffset, 1);
+        module->excludeFromMutation = read_bits(buff, subOffset, 1);
+        module->unknown1            = read_bits(buff, subOffset, 6);
+        module->modeCount           = read_bits(buff, subOffset, 4);
 
         // notes §4
         if (module->modeCount > MAX_NUM_MODES) {
@@ -253,7 +283,7 @@ void parse_module_list(uint32_t slot, uint8_t * buff, uint32_t * subOffset) {
                         key.index, type, module->excludeFromMutation, module->unknown1);
 
         for (j = 0; j < module->modeCount; j++) {
-            uint32_t modeValue = read_bit_stream(buff, subOffset, 6);
+            uint32_t modeValue = read_bits(buff, subOffset, 6);
 
             if (j < MAX_NUM_MODES) {
                 module->mode[j].value = modeValue;
@@ -345,19 +375,19 @@ void parse_cable_list(uint32_t slot, uint8_t * buff, uint32_t * subOffset) {
     LOG_MODULE_DATA("Cable list\n");
 
     key.slot     = slot;
-    key.location = read_bit_stream(buff, subOffset, 2);
+    key.location = read_bits(buff, subOffset, 2);
     LOG_MODULE_DATA("Location       0x%x\n", key.location);
-    read_bit_stream(buff, subOffset, 6);                         // byte-align before GetUWord
-    uint32_t  cableCount = read_bit_stream(buff, subOffset, 16); // high byte then low byte
+    read_bits(buff, subOffset, 6);                         // byte-align before GetUWord
+    uint32_t  cableCount = read_bits(buff, subOffset, 16); // high byte then low byte
     LOG_MODULE_DATA("Cable Count    %d\n", cableCount);
 
-    for (uint32_t i = 0; i < cableCount; i++) {
-        cable.colour             = read_bit_stream(buff, subOffset, 3);
-        key.moduleFromIndex      = read_bit_stream(buff, subOffset, 8); // key will get written into struct on write
-        key.connectorFromIoCount = read_bit_stream(buff, subOffset, 6);
-        key.linkType             = read_bit_stream(buff, subOffset, 1); // 1 = output to input, 0 = input to input
-        key.moduleToIndex        = read_bit_stream(buff, subOffset, 8);
-        key.connectorToIoCount   = read_bit_stream(buff, subOffset, 6);
+    for (uint32_t i = 0; (i < cableCount) && !read_past_end(buff, *subOffset, 32); i++) {
+        cable.colour             = read_bits(buff, subOffset, 3);
+        key.moduleFromIndex      = read_bits(buff, subOffset, 8); // key will get written into struct on write
+        key.connectorFromIoCount = read_bits(buff, subOffset, 6);
+        key.linkType             = read_bits(buff, subOffset, 1); // 1 = output to input, 0 = input to input
+        key.moduleToIndex        = read_bits(buff, subOffset, 8);
+        key.connectorToIoCount   = read_bits(buff, subOffset, 6);
 
         write_cable(key, &cable);
     }
@@ -403,6 +433,10 @@ void write_cable_list(uint32_t slot, tLocation location, uint8_t * buff, uint32_
     write_bit_stream(buff, &cableCountBitPos, 16, cableCount);
 }
 
+// notes §28 - the variations the slot's last parsed patch held (8 before format 15 or so); parse and upgrade
+// run on one thread
+static _Thread_local uint32_t sParsedVariations[MAX_SLOTS] = {0};
+
 void parse_param_list(uint32_t slot, uint8_t * buff, uint32_t * subOffset) {
     uint32_t   numVariations = 0;
     uint32_t   paramCount    = 0;
@@ -415,13 +449,17 @@ void parse_param_list(uint32_t slot, uint8_t * buff, uint32_t * subOffset) {
 
     LOG_MODULE_DATA("Param list\n");
     key.slot      = slot;
-    key.location  = read_bit_stream(buff, subOffset, 2);
+    key.location  = read_bits(buff, subOffset, 2);
     LOG_MODULE_DATA("Location       0x%x\n", key.location);     // 0..1 = param list, 2 = patch settings!?
     // SWITCH ON LOC BEING 0..1 or 2 2 = line 4112 in file.pas
-    moduleCount   = read_bit_stream(buff, subOffset, 8);
+    moduleCount   = read_bits(buff, subOffset, 8);
     LOG_MODULE_DATA("Module Count      %u\n", moduleCount);
-    numVariations = read_bit_stream(buff, subOffset, 8);
+    numVariations = read_bits(buff, subOffset, 8);
     LOG_MODULE_DATA("Variation Count      %u\n", numVariations);
+
+    if ((slot < MAX_SLOTS) && (moduleCount > 0)) {
+        sParsedVariations[slot] = numVariations;
+    }
 
     // notes §6
     if ((moduleCount > 0) && (numVariations != 9) && (numVariations != 10)) {
@@ -433,15 +471,15 @@ void parse_param_list(uint32_t slot, uint8_t * buff, uint32_t * subOffset) {
         return;
     }
 
-    for (i = 0; i < moduleCount; i++) {
-        key.index                = read_bit_stream(buff, subOffset, 8);
+    for (i = 0; (i < moduleCount) && !read_past_end(buff, *subOffset, 1); i++) {
+        key.index                = read_bits(buff, subOffset, 8);
 
-        paramCount               = read_bit_stream(buff, subOffset, 7);
+        paramCount               = read_bits(buff, subOffset, 7);
         LOG_MODULE_DATA("  variation list param count = %u\n", paramCount);
 
         if (paramCount >= MAX_NUM_PARAMETERS) {
             LOG_ERROR("MAX_NUM_PARAMETERS needs increasing to >= %u\n", paramCount + 1);
-            exit(1);
+            break;
         }
 
         if ((key.location >= (uint32_t)locationMax) || (key.index >= MAX_NUM_MODULES)) {
@@ -462,7 +500,7 @@ void parse_param_list(uint32_t slot, uint8_t * buff, uint32_t * subOffset) {
         }
 
         for (j = 0; j < numVariations; j++) {
-            uint32_t variation = read_bit_stream(buff, subOffset, 8);
+            uint32_t variation = read_bits(buff, subOffset, 8);
 
             if (variation == 0) {
                 LOG_MODULE_DATA("  Variation %u\n", variation);
@@ -473,7 +511,7 @@ void parse_param_list(uint32_t slot, uint8_t * buff, uint32_t * subOffset) {
             }
 
             for (k = 0; k < paramCount; k++) {
-                paramValue = read_bit_stream(buff, subOffset, 7);
+                paramValue = read_bits(buff, subOffset, 7);
 
                 if (variation == 0) {
                     LOG_MODULE_DATA("   Param number %02d param value %02d\n", k, paramValue);
@@ -583,6 +621,7 @@ static void write_param_list_from(uint32_t slot, tLocation location, uint8_t * b
 void parse_morph_params(uint32_t slot, uint8_t * buff, uint32_t * subOffset) {
     tModuleKey key             = {0};
     uint32_t   numVariations   = 0;
+    uint32_t   morphCount      = 0;
     uint32_t   variation       = 0;
     uint32_t   morphParamCount = 0;
     uint32_t   paramIndex      = 0;
@@ -591,32 +630,33 @@ void parse_morph_params(uint32_t slot, uint8_t * buff, uint32_t * subOffset) {
     int        j               = 0;
     int        k               = 0;
 
-    numVariations     = read_bit_stream(buff, subOffset, 8);
-    gMorphCount[slot] = read_bit_stream(buff, subOffset, 4);
+    numVariations     = read_bits(buff, subOffset, 8);
+    morphCount        = read_bits(buff, subOffset, 4);
+    gMorphCount[slot] = (morphCount < NUM_MORPHS) ? morphCount : NUM_MORPHS;
 
-    for (j = 0; j < (int)gMorphCount[slot]; j++) {
-        read_bit_stream(buff, subOffset, 2);  // keyboard morph assign (discard)
+    for (j = 0; j < (int)morphCount; j++) {
+        read_bits(buff, subOffset, 2);  // keyboard morph assign (discard)
     }
 
     LOG_MODULE_DATA("Variations %u Morph Count %u\n", numVariations, gMorphCount[slot]);
 
-    for (j = 0; j < numVariations; j++) {
-        variation       = read_bit_stream(buff, subOffset, 8);
+    for (j = 0; (j < numVariations) && !read_past_end(buff, *subOffset, 1); j++) {
+        variation       = read_bits(buff, subOffset, 8);
 
-        for (k = 0; k < (int)gMorphCount[slot]; k++) {
-            read_bit_stream(buff, subOffset, 7);  // morph value per morph (discard)
+        for (k = 0; k < (int)morphCount; k++) {
+            read_bits(buff, subOffset, 7);  // morph value per morph (discard)
         }
 
-        morphParamCount = read_bit_stream(buff, subOffset, 8);
+        morphParamCount = read_bits(buff, subOffset, 8);
         LOG_MODULE_DATA("Variation %u Morph param count %u\n", variation, morphParamCount);
 
         for (k = 0; k < morphParamCount; k++) {
             key.slot     = slot;
-            key.location = read_bit_stream(buff, subOffset, 2);
-            key.index    = read_bit_stream(buff, subOffset, 8);
-            paramIndex   = read_bit_stream(buff, subOffset, 7);
-            morph        = read_bit_stream(buff, subOffset, 4);
-            range        = read_bit_stream(buff, subOffset, 8);
+            key.location = read_bits(buff, subOffset, 2);
+            key.index    = read_bits(buff, subOffset, 8);
+            paramIndex   = read_bits(buff, subOffset, 7);
+            morph        = read_bits(buff, subOffset, 4);
+            range        = read_bits(buff, subOffset, 8);
 
             LOG_MODULE_DATA("  Location %u\n", key.location);
             LOG_MODULE_DATA("  Module index %u\n", key.index);
@@ -627,10 +667,10 @@ void parse_morph_params(uint32_t slot, uint8_t * buff, uint32_t * subOffset) {
             if ((key.location < (uint32_t)locationMax) && (key.index < MAX_NUM_MODULES)) {
                 tModule * module = get_module_slot(key.slot, key.location, key.index);
 
-                if (morph < NUM_MORPHS) {
+                if ((morph < NUM_MORPHS) && (variation < NUM_VARIATIONS_USB) && (paramIndex < MAX_NUM_PARAMETERS)) {
                     module->param[variation][paramIndex].morphRange[morph] = (uint8_t)range;
                 } else {
-                    LOG_ERROR("morph index %u out of range\n", morph);
+                    LOG_ERROR("morph index %u, variation %u or parameter %u out of range\n", morph, variation, paramIndex);
                 }
             }
         }
@@ -713,13 +753,13 @@ static void write_morph_params_from(uint32_t slot, uint8_t * buff, uint32_t * bi
 }
 
 static void parse_knob_common_fields(uint8_t * buff, uint32_t * bitPos, tKnob * knob) {
-    knob->assigned = read_bit_stream(buff, bitPos, 1);
+    knob->assigned = read_bits(buff, bitPos, 1);
 
     if (knob->assigned) {
-        knob->location    = read_bit_stream(buff, bitPos, 2);
-        knob->moduleIndex = read_bit_stream(buff, bitPos, 8);
-        knob->isLed       = read_bit_stream(buff, bitPos, 2);
-        knob->paramIndex  = read_bit_stream(buff, bitPos, 7);
+        knob->location    = read_bits(buff, bitPos, 2);
+        knob->moduleIndex = read_bits(buff, bitPos, 8);
+        knob->isLed       = read_bits(buff, bitPos, 2);
+        knob->paramIndex  = read_bits(buff, bitPos, 7);
     }
 }
 
@@ -730,7 +770,7 @@ void parse_knobs(uint32_t slot, uint8_t * buff, uint32_t * subOffset) {
     if (slot >= MAX_SLOTS) {
         return;
     }
-    knobCount = read_bit_stream(buff, subOffset, 16);
+    knobCount = read_bits(buff, subOffset, 16);
     LOG_MODULE_DATA("  Knob Count %u\n", knobCount);
 
     // The G2 always sends exactly KNOB_COUNT (120) entries; guard against
@@ -755,7 +795,7 @@ void parse_knobs(uint32_t slot, uint8_t * buff, uint32_t * subOffset) {
 }
 
 void parse_global_knobs(uint8_t * buff, uint32_t * bitPos) {
-    uint32_t knobCount = read_bit_stream(buff, bitPos, 16);
+    uint32_t knobCount = read_bits(buff, bitPos, 16);
 
     LOG_MODULE_DATA("  Global knob count %u\n", knobCount);
 
@@ -777,7 +817,7 @@ void parse_global_knobs(uint8_t * buff, uint32_t * bitPos) {
         gKnob->paramIndex  = knob.paramIndex;
 
         if (gKnob->assigned) {
-            gKnob->slotIndex = read_bit_stream(buff, bitPos, 2);
+            gKnob->slotIndex = read_bits(buff, bitPos, 2);
             LOG_MODULE_DATA("  Global knob %u: slot %u location %u module %u isLed %u param %u\n",
                             i, gKnob->slotIndex, gKnob->location, gKnob->moduleIndex, gKnob->isLed, gKnob->paramIndex);
         }
@@ -825,7 +865,7 @@ void parse_controllers(uint32_t slot, uint8_t * buff, uint32_t * subOffset) {
 
     LOG_MODULE_DATA("Controllers\n");
 
-    controllerCount = read_bit_stream(buff, subOffset, 7);
+    controllerCount = read_bits(buff, subOffset, 7);
     LOG_MODULE_DATA("  Controller Count %u\n", controllerCount);
 
     if (controllerCount > MAX_NUM_CONTROLLERS) {
@@ -834,11 +874,11 @@ void parse_controllers(uint32_t slot, uint8_t * buff, uint32_t * subOffset) {
     }
 
     for (i = 0; i < controllerCount; i++) {
-        gControllerArray[slot].controller[i].midiCC      = read_bit_stream(buff, subOffset, 7);
+        gControllerArray[slot].controller[i].midiCC      = read_bits(buff, subOffset, 7);
         key.slot                                         = slot;
-        key.location                                     = read_bit_stream(buff, subOffset, 2);
-        key.index                                        = read_bit_stream(buff, subOffset, 8);
-        paramIndex                                       = read_bit_stream(buff, subOffset, 7);
+        key.location                                     = read_bits(buff, subOffset, 2);
+        key.index                                        = read_bits(buff, subOffset, 8);
+        paramIndex                                       = read_bits(buff, subOffset, 7);
         gControllerArray[slot].controller[i].location    = key.location;
         gControllerArray[slot].controller[i].moduleIndex = key.index;
         gControllerArray[slot].controller[i].paramIndex  = paramIndex;
@@ -910,13 +950,13 @@ void parse_param_names(uint32_t slot, uint8_t * buff, uint32_t * subOffset) {
     LOG_MODULE_DATA("Param names\n");
 
     key.slot     = slot;
-    key.location = read_bit_stream(buff, subOffset, 2);
+    key.location = read_bits(buff, subOffset, 2);
     LOG_MODULE_DATA("Location       0x%x\n", key.location);
-    nameCount    = read_bit_stream(buff, subOffset, 8);
+    nameCount    = read_bits(buff, subOffset, 8);
     LOG_MODULE_DATA("NameCount      %d\n", nameCount);
 
     for (i = 0; i < nameCount; i++) {
-        key.index    = read_bit_stream(buff, subOffset, 8);
+        key.index    = read_bits(buff, subOffset, 8);
         LOG_MODULE_DATA("Module index      %d\n", key.index);
 
         if ((key.location >= (uint32_t)locationMax) || (key.index >= MAX_NUM_MODULES)) {
@@ -925,17 +965,17 @@ void parse_param_names(uint32_t slot, uint8_t * buff, uint32_t * subOffset) {
         }
         tModule * module = get_module_slot(key.slot, key.location, key.index);
 
-        moduleLength = read_bit_stream(buff, subOffset, 8);
+        moduleLength = read_bits(buff, subOffset, 8);
         LOG_MODULE_DATA("Module length     %d\n\n", moduleLength);
 
         // notes §10
         for (j = 0; (j + 3) <= (int)moduleLength;) {
             uint32_t entryStart = *subOffset;   // for the diagnostic dump below, if it comes to that
-            isString    = read_bit_stream(buff, subOffset, 8);
+            isString    = read_bits(buff, subOffset, 8);
             LOG_MODULE_DATA("IsString     %d\n", isString);
-            paramLength = read_bit_stream(buff, subOffset, 8);
+            paramLength = read_bits(buff, subOffset, 8);
             LOG_MODULE_DATA("ParamLen     %d\n", paramLength);
-            paramIndex  = read_bit_stream(buff, subOffset, 8);
+            paramIndex  = read_bits(buff, subOffset, 8);
             LOG_MODULE_DATA("Param Index  %d\n", paramIndex);
             j          += 3;
 
@@ -952,7 +992,9 @@ void parse_param_names(uint32_t slot, uint8_t * buff, uint32_t * subOffset) {
                 char     dump[3 * 24 + 1] = {0};
 
                 for (uint32_t d = 0; d < 24; d++) {
-                    snprintf(&dump[d * 3], 4, "%02x ", buff[dumpStart + d]);
+                    uint32_t at = BYTE_TO_BIT(dumpStart + d);
+
+                    snprintf(&dump[d * 3], 4, "%02x ", read_bits(buff, &at, 8));
                 }
 
                 LOG_ERROR("param name payload %u overruns module section (%d of %u used), stopping\n",
@@ -991,7 +1033,7 @@ void parse_param_names(uint32_t slot, uint8_t * buff, uint32_t * subOffset) {
 
                 if (skipParam) {
                     for (k = 0; k < (int)(paramLength - 1); k++) {
-                        read_bit_stream(buff, subOffset, 8);
+                        read_bits(buff, subOffset, 8);
                     }
 
                     j += paramLength - 1;
@@ -1005,7 +1047,7 @@ void parse_param_names(uint32_t slot, uint8_t * buff, uint32_t * subOffset) {
                     module->paramNameSet[paramIndex][labelIndex] = true;
 
                     for (k = 0; k < PROTOCOL_PARAM_NAME_SIZE; k++) {
-                        uint8_t ch = read_bit_stream(buff, subOffset, 8);
+                        uint8_t ch = read_bits(buff, subOffset, 8);
 
                         if ((ch >= 0x20) && (ch <= 0x7f)) {
                             LOG_MODULE_DATA_DIRECT("%c", ch);
@@ -1025,7 +1067,7 @@ void parse_param_names(uint32_t slot, uint8_t * buff, uint32_t * subOffset) {
         // this patch leaves one over - and the next section starts at moduleLength regardless, so
         // anything unread has to be stepped past rather than left to shift everything after it.
         for ( ; j < (int)moduleLength; j++) {
-            read_bit_stream(buff, subOffset, 8);
+            read_bits(buff, subOffset, 8);
         }
     }
 }
@@ -1184,14 +1226,14 @@ void parse_module_names(uint32_t slot, uint8_t * buff, uint32_t * subOffset) {
     LOG_MODULE_DATA("Module names\n");
 
     key.slot     = slot;
-    key.location = read_bit_stream(buff, subOffset, 2);
-    read_bit_stream(buff, subOffset, 6);
+    key.location = read_bits(buff, subOffset, 2);
+    read_bits(buff, subOffset, 6);
     LOG_MODULE_DATA("Location 0x%x\n", key.location);
-    uint32_t   items = read_bit_stream(buff, subOffset, 8);
+    uint32_t   items = read_bits(buff, subOffset, 8);
     LOG_MODULE_DATA("Items %u\n", items);
 
     for (i = 0; i < items; i++) {
-        key.index = read_bit_stream(buff, subOffset, 8);
+        key.index = read_bits(buff, subOffset, 8);
         read_clavia_string(buff, subOffset, name, sizeof(name));
 
         tModule * module = get_module(key);
@@ -1262,7 +1304,7 @@ static bool write_stored_current_note(uint32_t slot, uint8_t * buff, uint32_t * 
         return false;
     }
     uint32_t at      = 21;   // past the last key event's note, attack and release
-    uint32_t entries = read_bit_stream(gNote2[slot], &at, 5) + 1u;
+    uint32_t entries = read_bits(gNote2[slot], &at, 5) + 1u;
     uint32_t bits    = 26u + (entries * 21u);
 
     if (BIT_TO_BYTE_ROUND_UP(bits) > gNote2Size[slot]) {
@@ -1332,7 +1374,7 @@ void store_note2(uint32_t slot, uint8_t * buff, uint32_t * bitPos, uint32_t coun
     safeCount        = (count < sizeof(gNote2[slot])) ? count : (uint32_t)sizeof(gNote2[slot]);
 
     for (i = 0; i < safeCount; i++) {
-        gNote2[slot][i] = read_bit_stream(buff, bitPos, 8);
+        gNote2[slot][i] = read_bits(buff, bitPos, 8);
     }
 
     gNote2Size[slot] = safeCount;
@@ -1357,7 +1399,7 @@ void store_patch_notes(uint32_t slot, uint8_t * buff, uint32_t * bitPos, uint32_
     memset(gPatchNotes[slot], 0, sizeof(gPatchNotes[0]));
 
     for (i = 0; i < notesSize; i++) {
-        gPatchNotes[slot][i] = read_bit_stream(buff, bitPos, 8);
+        gPatchNotes[slot][i] = read_bits(buff, bitPos, 8);
     }
 
     gPatchNotesSize[slot] = notesSize;
@@ -1372,47 +1414,47 @@ int parse_synth_settings(uint8_t * buff, int length) {
     }
     read_clavia_string(buff, &bitPos, gSynthSettings.name, sizeof(gSynthSettings.name));
 
-    gGlobalSettings.perfMode         = read_bit_stream(buff, &bitPos, 1);
-    read_bit_stream(buff, &bitPos, 5);  // Unused
-    gSynthSettings.patchSortMode     = read_bit_stream(buff, &bitPos, 2);
-    read_bit_stream(buff, &bitPos, 6);  // perfSortMode - unused
-    gSynthSettings.perfSortMode      = read_bit_stream(buff, &bitPos, 2);
-    gSynthSettings.perfBank          = read_bit_stream(buff, &bitPos, 8);
-    gSynthSettings.perfLocation      = read_bit_stream(buff, &bitPos, 8);
-    gSynthSettings.memoryProtect     = read_bit_stream(buff, &bitPos, 1);
-    read_bit_stream(buff, &bitPos, 7);
+    gGlobalSettings.perfMode         = read_bits(buff, &bitPos, 1);
+    read_bits(buff, &bitPos, 5);  // Unused
+    gSynthSettings.patchSortMode     = read_bits(buff, &bitPos, 2);
+    read_bits(buff, &bitPos, 6);  // perfSortMode - unused
+    gSynthSettings.perfSortMode      = read_bits(buff, &bitPos, 2);
+    gSynthSettings.perfBank          = read_bits(buff, &bitPos, 8);
+    gSynthSettings.perfLocation      = read_bits(buff, &bitPos, 8);
+    gSynthSettings.memoryProtect     = read_bits(buff, &bitPos, 1);
+    read_bits(buff, &bitPos, 7);
 
     for (i = 0; i < 4; i++) {
-        gSynthSettings.midiChanSlot[i] = read_bit_stream(buff, &bitPos, 8);
+        gSynthSettings.midiChanSlot[i] = read_bits(buff, &bitPos, 8);
     }
 
-    gSynthSettings.globalChan        = read_bit_stream(buff, &bitPos, 8);
-    gSynthSettings.sysexId           = read_bit_stream(buff, &bitPos, 8);
-    gSynthSettings.localOn           = read_bit_stream(buff, &bitPos, 1);
-    read_bit_stream(buff, &bitPos, 7);
-    read_bit_stream(buff, &bitPos, 6);
-    gSynthSettings.progChangeRcv     = read_bit_stream(buff, &bitPos, 1);
-    gSynthSettings.progChangeSnd     = read_bit_stream(buff, &bitPos, 1);
-    read_bit_stream(buff, &bitPos, 6);
+    gSynthSettings.globalChan        = read_bits(buff, &bitPos, 8);
+    gSynthSettings.sysexId           = read_bits(buff, &bitPos, 8);
+    gSynthSettings.localOn           = read_bits(buff, &bitPos, 1);
+    read_bits(buff, &bitPos, 7);
+    read_bits(buff, &bitPos, 6);
+    gSynthSettings.progChangeRcv     = read_bits(buff, &bitPos, 1);
+    gSynthSettings.progChangeSnd     = read_bits(buff, &bitPos, 1);
+    read_bits(buff, &bitPos, 6);
 
-    gSynthSettings.controllersRcv    = read_bit_stream(buff, &bitPos, 1);
-    gSynthSettings.controllersSnd    = read_bit_stream(buff, &bitPos, 1);
+    gSynthSettings.controllersRcv    = read_bits(buff, &bitPos, 1);
+    gSynthSettings.controllersSnd    = read_bits(buff, &bitPos, 1);
 
-    read_bit_stream(buff, &bitPos, 1);
-    gSynthSettings.sendClock         = read_bit_stream(buff, &bitPos, 1);
-    gSynthSettings.receiveClock      = !read_bit_stream(buff, &bitPos, 1);      // Note that this one is inverted. Is more of an ignore-external-clock
-    read_bit_stream(buff, &bitPos, 5);
+    read_bits(buff, &bitPos, 1);
+    gSynthSettings.sendClock         = read_bits(buff, &bitPos, 1);
+    gSynthSettings.receiveClock      = !read_bits(buff, &bitPos, 1);      // Note that this one is inverted. Is more of an ignore-external-clock
+    read_bits(buff, &bitPos, 5);
 
-    gSynthSettings.tuneCent          = (int8_t)read_bit_stream(buff, &bitPos, 8);
-    gSynthSettings.globalShiftActive = read_bit_stream(buff, &bitPos, 1);
-    read_bit_stream(buff, &bitPos, 7);
-    gSynthSettings.globalOctaveShift = (int8_t)read_bit_stream(buff, &bitPos, 8);
-    gSynthSettings.tuneSemi          = (int8_t)read_bit_stream(buff, &bitPos, 8);
+    gSynthSettings.tuneCent          = (int8_t)read_bits(buff, &bitPos, 8);
+    gSynthSettings.globalShiftActive = read_bits(buff, &bitPos, 1);
+    read_bits(buff, &bitPos, 7);
+    gSynthSettings.globalOctaveShift = (int8_t)read_bits(buff, &bitPos, 8);
+    gSynthSettings.tuneSemi          = (int8_t)read_bits(buff, &bitPos, 8);
 
-    read_bit_stream(buff, &bitPos, 8);                                         // vibratoRate - unused, it's a parameter instead
-    gSynthSettings.pedalPolarity     = read_bit_stream(buff, &bitPos, 1);      // Bit 0. Next bit is always 1. 1 = closed, 0 = open
-    read_bit_stream(buff, &bitPos, 7);
-    gSynthSettings.pedalGain         = read_bit_stream(buff, &bitPos, 8);
+    read_bits(buff, &bitPos, 8);                                         // vibratoRate - unused, it's a parameter instead
+    gSynthSettings.pedalPolarity     = read_bits(buff, &bitPos, 1);      // Bit 0. Next bit is always 1. 1 = closed, 0 = open
+    read_bits(buff, &bitPos, 7);
+    gSynthSettings.pedalGain         = read_bits(buff, &bitPos, 8);
 
     LOG_DEBUG("Name=%s\n",
               gSynthSettings.name);
@@ -1451,34 +1493,34 @@ int parse_performance_settings(uint8_t * buff, int length) {
     uint32_t rangeEnable = 0;
 
     // notes §26 - from here the same section a .prf2 holds: 0x11, its length, category, ...
-    read_bit_stream(buff, &bitPos, 8);                                           // 0x11
-    read_bit_stream(buff, &bitPos, 16);                                          // length
-    gPerfSettings.category             = (uint8_t)read_bit_stream(buff, &bitPos, 8);
-    read_bit_stream(buff, &bitPos, 4);                                           // slot focus, high bits
-    gGlobalSettings.selectedSlot       = read_bit_stream(buff, &bitPos, 2);
+    read_bits(buff, &bitPos, 8);                                           // 0x11
+    read_bits(buff, &bitPos, 16);                                          // length
+    gPerfSettings.category             = (uint8_t)read_bits(buff, &bitPos, 8);
+    read_bits(buff, &bitPos, 4);                                           // slot focus, high bits
+    gGlobalSettings.selectedSlot       = read_bits(buff, &bitPos, 2);
     LOG_DEBUG("SelectedSlot         = %u\n", gGlobalSettings.selectedSlot);
-    gPerfSettings.performancePages     = (uint8_t)read_bit_stream(buff, &bitPos, 2);
-    rangeEnable                        = read_bit_stream(buff, &bitPos, 8);
+    gPerfSettings.performancePages     = (uint8_t)read_bits(buff, &bitPos, 2);
+    rangeEnable                        = read_bits(buff, &bitPos, 8);
     LOG_DEBUG("RangeEnable          = %u\n", rangeEnable);
-    gPerfSettings.keyboardRange        = (uint8_t)(rangeEnable != 0u);      // notes §26 - the file's byte after the slot
-    gGlobalSettings.masterClock        = read_bit_stream(buff, &bitPos, 8); // This is used whether we're in performance mode or not. It's shared with non-perf mode
+    gPerfSettings.keyboardRange        = (uint8_t)(rangeEnable != 0u); // notes §26 - the file's byte after the slot
+    gGlobalSettings.masterClock        = read_bits(buff, &bitPos, 8);  // This is used whether we're in performance mode or not. It's shared with non-perf mode
     LOG_DEBUG("MasterClock          = %u\n", gGlobalSettings.masterClock);
-    gPerfSettings.clockKeyboardTrig    = (uint8_t)read_bit_stream(buff, &bitPos, 8);
+    gPerfSettings.clockKeyboardTrig    = (uint8_t)read_bits(buff, &bitPos, 8);
     LOG_DEBUG("ClockKeyboardTrig    = %u\n", gPerfSettings.clockKeyboardTrig);
-    gGlobalSettings.masterClockRunning = read_bit_stream(buff, &bitPos, 8);
+    gGlobalSettings.masterClockRunning = read_bits(buff, &bitPos, 8);
     LOG_DEBUG("MasterClockRun       = %u\n", gGlobalSettings.masterClockRunning);
-    read_bit_stream(buff, &bitPos, 8);
-    read_bit_stream(buff, &bitPos, 8);
+    read_bits(buff, &bitPos, 8);
+    read_bits(buff, &bitPos, 8);
 
     for (i = 0; i < MAX_SLOTS; i++) {
         read_clavia_string(buff, &bitPos, gGlobalSettings.slot[i].patchName, sizeof(gGlobalSettings.slot[i].patchName));
-        gGlobalSettings.slot[i].enabled       = read_bit_stream(buff, &bitPos, 8);
-        gPerfSettings.slot[i].keyboardEnabled = (uint8_t)read_bit_stream(buff, &bitPos, 8);
-        gPerfSettings.slot[i].holdEnabled     = (uint8_t)read_bit_stream(buff, &bitPos, 8);
-        gPerfSettings.slot[i].bank            = (uint8_t)read_bit_stream(buff, &bitPos, 8);
-        gPerfSettings.slot[i].patch           = (uint8_t)read_bit_stream(buff, &bitPos, 8);
-        gPerfSettings.slot[i].rangeLower      = (uint8_t)read_bit_stream(buff, &bitPos, 8);
-        gPerfSettings.slot[i].rangeUpper      = (uint8_t)read_bit_stream(buff, &bitPos, 8);
+        gGlobalSettings.slot[i].enabled       = read_bits(buff, &bitPos, 8);
+        gPerfSettings.slot[i].keyboardEnabled = (uint8_t)read_bits(buff, &bitPos, 8);
+        gPerfSettings.slot[i].holdEnabled     = (uint8_t)read_bits(buff, &bitPos, 8);
+        gPerfSettings.slot[i].bank            = (uint8_t)read_bits(buff, &bitPos, 8);
+        gPerfSettings.slot[i].patch           = (uint8_t)read_bits(buff, &bitPos, 8);
+        gPerfSettings.slot[i].rangeLower      = (uint8_t)read_bits(buff, &bitPos, 8);
+        gPerfSettings.slot[i].rangeUpper      = (uint8_t)read_bits(buff, &bitPos, 8);
         LOG_DEBUG("Slot %d:\n", i);
         LOG_DEBUG("  PatchName         = '%s'\n", gGlobalSettings.slot[i].patchName);
         LOG_DEBUG("  Active            = %u\n", gGlobalSettings.slot[i].enabled);
@@ -1489,8 +1531,8 @@ int parse_performance_settings(uint8_t * buff, int length) {
         LOG_DEBUG("  RangeLower        = %u\n", gPerfSettings.slot[i].rangeLower);
         LOG_DEBUG("  RangeUpper        = %u\n", gPerfSettings.slot[i].rangeUpper);
 
-        gPerfSettings.slot[i].midiChannel     = (uint8_t)read_bit_stream(buff, &bitPos, 8);
-        read_bit_stream(buff, &bitPos, 16);   // 0, 0
+        gPerfSettings.slot[i].midiChannel     = (uint8_t)read_bits(buff, &bitPos, 8);
+        read_bits(buff, &bitPos, 16);   // 0, 0
     }
 
     return EXIT_SUCCESS;
@@ -1515,8 +1557,8 @@ int parse_midi_cc(uint8_t * buff, int length, uint32_t slot) {
 
     // notes §14
     while ((BIT_TO_BYTE_ROUND_UP(bitPos) + 2) <= length) {
-        uint32_t first    = read_bit_stream(buff, &bitPos, 8);
-        uint32_t ccNumVal = read_bit_stream(buff, &bitPos, 8);
+        uint32_t first    = read_bits(buff, &bitPos, 8);
+        uint32_t ccNumVal = read_bits(buff, &bitPos, 8);
         uint32_t target   = (gMidiCCSolicited == true) ? record : slot;
 
         // WHETHER THE FIRST BYTE IS THE MIDI CHANNEL OR THE SLOT IS NOT SETTLED — both are 0 in
@@ -1540,7 +1582,7 @@ int parse_midi_cc(uint8_t * buff, int length, uint32_t slot) {
             break;
         }
 
-        if (read_bit_stream(buff, &bitPos, 8) != SUB_RESPONSE_MIDI_CC) {
+        if (read_bits(buff, &bitPos, 8) != SUB_RESPONSE_MIDI_CC) {
             break;
         }
     }
@@ -1555,8 +1597,8 @@ int parse_patch_version(uint8_t * buff, int length) {
     if ((buff == NULL) || (length < 2)) {
         return EXIT_FAILURE;
     }
-    slot    = read_bit_stream(buff, &bitPos, 8);
-    version = read_bit_stream(buff, &bitPos, 8);
+    slot    = read_bits(buff, &bitPos, 8);
+    version = read_bits(buff, &bitPos, 8);
 
     if (slot < MAX_SLOTS) {
         if (version != gGlobalSettings.slot[slot].patchVersion) {
@@ -1573,7 +1615,7 @@ int parse_patch_version(uint8_t * buff, int length) {
     return EXIT_SUCCESS;
 }
 
-int parse_patch(uint32_t slot, uint8_t * buff, int length) {
+static int parse_patch_limited(uint32_t slot, uint8_t * buff, int length) {
     uint32_t bitOffset = 0;
     uint8_t  type      = 0;
     int16_t  count     = 0;
@@ -1592,7 +1634,7 @@ int parse_patch(uint32_t slot, uint8_t * buff, int length) {
     }
 
     while (BIT_TO_BYTE(bitOffset) < length) {
-        type      = read_bit_stream(buff, &bitOffset, 8);
+        type      = read_bits(buff, &bitOffset, 8);
         count     = 0;
         subOffset = 0;
 
@@ -1605,7 +1647,7 @@ int parse_patch(uint32_t slot, uint8_t * buff, int length) {
                 result = EXIT_FAILURE;
                 goto done;
             }
-            count = (int16_t)read_bit_stream(buff, &bitOffset, 16);
+            count = (int16_t)read_bits(buff, &bitOffset, 16);
 
             if (count < 0) {
                 LOG_ERROR("parse_patch: negative count %d for type 0x%02x, aborting\n", count, type);
@@ -1646,7 +1688,7 @@ int parse_patch(uint32_t slot, uint8_t * buff, int length) {
                 break;
 
             case SUB_RESPONSE_SEL_PARAM_PAGE:
-                read_bit_stream(buff, &bitOffset, 8);
+                read_bits(buff, &bitOffset, 8);
                 break;
 
             case SUB_RESPONSE_PATCH_DESCRIPTION:
@@ -1694,7 +1736,15 @@ done:
     return result;
 }
 
-int parse_perf(uint8_t * buff, int length) {
+int parse_patch(uint32_t slot, uint8_t * buff, int length) {
+    const uint8_t * outer  = protocol_read_limit(((buff != NULL) && (length > 0)) ? (buff + length) : buff);
+    int             result = parse_patch_limited(slot, buff, length);
+
+    (void)protocol_read_limit(outer);
+    return result;
+}
+
+static int parse_perf_limited(uint8_t * buff, int length) {
     bool     slotOpen    = false;
     uint32_t bitOffset   = 0;
     uint32_t currentSlot = 0;
@@ -1710,44 +1760,44 @@ int parse_perf(uint8_t * buff, int length) {
     if ((buff == NULL) || (length <= 0)) {
         return EXIT_FAILURE;
     }
-    headerType                         = (uint8_t)read_bit_stream(buff, &bitOffset, 8);
+    headerType                         = (uint8_t)read_bits(buff, &bitOffset, 8);
 
     if (headerType != 0x11) {
         LOG_ERROR("parse_perf: expected perf header 0x11, got 0x%02x\n", headerType);
         return EXIT_FAILURE;
     }
-    read_bit_stream(buff, &bitOffset, 16);                                   // notes §26 - the section's length
-    gPerfSettings.category             = (uint8_t)read_bit_stream(buff, &bitOffset, 8);
-    selSlotByte                        = (uint8_t)read_bit_stream(buff, &bitOffset, 8);
+    read_bits(buff, &bitOffset, 16);                                   // notes §26 - the section's length
+    gPerfSettings.category             = (uint8_t)read_bits(buff, &bitOffset, 8);
+    selSlotByte                        = (uint8_t)read_bits(buff, &bitOffset, 8);
     selSlot                            = (uint32_t)(selSlotByte / 4);
     gPerfSettings.performancePages     = (uint8_t)(selSlotByte & 0x03u);
 
     if (selSlot < MAX_SLOTS) {
         gSlot = selSlot;
     }
-    gPerfSettings.keyboardRange        = (uint8_t)read_bit_stream(buff, &bitOffset, 8); // notes §26 - Key Range
-    gGlobalSettings.masterClock        = (uint8_t)read_bit_stream(buff, &bitOffset, 8);
-    gPerfSettings.clockKeyboardTrig    = (uint8_t)read_bit_stream(buff, &bitOffset, 8);
-    gGlobalSettings.masterClockRunning = (uint8_t)read_bit_stream(buff, &bitOffset, 8);
-    read_bit_stream(buff, &bitOffset, 8);                                               // 0x00
-    read_bit_stream(buff, &bitOffset, 8);                                               // 0x00
+    gPerfSettings.keyboardRange        = (uint8_t)read_bits(buff, &bitOffset, 8); // notes §26 - Key Range
+    gGlobalSettings.masterClock        = (uint8_t)read_bits(buff, &bitOffset, 8);
+    gPerfSettings.clockKeyboardTrig    = (uint8_t)read_bits(buff, &bitOffset, 8);
+    gGlobalSettings.masterClockRunning = (uint8_t)read_bits(buff, &bitOffset, 8);
+    read_bits(buff, &bitOffset, 8);                                               // 0x00
+    read_bits(buff, &bitOffset, 8);                                               // 0x00
 
     for (slot = 0; slot < MAX_SLOTS; slot++) {
         read_clavia_string(buff, &bitOffset, gGlobalSettings.slot[slot].patchName, sizeof(gGlobalSettings.slot[slot].patchName));
 
         LOG_DEBUG("Slot %u name '%s'\n", slot, gGlobalSettings.slot[slot].patchName);
-        enabled                                  = (uint8_t)read_bit_stream(buff, &bitOffset, 8); // IsSlotEnabled
+        enabled                                  = (uint8_t)read_bits(buff, &bitOffset, 8); // IsSlotEnabled
         gGlobalSettings.slot[slot].enabled       = enabled;
         // notes §26 - the same record the G2 sends over USB (parse_performance_settings())
-        gPerfSettings.slot[slot].keyboardEnabled = (uint8_t)read_bit_stream(buff, &bitOffset, 8);
-        gPerfSettings.slot[slot].holdEnabled     = (uint8_t)read_bit_stream(buff, &bitOffset, 8);
-        gPerfSettings.slot[slot].bank            = (uint8_t)read_bit_stream(buff, &bitOffset, 8);
-        gPerfSettings.slot[slot].patch           = (uint8_t)read_bit_stream(buff, &bitOffset, 8);
-        gPerfSettings.slot[slot].rangeLower      = (uint8_t)read_bit_stream(buff, &bitOffset, 8);
-        gPerfSettings.slot[slot].rangeUpper      = (uint8_t)read_bit_stream(buff, &bitOffset, 8);
+        gPerfSettings.slot[slot].keyboardEnabled = (uint8_t)read_bits(buff, &bitOffset, 8);
+        gPerfSettings.slot[slot].holdEnabled     = (uint8_t)read_bits(buff, &bitOffset, 8);
+        gPerfSettings.slot[slot].bank            = (uint8_t)read_bits(buff, &bitOffset, 8);
+        gPerfSettings.slot[slot].patch           = (uint8_t)read_bits(buff, &bitOffset, 8);
+        gPerfSettings.slot[slot].rangeLower      = (uint8_t)read_bits(buff, &bitOffset, 8);
+        gPerfSettings.slot[slot].rangeUpper      = (uint8_t)read_bits(buff, &bitOffset, 8);
 
-        gPerfSettings.slot[slot].midiChannel     = (uint8_t)read_bit_stream(buff, &bitOffset, 8);
-        read_bit_stream(buff, &bitOffset, 16);                               // 0, 0
+        gPerfSettings.slot[slot].midiChannel     = (uint8_t)read_bits(buff, &bitOffset, 8);
+        read_bits(buff, &bitOffset, 16);                               // 0, 0
     }
 
     for (slot = 0; slot < MAX_SLOTS; slot++) {
@@ -1765,7 +1815,7 @@ int parse_perf(uint8_t * buff, int length) {
     }
 
     while (BIT_TO_BYTE(bitOffset) < length) {
-        type      = (uint8_t)read_bit_stream(buff, &bitOffset, 8);
+        type      = (uint8_t)read_bits(buff, &bitOffset, 8);
         count     = 0;
         subOffset = 0;
 
@@ -1775,7 +1825,7 @@ int parse_perf(uint8_t * buff, int length) {
                 LOG_ERROR("parse_perf: truncated header for type 0x%02x, aborting\n", type);
                 return EXIT_FAILURE;
             }
-            count = (int16_t)read_bit_stream(buff, &bitOffset, 16);
+            count = (int16_t)read_bits(buff, &bitOffset, 16);
 
             if (count < 0) {
                 LOG_ERROR("parse_perf: negative count %d for type 0x%02x, aborting\n", count, type);
@@ -1824,7 +1874,7 @@ int parse_perf(uint8_t * buff, int length) {
                 break;
 
             case SUB_RESPONSE_SEL_PARAM_PAGE:
-                read_bit_stream(buff, &bitOffset, 8);
+                read_bits(buff, &bitOffset, 8);
                 break;
 
             case SUB_RESPONSE_PATCH_DESCRIPTION:
@@ -1867,6 +1917,14 @@ int parse_perf(uint8_t * buff, int length) {
     }
 
     return EXIT_SUCCESS;
+}
+
+int parse_perf(uint8_t * buff, int length) {
+    const uint8_t * outer  = protocol_read_limit(((buff != NULL) && (length > 0)) ? (buff + length) : buff);
+    int             result = parse_perf_limited(buff, length);
+
+    (void)protocol_read_limit(outer);
+    return result;
 }
 
 void send_module_move_msg(tModule * module) {
@@ -1989,6 +2047,10 @@ void update_module_up_rates(void) {
     uint32_t location    = gLocation;
     bool     changesMade = false;
 
+    if (undo_applying()) {
+        return;   // undo.c notes §13
+    }
+
     // Reset newUpRate for all modules in this slot/location
     for (uint32_t i = 0; i < MAX_NUM_MODULES; i++) {
         tModule * module = get_module_slot(slot, location, i);
@@ -2030,6 +2092,17 @@ void update_module_up_rates(void) {
         }
     } while (changesMade);
 
+    for (uint32_t i = 0; (i < MAX_NUM_MODULES) && !changesMade; i++) {
+        tModule * module = get_module_slot(slot, location, i);
+
+        changesMade = module->active && (module->newUpRate != module->upRate);
+    }
+
+    if (!changesMade) {
+        return;
+    }
+    undo_begin_up_rates(slot, location);
+
     for (uint32_t i = 0; i < MAX_NUM_MODULES; i++) {
         tModule * module = get_module_slot(slot, location, i);
 
@@ -2067,7 +2140,7 @@ void update_module_up_rates(void) {
                         cable->colour                           = (uint32_t)newColour;
 
                         tMessageContent cableMsg = {0};
-                        cableMsg.cmd                            = eMsgCmdWriteCable;
+                        cableMsg.cmd                            = eMsgCmdSetCableColour;   // a write would add it again
                         cableMsg.slot                           = slot;
                         cableMsg.cableData.location             = location;
                         cableMsg.cableData.moduleFromIndex      = cable->key.moduleFromIndex;
@@ -2082,6 +2155,8 @@ void update_module_up_rates(void) {
             }
         }
     }
+
+    undo_commit_up_rates();
 }
 
 void write_global_knobs(uint8_t * buff, uint32_t * bitPos) {
@@ -2257,6 +2332,7 @@ bool read_bank_upload_file(const char * filepath, uint8_t * outContent, uint32_t
 // notes §28 - a patch saved before format 22, brought up to date as the G2 brings it when it loads it
 
 #define FORMAT_CURRENT_PARAMS    (22u)   // the first format with today's parameter laws
+#define FORMAT_MUTATION_LOCKS    (23u)   // from here a file carries each module's Exclude From Mutation
 
 // notes §28 - Glide Time under Shape 1, the old law's position to the new law's
 static const uint8_t kGlideTimeFrom19[128] = {
@@ -2361,12 +2437,392 @@ static uint32_t morph_param_from_19(uint32_t param) {
     }
 }
 
+// notes §28 - puts a value through a new law, each morph keeping the end point it reached
+static void scale_param(tModule * module, uint32_t v, uint32_t param, uint32_t (*law)(uint32_t, uint32_t), uint32_t arg) {
+    tParam * p   = &module->param[v][param];
+    int32_t  old = p->value;
+    int32_t  now = (int32_t)law(arg, (uint32_t)old);
+
+    for (uint32_t m = 0; m < NUM_MORPHS; m++) {
+        int32_t delta = (int8_t)p->morphRange[m];
+
+        if (delta == 0) {
+            continue;
+        }
+        int32_t end   = old + delta;
+
+        end              = (end < 0) ? 0 : ((end > 127) ? 127 : end);
+        int32_t moved = (int32_t)law(arg, (uint32_t)end) - now;
+
+        p->morphRange[m] = (uint8_t)(int8_t)moved;
+    }
+
+    set_param_value(module, v, param, (uint32_t)now);
+}
+
+// The value stays, and a morph past the dial's end is trimmed to it
+static uint32_t law_unchanged(uint32_t arg, uint32_t x) {
+    (void)arg;
+    return x;
+}
+
+static uint32_t law_flt_freq_from_19(uint32_t arg, uint32_t x) {
+    (void)arg;
+    return flthp_freq_from_19(x);
+}
+
+static uint32_t law_glide_from_21(uint32_t arg, uint32_t x) {
+    (void)arg;
+    return kGlideTimeFrom19[x & 0x7fu];
+}
+
+// notes §28 - the older formats, one step at a time
+
+typedef struct {
+    tModuleType type;
+    uint8_t     param;
+    uint8_t     value;
+} tFormatParam;
+
+// Parameters added at the end of a module's list (format 14), and what they start at
+static const tFormatParam kAdded14[]        = {
+    {moduleType4toOut,   2, 0}, {moduleType2toOut,   2, 0}, {moduleTypeMix4to1C,  9, 0}, {moduleTypeModAmt, 3, 1},
+    {moduleTypeFltPhase, 8, 0}, {moduleTypeFltPhase, 9, 0}, {moduleTypeFltPhase, 10, 0}
+};
+
+// Mute became On/Off (format 15): the parameter that is now the other way round
+static const tFormatParam kInverted15[]     = {
+    {moduleType4toOut,     1, 0}, {moduleType2toOut,     1, 0}, {moduleTypeNoise,     1, 0}, {moduleTypeRect,       1, 0},
+    {moduleTypeFxtoIn,     1, 0}, {moduleType2toIn,      1, 0}, {moduleType4toIn,     1, 0}, {moduleTypeOverdrive,  2, 0},
+    {moduleTypeWaveWrap,   2, 0}, {moduleTypeStChorus,   2, 0}, {moduleTypeWahWah,    2, 0}, {moduleTypeReverb,     3, 0},
+    {moduleTypeEq2Band,    3, 0}, {moduleTypeClip,       3, 0}, {moduleTypeFltLP,     3, 0}, {moduleTypeFlanger,    3, 0},
+    {moduleTypeEqPeak,     3, 0}, {moduleTypeFltHP,      3, 0}, {moduleTypeNoiseGate, 3, 0}, {moduleTypePhaser,     3, 0},
+    {moduleTypeLfoC,       4, 0}, {moduleTypeLfoShpA,    4, 0}, {moduleTypeOscD,      4, 0}, {moduleTypeDelayA,     4, 0},
+    {moduleTypeOscC,       5, 0}, {moduleTypeLfoA,       5, 0}, {moduleTypeEq3band,   5, 0}, {moduleTypeOscA,       5, 0},
+    {moduleTypeDigitizer,  5, 0}, {moduleTypeOscPM,      5, 0}, {moduleTypeFltMulti,  6, 0}, {moduleTypeFltNord,    6, 0},
+    {moduleTypeFltPhase,   6, 0}, {moduleTypeCompress,   6, 0}, {moduleTypeOscString, 7, 0}, {moduleTypeFltComb,    7, 0},
+    {moduleTypeLfoB,       7, 0}, {moduleTypeOscShpB,    8, 0}, {moduleTypeDelayB,    8, 0}, {moduleTypeOscPerc,    8, 0},
+    {moduleTypeOscB,       9, 0}, {moduleTypeFltVoice,   9, 0}, {moduleTypeDlyStereo, 9, 0}, {moduleTypeOscShpA,   10, 0},
+    {moduleTypeOscDual,   10, 0}, {moduleTypeDrumSynth, 15, 0}
+};
+
+// Amounts on the new level law (format 16)
+static const tFormatParam kLevel16[]        = {
+    {moduleTypeOscB,       3, 0}, {moduleTypeOscB,       5, 0}, {moduleTypeOscShpB,   3, 0}, {moduleTypeOscShpB,    5, 0},
+    {moduleTypeOscString,  3, 0}, {moduleTypeOscString,  5, 0}, {moduleTypeOscShpA,   3, 0}, {moduleTypeOscShpA,    5, 0},
+    {moduleTypeOscC,       7, 0}, {moduleTypeOscC,       4, 0}, {moduleTypeOscMaster, 4, 0}, {moduleTypeEq3band,    4, 0},
+    {moduleTypeEqPeak,     4, 0}, {moduleTypeOscPerc,    4, 0}, {moduleTypeEq2Band,   2, 0}, {moduleTypeMixStereo,  0, 0},
+    {moduleTypeMixStereo,  1, 0}, {moduleTypeMixStereo,  2, 0}, {moduleTypeMixStereo, 3, 0}, {moduleTypeMixStereo,  4, 0},
+    {moduleTypeMixStereo,  5, 0}, {moduleTypeDrumSynth,  4, 0}, {moduleTypeDrumSynth, 5, 0}, {moduleTypeDrumSynth, 11, 0},
+    {moduleTypeDrumSynth, 13, 0}, {moduleTypeDrumSynth, 14, 0}, {moduleTypeFltPhase,  7, 0}, {moduleTypeMix4to1S,   0, 0},
+    {moduleTypeMix4to1S,   1, 0}, {moduleTypeMix4to1S,   2, 0}, {moduleTypeMix4to1S,  3, 0}, {moduleTypeLfoShpA,    3, 0},
+    {moduleTypeLfoA,       3, 0}, {moduleTypeFltVoice,   3, 0}, {moduleTypeOscA,      3, 0}, {moduleTypeOscDual,    3, 0},
+    {moduleTypeFltComb,    1, 0}, {moduleTypeFltComb,    6, 0}, {moduleTypeOscPM,     4, 0}, {moduleTypeOscPM,      6, 0},
+    {moduleTypeLfoB,       1, 0}
+};
+
+// The same for mixer levels, by the Curve parameter named in `value`: a linear one (1) keeps its level
+static const tFormatParam kMixLevel16[]     = {
+    {moduleTypeMix4to1B, 0,  4}, {moduleTypeMix4to1B, 1,  4}, {moduleTypeMix4to1B, 2,  4}, {moduleTypeMix4to1B, 3,  4},
+    {moduleTypeMix8to1B, 0,  8}, {moduleTypeMix8to1B, 1,  8}, {moduleTypeMix8to1B, 2,  8}, {moduleTypeMix8to1B, 3,  8},
+    {moduleTypeMix8to1B, 4,  8}, {moduleTypeMix8to1B, 5,  8}, {moduleTypeMix8to1B, 6,  8}, {moduleTypeMix8to1B, 7,  8},
+    {moduleTypeMix2to1B, 1,  4}, {moduleTypeMix2to1B, 3,  4}, {moduleTypeMix4to1C, 0,  9}, {moduleTypeMix4to1C, 1,  9},
+    {moduleTypeMix4to1C, 2,  9}, {moduleTypeMix4to1C, 3,  9}, {moduleTypeMixFader, 0, 16}, {moduleTypeMixFader, 1, 16},
+    {moduleTypeMixFader, 2, 16}, {moduleTypeMixFader, 3, 16}, {moduleTypeMixFader, 4, 16}, {moduleTypeMixFader, 5, 16},
+    {moduleTypeMixFader, 6, 16}, {moduleTypeMixFader, 7, 16}, {moduleTypeMix1to1A, 0,  2}, {moduleTypeMix1to1S, 0,  2},
+    {moduleTypeModAmt,   0,  2}, {moduleTypeMix2to1A, 0,  4}, {moduleTypeMix2to1A, 2,  4}
+};
+
+// Drop-downs that lost their upper settings (format 17)
+static const tFormatParam kLimited17[]      = {
+    {moduleTypeLfoC,      3, 3}, {moduleTypeLfoShpA, 1, 3}, {moduleTypeLfoA,   7, 3}, {moduleTypeLfoB,      2, 3},
+    {moduleTypeDelayQuad, 8, 1}, {moduleTypeDelayA,  5, 1}, {moduleTypeDelayB, 4, 1}, {moduleTypeDlyStereo, 6, 1}
+};
+
+static const uint8_t      kLevelFrom15[128] = {
+    0,    2,   2,   2,   3,   3,   3,   4,   4,   5,   5,   6,   6,   7,   8,   8,   9,   9,  10,  11,  11,  12,  13, 14, 14, 15,
+    16,  16,  17,  18,  19,  20,  20,  21,  22,  23,  24,  24,  25,  26,  27,  28,  29,  30,  31,  32,  32,  33,  34, 35, 36, 37,
+    38,  39,  40,  41,  42,  43,  45,  46,  47,  48,  49,  50,  51,  52,  53,  54,  56,  57,  58,  59,  60,  61,  63, 64, 65, 66,
+    67,  68,  70,  71,  72,  73,  75,  76,  77,  78,  79,  81,  82,  83,  84,  86,  87,  88,  89,  91,  92,  93,  94, 96, 97, 98,
+    99, 100, 102, 103, 104, 105, 107, 108, 109, 110, 112, 113, 114, 115, 116, 118, 119, 120, 121, 122, 123, 125, 126, 127
+};
+
+static uint32_t law_level_from_15(uint32_t arg, uint32_t x) {
+    (void)arg;
+    return kLevelFrom15[x & 0x7fu];
+}
+
+static void append_param(tModule * module, uint32_t param, uint32_t value) {
+    if ((module->actualParamCount != param) || (param >= MAX_NUM_PARAMETERS)) {
+        return;
+    }
+
+    for (uint32_t v = 0; v < NUM_VARIATIONS_USB; v++) {
+        memset(&module->param[v][param], 0, sizeof(tParam));
+        set_param_value(module, v, param, value);
+    }
+
+    module->actualParamCount++;
+}
+
+// Whether a knob or controller on this parameter stays, its number moved down past the one removed
+static bool assignment_after_removal(uint32_t * param, uint32_t removed) {
+    if (*param == removed) {
+        return false;
+    }
+
+    if (*param > removed) {
+        (*param)--;
+    }
+    return true;
+}
+
+static void remove_param(uint32_t slot, tModule * module, uint32_t param) {
+    uint32_t count = module->actualParamCount;
+
+    if ((param >= count) || (count > MAX_NUM_PARAMETERS)) {
+        return;
+    }
+    uint32_t after = count - param - 1u;
+
+    for (uint32_t v = 0; v < NUM_VARIATIONS_USB; v++) {
+        memmove(&module->param[v][param], &module->param[v][param + 1u], after * sizeof(tParam));
+        memset(&module->param[v][count - 1u], 0, sizeof(tParam));
+    }
+
+    memmove(&module->paramNumLabels[param], &module->paramNumLabels[param + 1u], after * sizeof(module->paramNumLabels[0]));
+    memmove(&module->paramNameSet[param], &module->paramNameSet[param + 1u], after * sizeof(module->paramNameSet[0]));
+    memmove(&module->paramName[param], &module->paramName[param + 1u], after * sizeof(module->paramName[0]));
+    module->paramNumLabels[count - 1u] = 0;
+    memset(&module->paramNameSet[count - 1u], 0, sizeof(module->paramNameSet[0]));
+    memset(&module->paramName[count - 1u], 0, sizeof(module->paramName[0]));
+    module->actualParamCount           = count - 1u;
+
+    for (uint32_t k = 0; k < MAX_NUM_KNOBS; k++) {
+        tKnob *       knob   = &gKnobArray[slot].knob[k];
+        tGlobalKnob * global = &gGlobalKnobArray[k];
+
+        if (  knob->assigned && (knob->isLed == 0u) && (knob->location == module->key.location)
+           && (knob->moduleIndex == module->key.index)) {
+            knob->assigned = assignment_after_removal(&knob->paramIndex, param);
+        }
+
+        if (  global->assigned && (global->isLed == 0u) && (global->slotIndex == slot)
+           && (global->location == module->key.location) && (global->moduleIndex == module->key.index)) {
+            global->assigned = assignment_after_removal(&global->paramIndex, param);
+        }
+    }
+
+    uint32_t kept = 0;
+
+    for (uint32_t c = 0; c < gControllerCount[slot]; c++) {
+        tController ctrl = gControllerArray[slot].controller[c];
+
+        if (  (ctrl.location == module->key.location) && (ctrl.moduleIndex == module->key.index)
+           && (assignment_after_removal(&ctrl.paramIndex, param) == false)) {
+            continue;
+        }
+        gControllerArray[slot].controller[kept++] = ctrl;
+    }
+
+    gControllerCount[slot] = kept;
+}
+
+// The cables on one connector go, and those on higher ones of the same kind move down by one
+static void remove_connector(uint32_t slot, const tModule * module, uint32_t connector, bool output) {
+    for (uint32_t i = 0; i < MAX_NUM_CABLES; i++) {
+        tCable * cable = get_cable_slot(slot, module->key.location, i);
+
+        if ((cable == NULL) || !cable->active) {
+            continue;
+        }
+        bool     from  = (cable->key.moduleFromIndex == module->key.index)
+                         && ((cable->key.linkType == (uint32_t)cableLinkTypeFromOutput) == output);
+        bool     to    = !output && (cable->key.moduleToIndex == module->key.index);
+
+        if (  (from && (cable->key.connectorFromIoCount == connector))
+           || (to && (cable->key.connectorToIoCount == connector))) {
+            memset(cable, 0, sizeof(tCable));
+            continue;
+        }
+
+        if (from && (cable->key.connectorFromIoCount > connector)) {
+            cable->key.connectorFromIoCount--;
+        }
+
+        if (to && (cable->key.connectorToIoCount > connector)) {
+            cable->key.connectorToIoCount--;
+        }
+    }
+}
+
+#define FORMAT_TABLE(t)    (t), (sizeof(t) / sizeof((t)[0]))
+
+typedef void (*tFormatChange)(tModule * module, uint32_t v, const tFormatParam * row);
+
+static void change_params(tModule * module, uint32_t variations, const tFormatParam * list, uint32_t count, tFormatChange change) {
+    for (uint32_t i = 0; i < count; i++) {
+        for (uint32_t v = 0; (list[i].type == module->type) && (list[i].param < module->actualParamCount) && (v < variations); v++) {
+            change(module, v, &list[i]);
+        }
+    }
+}
+
+static void change_invert(tModule * module, uint32_t v, const tFormatParam * row) {
+    set_param_value(module, v, row->param, (module->param[v][row->param].value == 0u) ? 1u : 0u);
+}
+
+static void change_level(tModule * module, uint32_t v, const tFormatParam * row) {
+    scale_param(module, v, row->param, law_level_from_15, 0);
+}
+
+static void change_mix_level(tModule * module, uint32_t v, const tFormatParam * row) {
+    if (module->param[v][row->value].value != 1u) {
+        scale_param(module, v, row->param, law_level_from_15, 0);
+    }
+}
+
+static void change_limit(tModule * module, uint32_t v, const tFormatParam * row) {
+    if (module->param[v][row->param].value > row->value) {
+        set_param_value(module, v, row->param, row->value);
+    }
+}
+
+// Formats 13 to 18, up to 19; `variations` is how many the file held
+static void upgrade_module_to_19(uint32_t slot, tModule * module, uint32_t from, uint32_t variations) {
+    tModuleType type = module->type;
+
+    if (from < 14u) {
+        if (type == moduleTypeFltPhase) {
+            remove_param(slot, module, 9);
+            remove_param(slot, module, 1);
+            remove_param(slot, module, 0);
+        }
+
+        for (uint32_t i = 0; i < (sizeof(kAdded14) / sizeof(kAdded14[0])); i++) {
+            if (kAdded14[i].type == type) {
+                append_param(module, kAdded14[i].param, kAdded14[i].value);
+            }
+        }
+    }
+
+    if (from < 15u) {
+        change_params(module, variations, FORMAT_TABLE(kInverted15), change_invert);
+    }
+
+    if (from < 16u) {
+        change_params(module, variations, FORMAT_TABLE(kLevel16), change_level);
+        change_params(module, variations, FORMAT_TABLE(kMixLevel16), change_mix_level);
+
+        for (uint32_t v = 0; (type == moduleTypeFltLP) && (v < variations); v++) {
+            set_param_value(module, v, 0, flthp_freq_from_19(module->param[v][0].value));
+        }
+
+        if (type == moduleTypeVocoder) {
+            remove_param(slot, module, 16);
+        } else if (type == moduleTypeDelayB) {
+            remove_param(slot, module, 5);
+            remove_connector(slot, module, 1, false);
+        }
+    }
+
+    if (from < 17u) {
+        if (type == moduleTypeGlide) {
+            remove_param(slot, module, 2);
+        }
+        change_params(module, variations, FORMAT_TABLE(kLimited17), change_limit);
+
+        // StChorus: half the Detune, its morphs with it, both rounded away from zero
+        for (uint32_t v = 0; (type == moduleTypeStChorus) && (v < variations); v++) {
+            tParam * p = &module->param[v][0];
+
+            set_param_value(module, v, 0, (p->value + 1u) >> 1);
+
+            for (uint32_t m = 0; m < NUM_MORPHS; m++) {
+                int32_t delta = (int8_t)p->morphRange[m];
+
+                if (delta != 0) {
+                    p->morphRange[m] = (uint8_t)(int8_t)((delta + ((delta < 0) ? -1 : 1)) / 2);
+                }
+            }
+        }
+
+        // OscC and OscD: the last waveform moved to the third place
+        if (((type == moduleTypeOscC) || (type == moduleTypeOscD)) && (module->mode[0].value > 1u)) {
+            module->mode[0].value = (module->mode[0].value == 5u) ? 2u : (module->mode[0].value + 1u);
+        }
+    }
+
+    if (from < 18u) {
+        if (type == moduleTypeDigitizer) {
+            remove_param(slot, module, 4);
+            remove_param(slot, module, 3);
+        } else if (type == moduleTypePitchTrack) {
+            remove_param(slot, module, 0);
+        }
+    }
+
+    // The outputs' Pad: +12 dB is gone, +6 dB is the most
+    if ((from < 19u) && ((type == moduleType2toOut) || (type == moduleType4toOut)) && (module->actualParamCount > 2u)) {
+        for (uint32_t v = 0; v < variations; v++) {
+            tParam * p = &module->param[v][2];
+
+            if (p->value <= 1u) {
+                continue;
+            }
+            set_param_value(module, v, 2, 1);
+
+            for (uint32_t m = 0; m < NUM_MORPHS; m++) {
+                int32_t delta = (int8_t)p->morphRange[m];
+
+                p->morphRange[m] = (uint8_t)(int8_t)((delta > 1) ? 1 : ((delta < -1) ? -1 : delta));
+            }
+        }
+    }
+}
+
+// Modules rebuilt at format 21, and one type dropped at 22
+static void upgrade_module_shape_to_22(uint32_t slot, tModule * module) {
+    if (module->type == moduleTypeFreqShift) {
+        remove_param(slot, module, 3);
+        remove_param(slot, module, 1);
+        append_param(module, 3, 1);
+        remove_connector(slot, module, 4, true);
+        remove_connector(slot, module, 3, true);
+        remove_connector(slot, module, 0, true);
+        remove_connector(slot, module, 2, false);
+    } else if (module->type == moduleTypeRandomB) {
+        remove_param(slot, module, 8);
+    } else if (module->type == moduleTypeRndClkB) {
+        remove_param(slot, module, 5);
+        remove_param(slot, module, 1);
+        remove_connector(slot, module, 3, false);
+
+        if (module->mode[0].value > 1u) {
+            module->mode[0].value = 1;
+        }
+    }
+}
+
+static void drop_module(uint32_t slot, const tModule * module) {
+    for (uint32_t i = 0; i < MAX_NUM_CABLES; i++) {
+        tCable * cable = get_cable_slot(slot, module->key.location, i);
+
+        if (  (cable != NULL) && cable->active
+           && ((cable->key.moduleFromIndex == module->key.index) || (cable->key.moduleToIndex == module->key.index))) {
+            memset(cable, 0, sizeof(tCable));
+        }
+    }
+
+    delete_module(module->key);
+}
+
 static void upgrade_module_from_19(uint32_t slot, tModule * module) {
-    // notes §28 - Mix4-1S gained its Curve at format 22 and takes it at its default. Only Mix4-1S: other types
+    // notes §28 - Mix4-1S gained its Curve and Eq2Band its two Freqs, at their defaults. Only these: other types
     // keep the count they were saved with, as the G2 does (SeqNote and others hold fewer than our table lists)
     uint32_t full = module_param_count(module->type);
 
-    if ((module->type == moduleTypeMix4to1S) && (module->actualParamCount < full) && (full <= MAX_NUM_PARAMETERS)) {
+    if (((module->type == moduleTypeMix4to1S) || (module->type == moduleTypeEq2Band)) && (module->actualParamCount < full) && (full <= MAX_NUM_PARAMETERS)) {
         for (uint32_t v = 0; v < NUM_VARIATIONS_USB; v++) {
             for (uint32_t k = module->actualParamCount; k < full; k++) {
                 set_param_value(module, v, k, module_param_default(module->type, k));
@@ -2379,15 +2835,20 @@ static void upgrade_module_from_19(uint32_t slot, tModule * module) {
     for (uint32_t v = 0; v < NUM_VARIATIONS_USB; v++) {
         tParam * p = module->param[v];
 
-        if ((module->type == moduleTypeGlide) && (p[2].value == 1u)) {
-            set_param_value(module, v, 0, kGlideTimeFrom19[p[0].value & 0x7fu]);
-        } else if ((module->type == moduleTypeLfoA) && ((p[4].value == 4u) || (p[4].value == 5u))) {
-            set_param_value(module, v, 0, lfo_rate_from_19(p[7].value, p[0].value));
-        } else if (  (module->type == moduleTypeLfoC)
-                  && ((module->mode[0].value == 4u) || (module->mode[0].value == 5u))) {
-            set_param_value(module, v, 0, lfo_rate_from_19(p[3].value, p[0].value));
+        // these four dials' morphs keep their end point, trimmed to the dial, whether or not the value moves
+        if (module->type == moduleTypeGlide) {
+            scale_param(module, v, 0, (p[2].value == 1u) ? law_glide_from_21 : law_unchanged, 0);
+        } else if (module->type == moduleTypeLfoA) {
+            bool random = (p[4].value == 4u) || (p[4].value == 5u);
+
+            scale_param(module, v, 0, random ? lfo_rate_from_19 : law_unchanged, p[7].value);
+        } else if (module->type == moduleTypeLfoC) {
+            // LfoC's Clk range keeps its value, where LfoA's does not
+            bool random = ((module->mode[0].value == 4u) || (module->mode[0].value == 5u)) && (p[3].value < 4u);
+
+            scale_param(module, v, 0, random ? lfo_rate_from_19 : law_unchanged, p[3].value);
         } else if (module->type == moduleTypeFltHP) {
-            set_param_value(module, v, 0, flthp_freq_from_19(p[0].value));
+            scale_param(module, v, 0, law_flt_freq_from_19, 0);
         }
 
         for (uint32_t k = 0; k < MAX_NUM_PARAMETERS; k++) {
@@ -2408,22 +2869,71 @@ static void upgrade_module_from_19(uint32_t slot, tModule * module) {
 }
 
 void protocol_upgrade_patch(uint32_t slot, uint32_t fileVersion) {
-    if ((slot >= MAX_SLOTS) || (fileVersion >= FORMAT_CURRENT_PARAMS)) {
+    if (slot >= MAX_SLOTS) {
         return;
+    }
+
+    if (fileVersion < FORMAT_MUTATION_LOCKS) {
+        for (uint32_t l = 0; l < (uint32_t)locationMorph; l++) {
+            for (uint32_t i = 0; i < MAX_NUM_MODULES; i++) {
+                tModule * module = get_module_slot(slot, l, i);
+
+                if ((module != NULL) && module->active) {
+                    module->excludeFromMutation = default_mutation_lock(module->type) ? 1u : 0u;
+                }
+            }
+        }
+    }
+
+    if (fileVersion >= FORMAT_CURRENT_PARAMS) {
+        return;
+    }
+    uint32_t variations = sParsedVariations[slot];
+
+    if ((variations == 0u) || (variations > NUM_VARIATIONS_USB)) {
+        variations = NUM_VARIATIONS;
     }
 
     for (uint32_t l = 0; l < (uint32_t)locationMorph; l++) {
         for (uint32_t i = 0; i < MAX_NUM_MODULES; i++) {
             tModule * module = get_module_slot(slot, l, i);
 
-            if ((module != NULL) && module->active) {
-                upgrade_module_from_19(slot, module);
+            if ((module == NULL) || !module->active) {
+                continue;
+            }
+
+            if (module->type == moduleTypeUnknown77) {
+                drop_module(slot, module);
+                continue;
+            }
+            upgrade_module_to_19(slot, module, fileVersion, variations);
+            upgrade_module_shape_to_22(slot, module);
+            upgrade_module_from_19(slot, module);
+
+            // a variation the file did not hold starts at the module's own settings
+            for (uint32_t v = variations; v < NUM_VARIATIONS; v++) {
+                for (uint32_t k = 0; k < module->actualParamCount; k++) {
+                    set_param_value(module, v, k, module_param_default(module->type, k));
+                }
             }
         }
     }
 
+    // the patch's own Volume and its On/Off, by the same two changes
+    tModule * volume = get_module_slot(slot, (uint32_t)locationMorph, (uint32_t)patchModuleVolume);
+
+    for (uint32_t v = 0; (volume != NULL) && volume->active && (v < variations); v++) {
+        if (fileVersion < 15u) {
+            set_param_value(volume, v, 1, (volume->param[v][1].value == 0u) ? 1u : 0u);
+        }
+
+        if (fileVersion < 16u) {
+            scale_param(volume, v, 0, law_level_from_15, 0);
+        }
+    }
+
     // the morph module: the groups at [4] and [5] swapped, the last group's source back to its first setting
-    tModule * morph = get_module_slot(slot, (uint32_t)locationMorph, (uint32_t)patchModuleMorph);
+    tModule * morph  = get_module_slot(slot, (uint32_t)locationMorph, (uint32_t)patchModuleMorph);
 
     if ((morph != NULL) && morph->active) {
         for (uint32_t v = 0; v < NUM_VARIATIONS_USB; v++) {
@@ -2439,11 +2949,17 @@ void protocol_upgrade_patch(uint32_t slot, uint32_t fileVersion) {
     }
 
     for (uint32_t k = 0; k < MAX_NUM_KNOBS; k++) {
-        tKnob * knob = &gKnobArray[slot].knob[k];
+        tKnob *       knob   = &gKnobArray[slot].knob[k];
 
         if (  knob->assigned && (knob->location == (uint32_t)locationMorph)
            && (knob->moduleIndex == (uint32_t)patchModuleMorph) && (knob->isLed == 0u)) {
             knob->paramIndex = morph_param_from_19(knob->paramIndex);
+        }
+        tGlobalKnob * global = &gGlobalKnobArray[k];
+
+        if (  global->assigned && (global->slotIndex == slot) && (global->location == (uint32_t)locationMorph)
+           && (global->moduleIndex == (uint32_t)patchModuleMorph) && (global->isLed == 0u)) {
+            global->paramIndex = morph_param_from_19(global->paramIndex);
         }
     }
 

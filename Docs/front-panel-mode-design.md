@@ -121,3 +121,8 @@ G2Alike state `panel=`). Four displays, eight knobs and buttons, PARAMETER PAGES
 the G2 (A-E down the right, 1-3 left of E), PATCH SETTINGS / GLOBAL PANEL. Seen in screenshots of both
 builds; a settings button click and a settings knob drag checked by hand-driven clicks. Not yet tried:
 undo of a panel edit, the Global Panel view, a button (isLed) assignment, rotary/horizontal dial modes.
+
+**2026-12-22 (CT: "could look closer to the G2 top panel, but still stylised"; "needs the mod wheels etc.").** Redrawn as
+the top panel: red casing, navy surround, system and sound sections, LED rings, black caps, slot, variation, morph
+and octave buttons, and the pitch stick, wheels and pedals below left. Not there: the navigator and rotary dial,
+Store, Keyboard Split, KB Hold and Panic, Focus/Copy, Master and Mic Level.

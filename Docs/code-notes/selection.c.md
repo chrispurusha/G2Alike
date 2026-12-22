@@ -188,3 +188,20 @@ renamed "Error". Knob and MIDI CC assignments left behind do not do it. Found by
 variation the G2 keeps (ten, the Mutator's included), after its knob, global knob and MIDI CC assignments and
 before the delete. The writes are unacknowledged (as every morph-range write is) and go in order on the same queue
 as the delete; a module holds a handful, far below the bursts of a hundred and more that were seen to lose values.
+
+## 18. `snapshot_selection()` (2026-12-22)
+
+What `copy_selection()` puts on the clipboard, into any `tClipboard`: the clipboard itself, or a block being inserted
+(blockFile.c). A Sampler's file and preset go with it, which copy and paste used to lose.
+
+## 19. A paste is one write to the G2 (in `paste_snapshot()`, 2026-12-22)
+
+It used to send every module, value, mode, label and cable as its own command. A burst like that races the G2's patch
+version and can lose some without a word, and morph ranges were not sent at all, so a pasted module's morphs worked in the
+editor and not on the G2. The database is now filled first and the slot sent whole, as replacing a module does. MIDI CC
+assignments stay with the original: the pasted copy used to show them too. A module that finds no free index is left out,
+and so are its cables; they used to be joined to module 0.
+
+## 20. `paste_with_undo()`
+
+The paste and its undo entry together, for the clipboard and for a block.

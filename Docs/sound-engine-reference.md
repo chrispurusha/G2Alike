@@ -150,13 +150,9 @@ say not to. See the DO NOT RE-TRY list.
 | Sqr | +1 from y/2 to 0.5, -1 elsewhere, plus y - so it carries no DC, and is silent at y = 1 |
 | DualSaw | Saw + Saw a further y/2 of a cycle on: twice a saw at y = 0, a saw an octave up at y = 1 |
 
-Every step is spread over a triangle `OSC_EDGE_SAMPLES` (2) of the instrument's 96 kHz samples either side
-- the polyBLEP form stretched to 2 x inc96 per side, inc96 being the phase step per 96 kHz sample. That is
-the whole harmonic roll-off: each harmonic sits sinc^2(2F/96000) under 1/n. At 2 kHz the 10th harmonic is
-5 dB down, where a one-sample edge at the engine rate had put it. Each triangle corner gets the same
-triangle's rounding, x (2 - d) min((2 - d)^2, L) / 6 with x = 2 inc96 and d the distance in 96 kHz samples;
-the limit L is the instrument's arithmetic saturating, and differs by module: 2 on OscA/OscB, 1 on OscC/OscD
-(`OSC_CORNER_LIMIT_*`, each fitted to within 0.3 dB).
+Every step and corner is rounded over a few of the instrument's 96 kHz samples, by the law of §6.3c. That is the whole
+harmonic roll-off: each harmonic sits about sinc^2(2F/96000) under 1/n, so at 2 kHz the 10th is 5 dB down. A triangle's
+corners are rounded on OscC, OscD and OscPM and very little on OscA and OscB.
 
 These waves run once per engine sample, with no oversampling of their own: the instrument draws them for
 its 96 kHz sample and needs none, and the engine is at 96 kHz behind a 48 kHz device. There the output is the
@@ -165,14 +161,45 @@ rates the waves keep their shape. OscDual and OscShpB still run oversampled (not
 
 Measured on the hardware with OscB into 2-Out at eight pitches (110 Hz-12.5 kHz), Shape swept 0-127 on Sqr
 and DualSaw, and OscC's Saw, Sqr50/25/10 and Tri at four pitches; the chain was calibrated by the Sine at the
-same eight pitches. Every harmonic below 16 kHz agrees within 0.1 dB, apart from the triangle limits above.
-At Shape 127 the instrument's Sqr leaves a single-sample click at -38 dB per harmonic, which is not modelled.
+same eight pitches. Every harmonic below 16 kHz agrees within 0.1 dB, which was before §6.3c put the slopes in steps.
+
+**6.3b Pulses too narrow to draw (2026-12-22, from the reference model).** The square rounds only ONE of its two
+edges at a time, the nearer: +-1 plus y, less (1 - d/2)^2 towards the middle, d the distance to that edge in 96 kHz
+samples. While the edges are more than four samples apart that is the table's edge exactly. Closer, they do not
+cancel: at Shape 127, or a shape driven to -1, a four-sample click is left where the engine had silence. CONFIRMED ON
+THE G2 at C6, Shape 0, 112, 120, 124, 126, 127 and -1: harmonics 1-14 within 0.6 dB. It is inaudible as a sound of its
+own and a great deal as a modulator: FM-LandScapes has one in an Operator's FM input.
+
+**6.3c How a step is rounded (2026-12-22, from the reference model).** With w the size of the step the phase takes, as
+a word (1 = 48 kHz), written m x 2^e with m from 0.5 up to 1:
+
+- the slope is (floor(16/m) + c)/32 x 2^-e, with c = 64 when e is 0 (w of 0.5 and over: 24 kHz up) and otherwise 0;
+- a step at a distance d (a word, the cycle being -1..1) has near = 1 - d x slope, and near^2, wrapped to a word, is
+  taken from the wave within 2w either side of it;
+- a triangle's corner has w/2 x near^2 added within w of it, with the slope (floor(8/m) + c)/16 x 2^-e on OscC, OscD and
+  OscPM. On OscA and OscB only c is there, so near stays 1 below 24 kHz and the corner is a flat w/2.
+
+Only the size of the step counts: an oscillator driven backwards rounds the same way. The slope goes in coarse steps, so the
+rounding is a little too steep for most pitches and leaves faint folded harmonics, and from 24 kHz up it is about three
+times too steep: the square and the saw then leave a click every cycle. That is far above hearing, and heard at once when the
+oscillator drives an Operator's FM. CONFIRMED ON THE G2: a saw's folded harmonics to about 1 dB at -60 to -80 dB, OscB's
+triangle to 1.6 dB, and FM-LandScapes' 8 kHz band, 16 dB low before with its LFOs out, to about 1.3 dB. NOT MEASURED since
+the change: the OscC/OscD corner, whose area is that of the constant fitted to the G2 before it.
 
 **6.3a Start phase.** Each oscillator free-runs from a random phase drawn when the patch is built (and again
 on every topology change); a note-on never resets it (notes §63).
 
 **6.4 Pitch inputs.** Input 0 direct, input 1 attenuated by Pitch M. OscC: connectors 3 and 0. OscD:
 Pitch only.
+
+**6.4a The top of the range (2026-12-22, from the reference model).** The increment stops at one word, 48 kHz, and
+FM is added after it, so OscA-OscD and the shape oscillators keep running past the top and fold back. They fell
+silent above half the engine's rate until now; the oversampled oscillators still do (notes §155).
+
+**6.4b The Pitch inputs' limit and step (2026-12-22, from the reference model).** The two Pitch inputs are added together
+and stop at +-64 semitones, and their sum moves in steps of 1/128 semitone, rounded down (at most 0.8 cent). The key and
+Tune are added after, outside that limit. CONFIRMED ON THE G2: 5272 Hz and 29 Hz from inputs asking for more are key 64
++-64 semitones with the module's Tune. An earlier note here read the same two figures as no limit at all; that was wrong.
 
 **6.5 Not modelled.** Nothing on the inputs since 2026-09-28: Shape Mod is §6.7, FM §6.8.
 
@@ -646,17 +673,17 @@ the same day - the confirmations are with each part. Revert record rows 128-133.
 out to Operator FM - which a chain of separate nodes cannot evaluate: `add_node()` would recurse round
 the loop until its depth guard stopped it. `dx_build()` finds the Operator feeding each router input
 and copies its dials into the snapshot's `dxOp[]`, in 24-bit words (six per router,
-`MAX_DX_OPERATORS` 24 = four routers). Each sample the operators run 6 down to 1: every modulation goes
+`MAX_DX_OPERATORS` 48 = eight routers, an Operator on its own taking one). Each sample the operators run 6 down to 1: every modulation goes
 from a higher-numbered operator to a lower one, so each operator's modulators are already computed
-when it runs. An Operator NOT patched into a router is not played. The algorithm table is the DX7
+when it runs. An Operator whose FM jack no router feeds is a node of its own (14.7). The algorithm table is the DX7
 chart, shared with the DXRouter graph (paramCurves.c `dx_algorithm()`), and it is what the instrument
 routes, with the one exception in 14.5.
 
 What the node reads from the voice rather than from cables: gate, Note and Vel - the Keyboard's Gate,
 Note and Lin, which is how every DX patch on file cables all six Operators. The instrument reads the
 Operator's own Gate, Note and Vel inputs, so a patch putting something else into them is NOT YET
-MODELLED, nor are the router's Out1-Out6 used anywhere else. The AMod and Pitch inputs are read
-(14.6); the Freq input is not, on the instrument or here.
+MODELLED inside a router (it is on its own, 14.7), nor are the router's Out1-Out6 used anywhere else.
+The AMod, Pitch and Freq inputs are read (14.6).
 
 **14.2 The envelope.** It moves a LOG level, 0 to 0x7fffff, once a 24 kHz tick. The amplitude is
 `kDxAmpWords[level >> 16]`, read linearly between whole steps by the low 16 bits: 129 points, 0x200000
@@ -690,6 +717,13 @@ first landed on such a voice and sounded different (CT: an extra, higher tone on
 note). A note that finds its voice idle now first puts each Operator at its rest level - L4 plus the note's
 offset - and strikes from there. CONFIRMED ON THE G2: three notes in a row are the same within 0.7 dB per octave
 band on the G2, and the engine's now are too; the G2's note matches the engine's rested one within 1-2 dB.
+
+**Whose note it rests on (2026-12-22, from the reference model).** Rate scaling, level scaling, velocity and anything else
+that hangs on the key hold a resting voice at ITS OWN last note, not at the one about to play. So each voice keeps the key
+and velocity it last had; one that has not played yet has those saved with the patch, or key 64 and velocity 0. The new
+note's attack starts from what that gives. This is why a patch such as Mixturtrautonium differs from note to note on the G2:
+the voices take turns, each with its own past. CONFIRMED ON THE G2 over five notes in a row: 500 Hz to 8 kHz within 2 dB,
+where the engine had been 2-9 dB brighter.
 
 **Levels above 99.** The G2 accepts 100-127 for L1-L4 and Level, and `kDxLevelWords` carries the
 words for them, read by their low 24 bits. Measured: Level 100 plays exactly as 99;
@@ -730,7 +764,9 @@ modulator only (`alsoMain`). CONFIRMED ON THE G2: one Operator through Main at a
 8.8 dB below a full-scale OscDual square on the G2 and 8.45 dB below it in the engine.
 
 Pitch is the instrument's: Ratio is the played note (Kbt on) or E4 (off) times Coarse (0 is a half)
-x (1 + Fine/100); Fixed is 1, 10, 100 or 1000 Hz x 10^(Fine/100); Detune is 1 cent a step.
+x (1 + Fine/100); Fixed is 1, 10, 100 or 1000 Hz x 10^(Fine/100), at E4 - with Kbt on it follows the key as
+Ratio does (MEASURED 2026-12-22: 100 Hz Fixed plays 79.38 Hz at C4, in a router and out of one); Detune is 1
+cent a step.
 
 **14.6 AMod, Pitch and Freq inputs (2026-10-09, from the reference model).** The DX node gathers what
 feeds each Operator's AMod and Pitch jacks as its own input legs, one per distinct source
@@ -740,15 +776,23 @@ feeds each Operator's AMod and Pitch jacks as its own input legs, one per distin
   units, never below zero and at most 8 (the 24-bit word against unity's 0x100000). Unpatched it reads
   full scale, u = 1, and changes nothing whatever the dial. At A-Mod 7 the Operator is silent for u up
   to 0.5. Checked offline: an LFO into AMod swings the output 17 dB at A-Mod 3 and cuts it at 7.
-- PITCH is a linear factor on the frequency, 2u, and takes the place of the key: patched, the Operator
-  plays its Ratio against E4 times 2u whatever the note (manual: +32 units no change, 0 units 0 Hz,
-  +64 units twice the pitch). The instrument puts KBT on the same connection, which is why a patched
-  Pitch replaces it. Fixed mode takes the factor too.
-- FREQ is not taken by any part of the module, so it does nothing. Both patches on file that cable it
-  (alarmdx, accbass) hold it at +32 units through a LevConv, and the G2 plays them at the written pitch;
-  read as an exponential pitch input that would be 32 semitones sharp.
+- PITCH is in semitones, one a unit, on top of the key when KBT is on (+12 units an octave up).
+- FREQ is a linear factor on the whole, 2u: +32 units no change, 0 units 0 Hz, +64 units twice the pitch.
+  Fixed mode takes both.
 
-None of the patches on file moves AMod or uses Pitch, so neither law has been heard on the G2 yet.
+CONFIRMED ON THE G2 2026-12-22, an Operator at C4 with a Constant into each jack, on its own and through a
+router: Freq at 0, +16, +32 and +48 plays 0, 130.83, 261.66 and 392.40 Hz, Pitch at -12, +12, +16, +32 and +48 plays
+130.83, 523.22, 659.27, 1661.2 and 4186.0 Hz, KBT off and Fixed likewise, the engine on the same frequencies.
+AMod at A-Mod 7: full at +63, 6.0 dB down at +48, silent at +32 and below, on both. Until then the two pitch jacks
+were the wrong way round: Pitch was the linear factor in place of the key and Freq did nothing.
+
+**14.7 An Operator on its own (2026-12-22).** One that no DXRouter modulates is an `eNodeDx` node with one operator
+(`dxSolo`), and its output cables like any other. It reads its own jacks: Gate starts the envelope, and so does
+the voice's gate with KB on; Note is the key for the pitch and for level and rate scaling; Vel the velocity; an
+unpatched Note is E4 and an unpatched Vel 0. FM is a cable from anywhere, at the depth of 14.3. A feedback loop
+cabled by hand goes one sample late through the graph's own back-edge handling. CONFIRMED ON THE G2: FM Basses
+(three Operators, feedback through mixers) within 0.3 dB in level at three keys; velocity and rate and level scaling
+from cables within 0.1 dB.
 
 ## 15. Voicing: Mono, Legato, stealing and glide
 
@@ -1638,6 +1682,13 @@ slot plays. A new patch has every group on its controller (dataBase.c's new-patc
 that set a group to Knob change. The mode names are those the instrument's editors show; that the knob is
 the amount in Knob mode is how the instrument behaves - not yet compared on the G2 itself (to-test.md).
 
+**26.5 The Pitch Stick morph (2026-12-22).** Group 7's amount is the pitch stick's position: at rest the patch is as
+dialled, fully right is the end of each morph range, and to the left the same range is mirrored (owner's manual,
+p.47). So the amount is signed, -1 to 1: the pitch bend's own value, added to the plug-in's P.Stick
+parameter and held to that range. Until now pitch bend never reached the group. `sound_engine_pitch_bend()` returns
+true when the patch reads the stick, and its caller then rebuilds the snapshot, as for the wheel. Checked offline:
+bit-identical to the same range on the wheel, and to its negative with the stick to the left. Not yet compared with a G2.
+
 ## 27. OscShpB and OscShpA wave shapes
 
 Checked 2026-09-17 against the reference model, at 187.5 Hz and Shape 0, 32, 64, 96
@@ -2136,15 +2187,16 @@ with no step's delay (revert record row 162).
 Clk and Rst in, one output. The Divider dial reads **one more than it holds**, so 1 to 128
 (`the formatter`), and `divModeStrMap` chooses the mode.
 
-- **Gated**: every nth clock pulse is passed with its shape unaltered, so at a divider of 1 the
-  train passes through untouched.
-- **Toggled**: the output flips on every nth EDGE, and **both the rising and the falling edge
-  count** - so an odd divider halves the frequency again. A divider of 3 divides by one and a half
-  (manual p.236).
-- **Rst is the barred arrow**: the reset does not act at once but waits for the next positive edge
-  of Clk. It is the **rising edge** of Rst that arms it (2026-10-07): until that date a Rst held high
-  reset the count on every clock, so 14 pattern seq's ClkDiv, reset from ClkGen's ClkActive, passed
-  every pulse and clocked its SeqEvents sixteen times too fast. On the G2 the patch steps once a bar.
+- **Gated**: the first clock pulse of every n is passed with its length unaltered, so at a divider of 1 the
+  train passes through untouched. A Rst edge sets the count to 0, so the next pulse is passed.
+- **Toggled**: a count of EDGES, rising and falling, round 2n; the output is high while it is below n. So it flips
+  on every nth edge, and an odd divider halves the frequency again: a divider of 3 divides by one and a half
+  (manual p.236). The count starts at 0, so **the output rests HIGH** before any clock arrives. A Rst edge sets the
+  count to 2n - 1: low at once, high at the next edge.
+- It is the **rising edge** of Rst that resets (2026-10-07), not its level.
+
+The rest state was low until 2026-12-22. MEASURED ON THE G2: with the master clock stopped every ClkGen output is
+low and a Toggled ClkDiv behind it sits high; "my drum seq" sends a note as it loads because of it.
 
 ## 38.5 S&H
 
@@ -2559,8 +2611,8 @@ In x PhM x 64 in phase words, which is **8 cycles per full-scale (64-unit) input
 the Type II attenuator, capped at 1. The **Sine** is the module's fifth-order odd polynomial on the
 folded phase, x = 2|p| - 1 with p the phase over -1..1: x (1.5704 - 0.6459 x^2 + 0.0716 x^4), about
 -cos(pi p), peaking at 0.996. **Tri** is the folded phase itself, with its two corners rounded by the
-increment: OscPM's triangle is the same part OscC and OscD use, so it takes their correction and limit
-(§6.3, `OSC_CORNER_LIMIT_PARTS`), applied 2026-09-27 (revert record row 86). Sync as the other oscillators' (§6.6).
+increment: OscPM's triangle is the same part OscC and OscD use, so it takes their correction
+(§6.3c; first applied 2026-09-27, revert record row 86). Sync as the other oscillators' (§6.6).
 
 Confirmed on the G2 2026-10-25: Sine and Tri at 330 Hz, phase-modulated by a 262 Hz sine at PhM 32, 64, 96
 and 127 - every sideband within 0.37 dB and the level on the rig offset.
@@ -2650,7 +2702,9 @@ every length, cycle, gate mode and polarity). Checked on the G2 at 192 kHz (2026
 - Values: SeqVal v x 2^14 (v/2 units, 127 = 64), Bipolar (v - 64) units; SeqNote is always Bipolar, so
   (v - 64) is semitones from E4; on/off steps are 0 or 64 units. A Trig row passes its step only while
   the clock is high (two ticks late); a Gate row holds it.
-- Up to 8 sequencers per patch.
+- Up to 16 sequencers per patch (8 until 2026-12-22: Select120_DZ has twelve, so its string and bass patterns never
+  played and it read 4-17 dB low above 2 kHz against the G2). The delay lines went from 4 to 12 the same day, for the
+  same reason: of 535 patches, 7 have more than eight sequencers (16 at most) and 6 more than four delays (11 at most).
 
 **58.2 Length and Cycle while running (2026-10-09, from the reference model).** A Length
 change writes the module's length words (the last step, last + 1 and last - 1) and, unless the patch is being
@@ -2701,7 +2755,7 @@ Added 2026-09-26 from the reference model: Out = In x Range, saturated, Range v 
 
 2026-09-26. A 2-In set to Bus 1/2 or Bus 3/4 reads the Voice area's 2-Outs sent there, through the same
 bridge as the FX input (18 Unreal Dreams sends its voices through Bus 1/2 into its FX area). From In
-1/2 or In 3/4 it is the input (§37).
+1/2 or In 3/4 it is the input (§37). The FX area's outputs on that bus are heard too since 2026-12-22 (notes §222a).
 
 ## 62. NoteSend
 

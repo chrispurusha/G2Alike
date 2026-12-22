@@ -435,6 +435,11 @@ bool canvas_param_drag_motion(tCoord coord, double rawX, double rawY, bool altHe
                         }
 
                         if (module->param[variation][gParamDragging.param].morphRange[gMorphGroupFocus] != newMorphRange) {
+                            if (!gParamDragging.morphMoved) {
+                                gParamDragging.morphMoved  = true;
+                                gParamDragging.morphGroup  = gMorphGroupFocus;
+                                gParamDragging.morphBefore = module->param[variation][gParamDragging.param].morphRange[gMorphGroupFocus];
+                            }
                             module->param[variation][gParamDragging.param].morphRange[gMorphGroupFocus] = newMorphRange;
                             LOG_DEBUG("Write to module %u variation %u\n", module->key.index, variation);
                             send_param_morph(slot, module->key, gParamDragging.param, gMorphGroupFocus, variation,
@@ -524,6 +529,11 @@ bool canvas_param_drag_release(void) {
                                        gParamDragging.startValue,
                                        curVal);
 
+                if (gParamDragging.morphMoved && (gParamDragging.param < MAX_NUM_PARAMETERS)) {
+                    undo_push_param_morph(gParamDragging.moduleKey, gParamDragging.param, pdVariation, gParamDragging.morphGroup,
+                                          gParamDragging.morphBefore,
+                                          pdMod->param[pdVariation][gParamDragging.param].morphRange[gParamDragging.morphGroup]);
+                }
                 // Linked variations pick up the SETTLED value, once, rather than every intermediate
                 // one the drag passed through — see send_param_value_to_links(). None of them is on
                 // screen during the drag, so there is nothing to keep in step until here.
@@ -1145,6 +1155,7 @@ static bool nudge_one_param(tModule * module, uint32_t i, uint32_t variation, in
     }
 
     if ((uint32_t)newValue != param->value) {
+        undo_push_param_change(module->key, i, variation, param->value, (uint32_t)newValue);
         set_param_value(module, variation, i, (uint32_t)newValue);
         send_param_value(module->key.slot, module->key, i, variation, (uint32_t)newValue);
         send_param_value_to_links(module->key.slot, module->key, i, variation, (uint32_t)newValue);
@@ -1171,6 +1182,7 @@ static bool nudge_one_mode(tModule * module, uint32_t i, int delta) {
     }
 
     if ((uint32_t)newValue != mode->value) {
+        undo_push_mode_change(module->key, i, mode->value, (uint32_t)newValue);
         mode->value = (uint32_t)newValue;
         send_mode_value(module->key.slot, module->key, i, (uint32_t)newValue);
     }
@@ -1238,12 +1250,12 @@ static void scroll_module_into_view(tModule * module) {
     set_module_pane(pane);
     double     scrollX = calc_scroll_x();
     double     scrollY = calc_scroll_y();
+    double     zoom    = get_zoom_factor();
 
     set_module_pane(prev);
 
     // The module's box in the same scaled pixels the scroll offsets are in - the terms
     // render_module() lays it out with, times the zoom.
-    double     zoom    = get_zoom_factor();
     double     top     = module->row * MODULE_Y_SPAN * zoom;
     double     bottom  = top + (((gModuleProperties[module->type].height * MODULE_Y_SPAN) - MODULE_Y_GAP) * zoom);
     double     left    = module->column * MODULE_X_SPAN * zoom;
@@ -1535,6 +1547,8 @@ static bool settings_dial_gesture_release(const tCanvasGestureEvent * event) {
     gVibRateDragging   = false;
     gVibAmountDragging = false;
     gGlideTimeDragging = false;
+    undo_commit_dial_edit();
+    undo_commit_settings_edit();
     return was;
 }
 
@@ -1548,7 +1562,7 @@ typedef struct {
 } tCanvasGestureRow;
 
 static bool param_gesture_motion(const tCanvasGestureEvent * event) {
-    return canvas_param_drag_motion(event->coord, event->rawX, event->rawY, event->altHeld);
+    return canvas_param_drag_motion(event->coord, event->rawX, event->rawY, event->altHeld || front_panel_morph_editing());
 }
 
 static bool module_gesture_motion(const tCanvasGestureEvent * event) {
@@ -1648,13 +1662,15 @@ void stop_dragging(void) {
     gScrollState.xBarDragging = false;
     pane_scrollbar_release();
     memset(&gModuleDrag, 0, sizeof(gModuleDrag));
-    memset(&gParamDragging, 0, sizeof(gParamDragging));
+    (void)canvas_param_drag_release();   // what the drag has set stays, so it is kept for undo
     memset(&gCableDrag, 0, sizeof(gCableDrag));
     gTempoDragging            = false;
     gPerfTempoDragging        = false;
     gVibRateDragging          = false;
     gVibAmountDragging        = false;
     gGlideTimeDragging        = false;
+    undo_commit_dial_edit();
+    undo_commit_settings_edit();
     gRubberBand.active        = false;
     front_panel_drag_cancel();
 

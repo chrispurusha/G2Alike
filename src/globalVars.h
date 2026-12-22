@@ -155,6 +155,8 @@ typedef struct tG2Document {
     // still has the value it had when the path was remembered (gSavedPathSerial, UI thread).
     _Atomic uint32_t gPatchSourceSerial[MAX_SLOTS + 1];
     uint32_t         gSavedPathSerial[MAX_SLOTS + 1];
+    // As gPatchSourceSerial, but not for a Store, which leaves the patch as it was: undo.c notes §9
+    _Atomic uint32_t gPatchContentSerial[MAX_SLOTS + 1];
     _Atomic bool     gBankBackupActive;
     _Atomic bool     gBankBackupIsPerf;                                                // true = backing up a Performance Bank, false = Patch Bank
     _Atomic bool     gBankBackupIsEverything;                                          // true = part of a "Backup Everything" sweep
@@ -207,6 +209,7 @@ typedef struct tG2Document {
     _Atomic uint32_t gModuleLayoutGen[MAX_SLOTS];                                 // dataBase.c notes §10
     tMeterDisplay    gMeterDisplay[MAX_SLOTS][locationMax][MAX_NUM_MODULES];      // meterDisplay.c
     bool             gMeterDisplaySettling;
+    bool             gSignalMetersHidden;                                         // View > Signal Meters, on unless hidden
     uint32_t         gEditorInputSerial;                                          // plugin/g2Draw.c notes §17 - the editor's input events
     uint32_t         gEditorInputSeen;                                            // and the last one the engine was rebuilt for
     double           gEditorRebuiltMs;
@@ -217,14 +220,20 @@ typedef struct tG2Document {
     char             gOtherPerfName[CLAVIA_NAME_SIZE + 1];
     pthread_rwlock_t gDatabaseLock;
 
+    // undo.c's own, made on the first edit; freed through the pointer so nothing here needs undo.c
+    void *           gUndoState;
+    void (*gUndoStateFree)(void * state);
+
     // Formerly file-static in globalVars.c - see variation_is_linked() below.
-    uint32_t         gVariationLinks[MAX_SLOTS];
+    uint32_t gVariationLinks[MAX_SLOTS];
 
     // The front panel mode and what it shows - frontPanel.c
-    bool             gFrontPanelMode;
-    uint32_t         gFrontPanelView;                                                  // tFrontPanelView
-    uint32_t         gFrontPanelPage[2];                                               // [0] the patch's pages, [1] the global ones: 0-4, A-E
-    uint32_t         gFrontPanelBank[2];                                               // 0-2, columns 1-3
+    bool     gFrontPanelMode;
+    uint32_t gFrontPanelView;                                                          // tFrontPanelView
+    uint32_t gFrontPanelPage[2];                                                       // [0] the patch's pages, [1] the global ones: 0-4, A-E
+    uint32_t gFrontPanelBank[2];                                                       // 0-2, columns 1-3
+    bool     gFrontPanelMorph;                                                         // the VARIATIONS buttons pick the morph group
+    bool     gFrontPanelMorphEdit;                                                     // ...and one is lit: the knobs set its ranges
 
     // ── Not reached through a macro: named here only by the code that owns them ──────────────────
     // Which bank of the sound engine's state this document plays through - soundEngine.c. Always 0
@@ -279,6 +288,8 @@ tG2Document * g2_document_current(void);
 #define gFrontPanelView                  (gDoc->gFrontPanelView)
 #define gFrontPanelPage                  (gDoc->gFrontPanelPage)
 #define gFrontPanelBank                  (gDoc->gFrontPanelBank)
+#define gFrontPanelMorph                 (gDoc->gFrontPanelMorph)
+#define gFrontPanelMorphEdit             (gDoc->gFrontPanelMorphEdit)
 #define gSlot                            (gDoc->gSlot)
 #define gPatchDescr                      (gDoc->gPatchDescr)
 #define gKnobArray                       (gDoc->gKnobArray)
@@ -324,6 +335,9 @@ tG2Document * g2_document_current(void);
 #define gUsbRxTime                       (gDoc->gUsbRxTime)
 #define gBankOrigin                      (gDoc->gBankOrigin)
 #define gPatchSourceSerial               (gDoc->gPatchSourceSerial)
+#define gPatchContentSerial              (gDoc->gPatchContentSerial)
+#define gUndoState                       (gDoc->gUndoState)
+#define gUndoStateFree                   (gDoc->gUndoStateFree)
 #define gSavedPathSerial                 (gDoc->gSavedPathSerial)
 #define gBankBackupActive                (gDoc->gBankBackupActive)
 #define gBankBackupIsPerf                (gDoc->gBankBackupIsPerf)
@@ -370,6 +384,7 @@ tG2Document * g2_document_current(void);
 #define gModuleLayoutGen                 (gDoc->gModuleLayoutGen)
 #define gMeterDisplay                    (gDoc->gMeterDisplay)
 #define gMeterDisplaySettling            (gDoc->gMeterDisplaySettling)
+#define gSignalMetersHidden              (gDoc->gSignalMetersHidden)
 #define gEditorInputSerial               (gDoc->gEditorInputSerial)
 #define gEditorInputSeen                 (gDoc->gEditorInputSeen)
 #define gEditorRebuiltMs                 (gDoc->gEditorRebuiltMs)

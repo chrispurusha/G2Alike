@@ -31,6 +31,7 @@
 #endif
 
 #include "sysIncludes.h"
+#include "blockFile.h"
 // notes §2
 #include "defs.h"
 #include "synthlibDefs.h"
@@ -53,6 +54,9 @@
 #include "prefs.h"
 #include "g2Prefs.h"
 #include "topbarRender.h"
+#include "undo.h"
+#include "undoImage.h"
+#include "slotSets.h"
 #include "dataBase.h"   // set_patch_name_from_filename(), init_patch()
 #include "topbarResourcesAccess.h"
 #include "mouseTopbar.h"
@@ -106,7 +110,10 @@ static void g2_remember_file_path(const char * path) {
 static void g2_on_file_chosen(const char * path) {
     // A patch goes into the selected slot; a performance fills all four. Either way the loader
     // records the path as Save's target and sets the names, as the application's own loader does.
+    undo_begin_patch_edit(((path != NULL) && file_is_performance(path)) ? UNDO_SCOPE_PERF : (uint32_t)gSlot);
     tG2FileKind kind = g2_plugin_open_file(path, gSlot);
+
+    undo_commit_patch_edit();
 
     if (kind == eG2FileFailed) {
         return;
@@ -265,6 +272,7 @@ void g2_draw_init(void) {
     };
 
     synthlib_popups_register(pluginPopups, (uint32_t)(sizeof(pluginPopups) / sizeof(pluginPopups[0])));
+    undo_register_menu_bar();
     synthlib_popups_set_menu_bar(gPluginMenuBar, g2_plugin_menu_bar_rect);
 
     // ONLY IF NOTHING IS LOADED. This runs when the editor view is first created, which is AFTER the
@@ -294,6 +302,8 @@ void g2_draw_frame(int pixelWidth, int pixelHeight, double backingScale) {
     // Logical units, once gGlobalGuiScale is set below. Named point* historically; they are the
     // canvas's own coordinate space, which is what every render call below expects.
     (void)backingScale;
+
+    undo_reconcile();   // before anything holds the database lock
 
     // notes §9
     render_backend_set_surface(pixelWidth, pixelHeight);
@@ -331,6 +341,14 @@ void g2_draw_frame(int pixelWidth, int pixelHeight, double backingScale) {
 
                 case eRspShowOpenSample:
                     sampler_choose_open();   // menuActions.c notes §15
+                    break;
+
+                case eRspShowSaveBlock:
+                    block_save_open();       // blockFile.c notes §1
+                    break;
+
+                case eRspShowInsertBlock:
+                    block_insert_open();
                     break;
 
                 case eRspOpenPath:

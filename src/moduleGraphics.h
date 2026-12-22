@@ -69,6 +69,7 @@ const char * morph_group_name(const tModule * module, uint32_t group);   // note
 void calculate_module_bounds(double * xEndMax, double * yEndMax, tRectangle moduleArea);
 void render_cable_from_to(tConnector from, tConnector to, double thickness);
 tRectangle module_area(void);
+bool signal_meter_value(tModule * module, uint32_t connectorIndex, uint32_t * value);    // the engine's level at an audio socket
 
 // Waveform pickers draw a picture of the wave instead of its name — on the module's button face and,
 // via tMenuItem::drawItem, on the drop-down's entries too.

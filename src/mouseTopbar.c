@@ -190,6 +190,7 @@ bool handle_topbar_left_down(tCoord coord, uint32_t slot) {
     if (found == false) {
         if (within_rectangle(coord, gTopbarControls[topbarTempoDialId].rectangle)) {
             gTempoDragging = true;
+            undo_begin_settings_edit();
 
             if (synthlib_dial_mode() != eDialModeRotary) {
                 canvas_drag_begin();
@@ -203,6 +204,13 @@ bool handle_topbar_left_down(tCoord coord, uint32_t slot) {
 void topbar_select_slot(uint32_t slot) {
     if (slot < 4) {
         handle_button((tTopbarControlId)((uint32_t)topbarSlotAId + slot));
+        synthlib_request_redraw();
+    }
+}
+
+void topbar_select_variation(uint32_t variation) {
+    if (variation < VARIATION_INIT) {
+        handle_button((tTopbarControlId)((uint32_t)topbarVariation1Id + variation));
         synthlib_request_redraw();
     }
 }
@@ -272,6 +280,7 @@ bool handle_topbar_left_up(tCoord coord, uint32_t slot) {
     if (found == false) {
         if (within_rectangle(coord, gTopbarControls[topbarPerfModeId].rectangle)) {
             perf_mode_set(gGlobalSettings.perfMode == 0);   // slotSets.c notes §1
+            undo_clear();                                   // the other mode's slots are another set of patches
             found = true;
         }
     }

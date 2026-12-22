@@ -35,6 +35,7 @@ caller polls for the command file's disappearance to know it's done.
                       every one of them reports OK when the instrument is not listening
   DUMP              — current slot + every module: type, name, location, col/row
   PERFDUMP          — performance mode, Key Range, and per slot: enabled, Keyboard, Hold, range, MIDI channel, patch name
+  SIGNALDUMP        — the engine's level at every audio socket, as its ring shows it (moduleGraphics notes §109)
   LEDDUMP           — live LED and volume-meter values per module, as the renderer reads them.
                       Poll it to measure a blink RATE, which no screenshot can show
   PARAMDUMP         — the same modules with their variation-0 PARAMETER and MODE values, plus the
@@ -461,3 +462,15 @@ synthlibWindow.c notes §7). That needs a real pointer - `cliclick` moves it - a
 editor what happened, without screenshots or guessing where the window is. The sequence is: MENUOPEN,
 MENUSTATE (open), move the pointer off the window, MENUSTATE (closed), then move it back inside and
 check a move WITHIN the window leaves a menu alone.
+
+## Building blocks and floating panels (2026-12-22)
+
+`BLOCKS` lists the blocks folder; `BLOCKS OPEN`, `BLOCKS CLOSE` and `BLOCKS FOLDER <path>` drive the panel. `PANELS DOWN|MOVE|UP
+<x> <y>`, `PANELS KEY <key>` and `PANELS TYPE <text>` call the floating panels' own mouse and keyboard routes in canvas units.
+A real pointer over the window still moves a drag: keep it off the test window.
+
+## 31. MOUSE, PICK and ZOOM (2026-12-22)
+
+`MOUSE DOWN|MOVE|UP|RIGHT <x> <y> [ALT]` runs the canvas's own mouse handling in canvas units, without a pointer. It works with
+the Rotary dial mode only, since the others hide and warp the real pointer. `PICK <text>` chooses that item in the open menu.
+`ZOOM <z> [VA|FX]` sets both areas' zoom, or one's.

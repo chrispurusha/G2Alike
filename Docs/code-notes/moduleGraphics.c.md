@@ -1374,6 +1374,9 @@ runs from the jack's edge to one point short of the dial's box, which sits 7% fr
 It used to run 1% inside the box, over the dial's skirt, which reaches the box edge (CT 2026-12-12). Classic Look
 keeps the dashes.
 
+Since 2026-12-22 the groove is drawn from any input to the dial just right of it and level with it, whatever its label
+(`fed_dial_x()`).
+
 ## 104. Graph handles in the Shaded look (2026-12-12)
 The draggable points on the envelope and compressor graphs are small rounded raised buttons (`draw_button_face()`)
 under Shaded Look - light grey when live, mid grey when the setting they move is off. Classic keeps the flat squares.
@@ -1427,3 +1430,18 @@ FltMulti's half-sample output corrections and the cutoff's 20.8 kHz ceiling, not
 - **FltVoice draws its dials only**: the Vowel dial's blend of its three vowels, Freq's shift, Res and
   Level. The Vowel and FreqMod inputs move it per voice and are left out.
 - The boxes sit across the top of each face, 7% down so they clear the module's name.
+
+## 109. Signal meters: a level ring round the audio sockets (2026-12-22, CT: "would help spot gain staging problems")
+
+FROM THE SOUND ENGINE ONLY. The G2 sends levels just for the modules that have a meter on their face; the engine knows
+every module's output (sound-engine-notes §237). An output's ring is what the module puts out; an input's is what
+reaches it down its cable, before the module's own level dial. Both sides of a module are therefore on view, and where
+the colour changes between them is where the gain is wrong.
+
+The scale is the module meters' (reference §1.1): an octave a step, green to full scale, yellow for the 12 dB above it,
+red once the word saturates and for a second after. A quick clip on an attack shows red on a socket whose arc has
+already fallen.
+
+A ring and not a bar, because it needs no room of its own: no face had to be laid out again. No ring means nothing to
+show: the engine is off, does not play the module, or the input has no cable. Control and logic sockets have none.
+View > Signal Meters turns them off; the application remembers it. The backdoor's SIGNALDUMP lists them.

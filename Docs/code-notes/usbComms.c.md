@@ -841,3 +841,47 @@ acknowledges with OK. The first section's type byte stands where a command would
 the G2 itself takes a Patch Mutator audition (variation 9) - confirmed on the hardware by another editor - and it
 replaces the burst of unacknowledged SET_PARAMs the Mutator used to send, which lost values. A write to 9 is not an
 edit to the patch: an offline one does not mark the slot as diverged (`deviceSync.c`).
+
+## 82. What the G2 sends is checked before it is used (`parse_incoming()`, 2026-12-21)
+Every parser reads through `read_bits()`, which gives zero past the end of the message (protocol notes §32), and a slot,
+a variation or a location read from a message is checked before it indexes anything: a wrong slot number used to write
+outside the slot table. A bank upload that claims more than arrived is filled out with zeros. A message too short to
+hold its own check bytes is refused; it used to be summed over a negative length. An unknown sub-command, and a
+start/stop count gone wrong, are logged and refused - in a Debug build they still stop the program.
+
+## 83. The USB thread's stack and its end (`start_usb_thread()`, `usb_thread_wait()`, 2026-12-21)
+A send or receive holds a 64 KB buffer on the stack, and a bank restore nests five or six of them: some 400 KB of the
+512 KB a thread gets by default. It is given 4 MB. On quit the application waits up to a second for the thread to close the G2 and
+libusb; it used to end the process around it, whatever it was doing.
+
+## 84. Nothing is sent once the connection is known to be bad (`send_message()`, 2026-12-22)
+About one start in fifty, when one copy of the application follows another straight away, the G2's first large reply
+(slot A's patch) ends in a pipe error, and every larger reply after it fails too until the device is reopened. The pull
+used to go on asking for the rest, three tries of three seconds each, and the editor showed nothing for some 35 s. Now
+every send fails at once while `gotBadConnectionIndication` is set, and `state_handler()` reopens the G2 on its next
+pass: about 60 ms, seen twice in 99 starts.
+
+## 85. A whole-patch write leaves the view alone (`eMsgCmdWritePatch`, 2026-12-22)
+It used to call the full-patch-change notification afterwards, which returns the canvas to the Voice Area's top left as a
+newly loaded patch should. Every sender is an edit of the patch on screen (a paste, a replaced module, notes, an undo), so
+the canvas jumped away from the edit. The load paths make that call themselves.
+
+## 86. The editor opens on the slot the G2 is on (`g2_current_slot()`, 2026-12-22, CT)
+Connecting used to end on slot A whatever the G2 was on, and it moved the G2 there too: the pull sequence selected slot A
+before it asked for the performance settings, so the reply always named A. The settings are now read first and the slot
+they give is the one selected and shown. A performance change on the G2 follows its slot the same way.
+
+In patch mode the slot with the keyboard wins over the slot named as selected, because the two can differ (an editor that
+moved only the selection) and the keyboard is what the player hears. In a performance several slots can have the
+keyboard, so there the selected slot is used.
+
+A slot chosen in the editor in patch mode moves the G2's keyboard, and the editor's own keyboard flags move with it;
+they used to stay as they were, and a performance saved from there named the wrong slot.
+
+## 87. The one drop after connecting (seen 2026-12-22, not fixed)
+Logged on a freshly restarted G2, about a second after the first patches came in: `usb_bulk_transfer_sync()` gave up an idle
+read, cancelled it, and the cancel was not confirmed in 500 ms. The transfer is then left behind and LIBUSB_ERROR_IO
+returned, which `is_disconnect_error()` takes for a lost G2, so the editor closes the device and is back about 4.5 s later.
+Nothing is lost, but an edit made in that moment becomes an offline edit. The G2 was sending normally throughout.
+
+The abandoned transfer keeps pointers to that call's stack (`completed`) and to the caller's buffer.

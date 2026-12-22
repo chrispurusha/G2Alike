@@ -18,6 +18,7 @@
  */
 // Notes: Docs/code-notes/slotSets.c.md - "// notes §k" refers there.
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "defs.h"
@@ -54,6 +55,19 @@ bool file_image_body(const uint8_t * buff, int64_t size, int64_t * body, uint8_t
     *type = buff[at + 1];
     *body = at + 2;
     return true;
+}
+
+// A .prf2 or .prfx by its own Type= line, whatever it is called
+bool file_is_performance(const char * path) {
+    FILE * file     = fopen(path, "rb");
+    char   head[96] = {0};
+
+    if (file == NULL) {
+        return false;
+    }
+    (void)fread(head, 1, sizeof(head) - 1u, file);
+    fclose(file);
+    return strstr(head, "Type=Performance") != NULL;
 }
 
 // notes §2
