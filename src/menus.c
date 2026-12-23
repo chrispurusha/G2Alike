@@ -203,14 +203,12 @@ static void action_set_voice_count(int index) {
     gContextMenu.active          = false;
 }
 
-static void action_copy_variation(int index) {
-    uint32_t        sourceVariation = (uint32_t)(gContextMenu.items[index].param >> 4) & 0xF;
-    uint32_t        targetVariation = (uint32_t)(gContextMenu.items[index].param) & 0xF;
-    uint32_t        slot            = gSlot;
-    uint32_t        numParams       = 0;
-    uint32_t        paramIndex      = 0;
-    uint32_t        morphIndex      = 0;
-    tMessageContent msg             = {0};
+void copy_variation(uint32_t sourceVariation, uint32_t targetVariation) {
+    uint32_t        slot       = gSlot;
+    uint32_t        numParams  = 0;
+    uint32_t        paramIndex = 0;
+    uint32_t        morphIndex = 0;
+    tMessageContent msg        = {0};
 
     LOG_DEBUG("Copy variation %u to %u\n", sourceVariation, targetVariation);
     undo_begin_patch_edit(slot);
@@ -240,9 +238,14 @@ static void action_copy_variation(int index) {
     msg.copyVariationData.toVariation   = targetVariation;
     msg_send(&gToUsbThread, &msg);
     undo_commit_patch_edit();
-
-    gContextMenu.active                 = false;
     synthlib_request_redraw();
+}
+
+static void action_copy_variation(int index) {
+    uint32_t param = (uint32_t)gContextMenu.items[index].param;
+
+    copy_variation((param >> 4) & 0xF, param & 0xF);
+    gContextMenu.active = false;
 }
 
 // ── Module / cable / morph actions ─────────────────────────────────────────

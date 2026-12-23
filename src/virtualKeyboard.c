@@ -81,7 +81,7 @@ void open_virtual_keyboard_panel(void) {
     gVirtualKeyboard.drone        = false;
     gVirtualKeyboard.repeat       = false;
 
-    if (gVirtualKeyboard.velocity == 0) {
+    if ((gVirtualKeyboard.velocity == 0) || (gVirtualKeyboard.firstNote == 0)) {
         gVirtualKeyboard.velocity  = VIRTUAL_KEY_VELOCITY;
         gVirtualKeyboard.firstNote = 48;   // C3, so the default span is C3..C6 — middle of the range
     }
@@ -130,6 +130,21 @@ static void set_sounding_note(int32_t note) {
         sound_engine_note(gVirtualKeyboard.noteOn, (uint8_t)gVirtualKeyboard.velocity, false);
     }
     gVirtualKeyboard.noteOn = note;
+}
+
+void virtual_keyboard_play(int32_t note) {
+    if (gVirtualKeyboard.velocity == 0) {
+        gVirtualKeyboard.velocity = VIRTUAL_KEY_VELOCITY;
+    }
+
+    if (note > VKB_NOTE_MAX) {
+        note = VKB_NOTE_MAX;
+    }
+
+    if (note >= 0) {
+        gVirtualKeyboard.lastNote = note;
+    }
+    set_sounding_note(note);
 }
 
 // One key of the computer keyboard, to the G2 and to the engine alike. notes §10

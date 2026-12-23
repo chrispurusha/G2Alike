@@ -74,6 +74,7 @@ void open_morph_label_context_menu(tCoord coord, uint32_t morphIndex);
 void open_patch_type_context_menu(tCoord coord);
 void open_mono_poly_context_menu(tCoord coord);
 void open_voice_count_context_menu(tCoord coord);
+void copy_variation(uint32_t sourceVariation, uint32_t targetVariation);   // in the selected slot, undone as one
 void open_variation_copy_menu(tCoord coord, uint32_t sourceVariation);
 
 // Synth settings dropdowns

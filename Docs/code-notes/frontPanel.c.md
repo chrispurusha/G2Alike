@@ -104,29 +104,31 @@ formatted (`render_param_last_value_text()`).
 THE LED SAYS IT, NOT THE BUTTON (CT): every panel button is a black cap with a pale line (grey until 2026-12-22) and carries a small LED above it, lit
 for on - a position's switch, the selected page row and column, Patch Settings. Red, as the G2's are.
 
-## 13. the colours
+## 13. the colours and materials
 
-FROM THE MANUAL'S PICTURE OF THE PANEL (p.25), sampled at 300 dpi (CT asked for the G2's own): the
-control area is a pale slate grey in a navy surround - the red is the instrument's casing, not the panel
-- the displays are lime LCDs in near-black bezels, and a lit LED is red. Text printed on the panel is
-the surround's navy. Each knob wears its ring of LEDs, one lit for where
-it stands (2026-12-22); a position whose knob does nothing has the ring dark. `kLedOff` and the darker strips are ours.
+ONE FAMILY WITH THE OTHER INSTRUMENT PANELS (CT 2026-12-22, second pass): bright red casing, navy surround, blue-grey
+sections with darker plates, black domed caps in a black LED ring that is flat at its foot, long rubber buttons in
+square slots, lime displays in black. White lettering is a button's own function, navy its second one (Shift).
 
-## 14. the layout (CT 2026-12-22: "closer to the G2 top panel, but still stylised")
+A knob's ring is drawn OVER the canvas's own dial, which still owns the drag, the undo and the value. A second LED, amber,
+shows where the morph group in hand takes the parameter. A position whose knob does nothing has its ring dark.
 
-LAID OUT AS THE G2'S TOP PANEL: red casing, a navy surround, and two slate sections in it. Left: the main display
-(slot and patch, performance or Patch mode, the page the knobs are on), the four slot buttons, Perf Mode, Octave
-Shift with its five LEDs, and a button for the on-screen keyboard. Right: the four displays headed by the patch
-settings printed there, the eight knobs in their LED rings, the VARIATIONS buttons with the morph groups' names
-under them, PATCH SETTINGS and the PARAMETER PAGES buttons (§10). Everything is drawn with SynthLib's primitives.
+## 14. the layout
 
-ALL FIVE DISPLAYS ARE ONE SIZE, three lines (CT 2026-12-22). The G2's main display has two lines; ours has the
-third so that it matches the others. 252 is the widest the system section holds, so that caps them all.
+AT THE INSTRUMENT'S OWN POSITIONS (CT 2026-12-22: "there are actually more buttons and dials on the real G2", "positions
+for the G2 layout are not all correct"). Every place in the file is in units measured from the manual's drawing of the
+panel (p.25); lettering that differs there from the instruments sold follows the instrument (System / Dump One, Patch /
+Dump CC, Perf.Mode, rows A-E and columns 1-3). `front_panel_render()` works out one scale and `at_x()`, `at_y()` and
+`area()` apply it, so the whole panel grows with the window.
 
-MORPH turns the VARIATIONS buttons into the morph group buttons: they then set `gMorphGroupFocus`, the group the
-topbar's morph dials highlight and Alt-drag edits. Slots and variations go through the topbar's own handlers
-(`topbar_select_slot()`, `topbar_select_variation()`), so Shift links variations here too. Octave Shift is a patch
-setting: per variation, sent to the G2 and undone.
+IN A NARROW WINDOW THE CASING RIGHT OF THE CONTROLS GOES FIRST: below `FP_SMALLEST` the lettering would be too small, so the
+panel is narrowed from `FP_WIDE` towards `FP_NARROW` and the keys are squeezed to fit under the controls.
+
+ALL FIVE DISPLAYS ARE ONE SIZE, three lines (CT 2026-12-22). The instrument's have two; Display Mode chooses there which two
+of the three to see, so here it has nothing to do.
+
+MORPH turns the VARIATIONS buttons into the morph group buttons (§17). Slots and variations go through the topbar's own
+handlers (`topbar_select_slot()`, `topbar_select_variation()`), so Shift links variations here too.
 
 ## 15. the performance controls
 
@@ -161,4 +163,43 @@ As the instrument's own panel behaves:
 - On the GLOBAL pages a variation is chosen for every enabled slot at once (`select_variation_all_slots()`).
 - Every position's button goes down when pressed, with or without anything assigned to it.
 
-Not done: the Shift functions (copy a variation, Octave Shift for the whole instrument, panic).
+The LEDs over the slots: above, the slots the keyboard plays; below, the active ones, the selected one always.
+
+## 18. the keys
+
+37, one at a time under the mouse, sliding from key to key while it is held down. They play through `virtual_keyboard_play()`,
+the Virtual Keyboard panel's own path, so the G2 and the local engine both sound, and move with Octave Shift. The four LEDs
+above them mark the split point (§21).
+
+## 19. the buttons that came with the full layout, and Shift
+
+SHIFT LATCHES for the next button, as one mouse cannot hold it; the computer's Shift key does the same. What each does here:
+
+| Button | Does | With Shift |
+|---|---|---|
+| System | Synth Settings | - |
+| Patch | Patch Settings panel | - |
+| Store | saves over the file the patch or performance came from, or asks for one | Store As: asks for a file |
+| Navigator, rotary dial | §20 | - |
+| Load Patch | loads what the dial chose; with nothing chosen, opens a file | |
+| Slot A-D | selects | active or not |
+| KB Split | §21 | moves the split point |
+| Octave Shift | the slot's | left: the whole keyboard's instead; its LEDs are then inverted |
+| KB Hold | the panel's keys stay down, and the slot's Hold setting is sent | Panic: every note off |
+| Focus/Copy | copies the variation in use to the next one pressed | - |
+
+"-" and Display Mode, Sub Func, Perf. Transfer, Master Level and Mic Level are there for the look of the instrument; a dead
+button says so on the main display. The MIDI LED is lit while a voice sounds.
+
+## 20. the rotary dial
+
+Steps through the patch files (performance files in Performance mode) in the folder of the file last opened, by name, showing
+each on the main display; nothing loads until Load Patch, whose LED is lit meanwhile. Navigator left and right step by one, up
+and down by ten. The folder is read again at each step, so it is never out of date. With no file opened yet there is no
+folder, and Load Patch opens the file browser.
+
+## 21. KB Split
+
+Performance mode only, as on the instrument: slots A and B play below the split point and C and D from it up, by setting the
+performance's key ranges and switching them on. Off gives every slot the whole keyboard again. Undo covers the switch, not the
+ranges.

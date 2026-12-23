@@ -234,6 +234,10 @@ typedef struct tG2Document {
     uint32_t gFrontPanelBank[2];                                                       // 0-2, columns 1-3
     bool     gFrontPanelMorph;                                                         // the VARIATIONS buttons pick the morph group
     bool     gFrontPanelMorphEdit;                                                     // ...and one is lit: the knobs set its ranges
+    bool     gFrontPanelShift;                                                         // SHIFT is latched, for the next button
+    bool     gFrontPanelCopy;                                                          // COPY waits for the variation to copy to
+    bool     gFrontPanelHold;                                                          // KB HOLD: the panel's keys stay down
+    char     gFrontPanelPick[FILE_PATH_SIZE];                                          // the file the rotary dial stands at, "" for none
 
     // ── Not reached through a macro: named here only by the code that owns them ──────────────────
     // Which bank of the sound engine's state this document plays through - soundEngine.c. Always 0
@@ -290,6 +294,10 @@ tG2Document * g2_document_current(void);
 #define gFrontPanelBank                  (gDoc->gFrontPanelBank)
 #define gFrontPanelMorph                 (gDoc->gFrontPanelMorph)
 #define gFrontPanelMorphEdit             (gDoc->gFrontPanelMorphEdit)
+#define gFrontPanelShift                 (gDoc->gFrontPanelShift)
+#define gFrontPanelCopy                  (gDoc->gFrontPanelCopy)
+#define gFrontPanelHold                  (gDoc->gFrontPanelHold)
+#define gFrontPanelPick                  (gDoc->gFrontPanelPick)
 #define gSlot                            (gDoc->gSlot)
 #define gPatchDescr                      (gDoc->gPatchDescr)
 #define gKnobArray                       (gDoc->gKnobArray)

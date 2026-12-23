@@ -74,6 +74,7 @@ extern tVirtualKeyboard gVirtualKeyboard;
 
 void open_virtual_keyboard_panel(void);
 void close_virtual_keyboard_panel(void);
+void virtual_keyboard_play(int32_t note);   // the front panel's keys: one note at a time, -1 for none
 void render_virtual_keyboard_panel(void);
 bool handle_virtual_keyboard_mouse(tCoord coord, tMouseButton mouseButton);
 bool handle_virtual_keyboard_key(int key, int mods, int action);

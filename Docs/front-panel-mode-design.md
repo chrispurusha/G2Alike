@@ -126,3 +126,9 @@ undo of a panel edit, the Global Panel view, a button (isLed) assignment, rotary
 the top panel: red casing, navy surround, system and sound sections, LED rings, black caps, slot, variation, morph
 and octave buttons, and the pitch stick, wheels and pedals below left. Not there: the navigator and rotary dial,
 Store, Keyboard Split, KB Hold and Panic, Focus/Copy, Master and Mic Level.
+
+**2026-12-22, second pass (CT).** Restyled as one family with the other instrument panels, then re-laid at the instrument's
+own positions with every button and dial it has, 37 playable keys included. What each new button does is in
+`Docs/code-notes/frontPanel.c.md` §19-§21. Tried in the plug-in: the slot, split, hold, copy, global octave and Perf.Mode
+buttons and a held key. Not yet tried: the rotary dial and Load Patch, Store, undo of a split, and any of it with a G2.
+

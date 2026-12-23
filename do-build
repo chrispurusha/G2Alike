@@ -52,7 +52,7 @@ if [[ $built -ne 1 || ! -d $app ]]; then
 fi
 
 
-codesign --force --sign - "$app" 2>/dev/null || print -u2 "warning: ad-hoc signing failed for $app"
+"${SYNTHLIB_DIR:-../SynthLib}/tools/sign-local" "$app" || true
 print "Built: $app  ($(lipo -archs "$app/Contents/MacOS/$APP_NAME"))"
 
 if [[ $INSTALL -eq 1 ]]; then
