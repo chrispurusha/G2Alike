@@ -3,6 +3,7 @@ G2Alike - TO TEST
 Built, not yet checked against real hardware or a real user session.
 Confirmed -> delete the line. Check failed -> move it to todo.md.
 
+- ***SYNC RESTARTS EACH WAVE AT ITS OWN POINT (2026-12-23)*** - reference §6.6, §40.4, revert record rows 195-196. Checked against the reference model only. Hear on the G2 and the engine: Basslines FM4 (was "not as bright"), DXBass FM4, OctaveOrgan FM4, and the drums in Select120
 - ***UNDO FOR EVERY EDIT (2026-12-22)*** - undo notes §8-§14. Checked offline: dials, morphs, volume, tempo, settings, add, delete, cables, paste, New Patch, opening files. NOT with a G2: that it follows each undo, and that its own replies do not empty the history. Not tried at all: dragging modules, Replace, notes, names, preset and sample choice, linked variations, Mutator, +/- nudges, front panel, Cmd-Z in the plug-in and in a host.
 - ***SEPARATE ZOOM FOR VOICE AND FX (2026-12-22)*** - splitView notes §14. Checked offline in the application; the plug-in's editor has not been looked at.
 - ***BUILDING BLOCKS PANEL (2026-12-22)*** - blocksPanel notes. Tools > Building Blocks: choose a folder, search, star, edit tags and notes, drag a block onto the patch, double-click, Insert, undo. Checked offline through the backdoor over six blocks; NOT tried by hand, nor in the plug-in, where moving any floating panel by its title bar is new too
@@ -1294,3 +1295,6 @@ from a capture, so they are the ones most likely to be right.
 - Control pedal on CC 11 (2026-12-22, midiInput notes §7): a real pedal moves the Ctrl.Pd morph in the app and the plug-in
 - The editor opens on the slot the G2 is on (2026-12-22, usbComms notes §86): in a performance, and after changing performance on the G2 (patch mode confirmed, slots D and C)
 - Lamps on Operator, NoiseGate, PitchTrack, FlipFlop and Mux8-1X, and all four meters on 4-In and 4-Out, driven by the sound engine (2026-12-23, sound-engine-notes §194): look in a running patch, and compare with the G2's own
+- S4 pattern seq (2026-12-23, sound-engine-notes §238): with no key held, as loud against your other patches as on the G2; play and release keys over it, change patch and variation - no clicks
+- The Voices box (2026-12-23): turns red or back at once when a patch is changed on a connected G2, without reconnecting
+- For Ripley and night sky textur (2026-12-23, reference §36.3): the bells brighter and louder than before, as on the G2

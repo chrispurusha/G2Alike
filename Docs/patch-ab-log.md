@@ -14,6 +14,32 @@ capture is `validation-sessions.md`; a module's own validation belongs in `engin
 Files are the G2 Backups copies CT plays (iCloud `Patches/G2/G2 Backups`) unless noted - they can differ from
 the factory bank (AdditiveG2's first variation sends to Bus 1/2 in the backup, Out 1/2 in the factory file).
 
+## 2026-12-23
+
+49 patches (9 stage, 40 factory), one held C4 and its release, against the reference model of the whole instrument
+rather than a G2: three random starts a side, octave bands, and a difference counted only beyond what the starts
+themselves move. 31 lie within that; the rest are below. Not a G2 in the room - `to-test.md` has what to hear.
+
+| Patch | CT heard | Found | State |
+|---|---|---|---|
+| Basslines FM4 | engine not as bright | its synced oscillators restarted at the wrong point of the wave, 2-11 dB out in several bands; now within 0.1 dB while held (reference §6.6) | Fixed |
+| DXBass FM4, OctaveOrgan FM4, FMLead FM4, G2Talk NL3 | - | the same Sync fault, smaller | Fixed |
+| Select120 DZ | - | its bit-crushed drums were 6-16 dB out through ADConv, DAConv and WaveWrap: a silent OscPerc rests just below zero (§40.4) | Fixed |
+| Moody, PadMaschine, ElectropopEFX, SpaceThePlace, Welcome, OctaveOrgan, NordicLight | - | what is left is a free-running LFO, chorus or phaser at another point of its cycle: with it removed they agree, mostly within 0.5 dB | Matches |
+| 2001 Bell DX | - | every operator and pair within 0.1 dB; the detuned ones beat from random starts | Matches |
+| S4 pattern seq | - | 18 dB quieter at ten voices: it sounds without the keyboard, on every assigned voice on the instrument and on one in the engine; and its OscPercs struck twice too hard, which hid 2-3 dB of it (at one voice it was too loud, not equal as first written). Both followed now: within 1 dB in most bands, +2.9 in one. Voice counts and the level per voice measured on a G2 | Fixed (notes §238, reference §40.1) |
+| distant activity | - | a drone on every voice at rest, 7.9 dB quieter with one. Its notes come from sample-and-holds on free-running LFOs, so two renders hold different notes; with them disconnected it agrees within 0.3 dB | Matches |
+| For Ripley, night sky textur | - | 9 dB quiet and dull: their up-rated Glides ran at a quarter of the speed (reference §36.3); now within 0.1 dB, compared with the 2-Out sent to Out 1/2 | Fixed |
+| Alien | - | within about 1 dB, compared the same way. The reference model does not carry Bus 1/2, which all three play through. On a G2 (below) level within 0.1 dB | Matches |
+
+The same day on a G2 (outputs 1/2 into desk inputs 5/6, that input's low shelf put on the engine's side, the offset set by 2001
+Bell DX), whole patches with their FX, engine less G2: For Ripley -0.3 dB (-6.1 before §36.3), night sky textur -0.4 (-6.2), Alien
+0.0, S4 pattern seq -0.1, waveform 0.99 alike once lined up at the G2's own 157 BPM. Single notes only: the G2's virtual key plays
+one note at a time, so chords are not compared. Voices assigned as the engine has them on all five (22, 8, 8, 23, 24). S4's hits
+are sharper here (+4.6 dB in the 4 kHz octave): the G2's DSPs each hand their voices on 3 samples after the last (24 voices over
+0.22 ms). Left alone on purpose (CT).
+
+
 ## 2026-10-16
 
 Measured with a single held note through the virtual key (velocity 127) in slot B, the G2 captured on the

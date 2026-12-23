@@ -70,14 +70,14 @@ loop, or at a threshold. The classification comes from reading each model and is
 | Osc B | Confirmed on the G2 | §6.3, §6.6-§6.8 | 5 waves x 8 pitches, harmonics within 0.1 dB (09-17); DualSaw below zero 0.1 dB (10-08) | FM and Sync not compared on the G2; Freq mode and Partial below 33 now track Kbt (§6.1a) - heard on Osc C only | Doubles: phase accumulator in doubles |
 | Osc C | Confirmed on the G2 | §6.3, §6.1a | Saw, Sqr50/25/10, Tri at 440-3520 Hz (09-17); Freq mode tracks the key: AdditiveG2 within 1.4 dB per octave (10-16) | FM not compared on the G2 | Doubles: phase accumulator in doubles |
 | Osc D | Confirmed on the G2 | §6.3, §6.1a | level and harmonics against OscA (09-12) | Pitch Type: Freq tracking heard on Osc C (10-16), not on Osc D | Doubles: phase accumulator in doubles |
-| Osc Phase Mod | Confirmed on the G2 | §53 | Sine and Tri at 330 Hz phase-modulated by a 262 Hz sine, PhM 32-127: every sideband within 0.37 dB, level on the rig offset (10-25); Bassic and Basslines FM4 (10-16) | Sync not compared; Freq mode and Partial below 33 now track Kbt (§6.1a) - heard on Osc C only | Doubles: phase and Phase M in doubles; the sine is the module's polynomial |
+| Osc Phase Mod | Confirmed on the G2 | §53 | Sine and Tri at 330 Hz phase-modulated by a 262 Hz sine, PhM 32-127: every sideband within 0.37 dB, level on the rig offset (10-25); Bassic and Basslines FM4 (10-16) | Sync against the reference model only (12-23); Freq mode and Partial below 33 now track Kbt (§6.1a) - heard on Osc C only | Doubles: phase and Phase M in doubles; the sine is the module's polynomial |
 | Osc Shape A | Confirmed on the G2 | §27, §6.7 | all six waves at Shape 0/64/127 at 330 Hz: harmonics within 0.08 dB, level on the rig offset; Sine3 all harmonics and Sine4 odd, as OscShpB's (10-25) | Freq mode and Partial below 33 now track Kbt (§6.1a) - heard on Osc C only | Doubles: phase accumulator in doubles |
 | Osc Shape B | Confirmed on the G2 | §27, §6.7 | every wave, Shape Mod -1..+1, harmonics within 0.16 dB (10-02); Sine3/4 within 0.001 (09-17) | Pulse at exactly +-1: click -33 dB against the G2's -41; Freq mode and Partial below 33 now track Kbt (§6.1a) - heard on Osc C only | Doubles: phase accumulator in doubles |
 | Osc Dual | Confirmed on the G2 | §12.4, §12.5 | levels, duty, phase (09-12); PW and Phase mod (10-03) | Freq mode and Partial below 33 now track Kbt (§6.1a) - heard on Osc C only | Doubles: phase accumulator in doubles |
 | Noise Osc | Confirmed on the G2 | §8.2-§8.5 | 09-12 capture agrees 110 Hz-1 kHz (the old model's fit) | level above 1 kHz not re-captured since the §8 model; Freq mode and Partial below 33 now track Kbt (§6.1a) - heard on Osc C only | Saturating doubles: 24-bit LFSR; the band-passes saturate at the word's +-1 |
 | Noise | Confirmed on the G2 | §7.2a | 09-12 capture reproduced through the desk's shelf to a constant | - | Doubles: xorshift draw, not the instrument's generator |
 | Metallic Noise | Confirmed on the G2 | §66 | Colour 0/64/127 x Freq 0/64/127: third-octave balance within 0.63 dB (mean 0.28 at most), level on the rig offset (10-25) | the FreqMod and ColourMod inputs not compared | Integer words: squares, Freq word and one-poles |
-| Osc Percussion | Confirmed on the G2 | §40 | 8 takes: levels 0.1 dB, decay 2 ms, pitch exact (09-25) | - | Saturating doubles: DSP words carried in doubles, saturated |
+| Osc Percussion | Confirmed on the G2 | §40 | 8 takes: levels 0.1 dB, decay 2 ms, pitch exact (09-25) | - | Integer words: DSP words, every stored one rounded down and saturated; the products in doubles |
 | Drum Synth | Confirmed on the G2 | §39 | Master Freq 0.2% (09-21); noise, click, oscillator energies within 0.8 dB (09-25) | level curve set by §39.3, not fitted to the 09-20 sweeps | Saturating doubles: the integer words carried in doubles |
 | Osc String | Confirmed on the G2 | §70.4 | noise through it, Decay 64-120, Damp 0-64: resonances within 3.7 cents and 0.6 dB at Decay 64; pitch at Tune 64/100/112 within 1.2 cents, level within 0.4 dB (10-25) | peak heights at Decay 100-120 narrower than the measurement resolves | Doubles |
 | FM Operator | Confirmed on the G2 | §14.2-§14.7 | envelope, level, FM depth, feedback, level and rate scaling, velocity (10-03); an idle voice starts from L4: Backtalk DX repeated notes as the G2 within 0.7 dB (10-16); on its own and its AMod, Pitch and Freq jacks (12-22) | Inside a DXRouter, Gate/Note/Vel are read from the voice | Integer control: envelope, level and rate offsets in words; the operator in doubles |
@@ -316,9 +316,9 @@ loop, or at a threshold. The classification comes from reading each model and is
 
 | Arithmetic | Modules |
 |---|---|
-| Integer words | 35 |
+| Integer words | 36 |
 | Integer control | 14 |
-| Saturating doubles | 11 |
+| Saturating doubles | 10 |
 | Doubles | 71 |
 | Not affected | 39 |
 

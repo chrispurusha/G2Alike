@@ -3015,7 +3015,7 @@ with no envelope - CT: "Osc should be playing without hitting a key to begin wit
 amp is an EnvADSR stays silent at rest anyway, because the envelope is idle, exactly as on the instrument; an
 oscillator wired past it to an Out now drones from the moment the patch loads. `free_voice_runs()` is the one
 test, used by the render, by the key-up hand-back and by the idle-phase advance, which must agree (§175).
-Still one voice, where the instrument runs them all.
+One voice, except in a patch that can sound at rest, where every assigned voice runs (§238, 2026-12-23).
 
 FREE-RUNNING. The instrument's Voice Area runs whether or not a key is down: an
 oscillator patched to an output sounds on its own, an LFO keeps its phase, and a
@@ -4244,3 +4244,27 @@ which ask for no frame, would end the metering for good.
 
 A module with two outputs' worth of legs shows the second on every output after the first, as `srcLeg` reads them (§9.3).
 Nothing here feeds the sound.
+
+## 238. Every assigned voice at rest (`voiceBudget.h`, `budget_assigned_voices()`, `voices_merge_early()`) (2026-12-23)
+A patch that sounds with no key held (§206) sounds on every voice the G2 assigned it, all in step, not on one: S4
+pattern seq measured on a G2 rises 6.0 dB from one voice to two, 12.0 to four, 21.6 to twelve and 26.0 to twenty. So in
+such a patch `restVoices` is the assigned count and those voices all run; everywhere else voice 0 alone, as before.
+
+THE COUNT. A patch asks for voices and the G2 assigns what fits: each DSP holds
+`min(1371 / cycles, (128 - 3) / (fast words - 3))` whole voices, the FX area takes its cycles and words out of one DSP,
+and the DSPs' voices add up, to at most what was asked and at least one. `BUDGET_DSPS` is 8, a G2 with the DSP
+expansion; one without has 4 and assigns about half as many. Eleven patches read back from an expanded G2, 7 to 32
+voices, all come out exactly; over a wider set about 95% are exact.
+
+- Cycles: each module's own, plain and up-rated, plus what each cabled input adds. A 24 kHz cycle counts a quarter.
+- Fast words: each module owns a few, and some are shared once a voice - the pitch tables of the oscillators, filters
+  and LFOs (the LFOs' hold the other two), the Keyboard's and Device's values, the envelopes' gate.
+- The estimate limits only patches that sound at rest, where the count is the loudness. Others keep the polyphony
+  they ask for: elsewhere it is for warning only (g2-budget-estimate-design.md).
+
+VOICES THAT MERGE EARLY keep one voice at rest. A delay in the voice area runs here once, on the sum of the voices, and
+so does all that follows it, often the loudness envelope. The other voices' oscillators then leaked through when a key
+opened that one envelope: SpaceThePlace came out up to 33 dB too bright. Curing that needs a delay line for each voice.
+
+The hand-back of §190 and the count of sounding voices cover all the voices at rest. S4 at 20 voices renders in 42% of
+real time on one core.

@@ -203,14 +203,33 @@ Tune are added after, outside that limit. CONFIRMED ON THE G2: 5272 Hz and 29 Hz
 
 **6.5 Not modelled.** Nothing on the inputs since 2026-09-28: Shape Mod is §6.7, FM §6.8.
 
-**6.6 Sync (2026-09-28, from the sync stage).** One stage serves OscB, OscC, OscShpA, OscShpB and OscDual;
-OscPM has its own variant. A rising crossing of the Sync input - the last sample at or below zero, this
-one above - restarts the phase at the module's reset word, -0.9 of the phase range, plus that sample's step,
-so the new cycle keeps its time. In the engine's phase (the word / 2, wrapped) that is 0.55: just past
-the saw's step, the ramp restarting near its foot. OscPM keeps its phase over 0..1 from -1, so there the
-same word is 0.05. Checked: an OscB a fifth above an OscA, synced to it, repeats exactly at the OscA's
-period (12.135 ms at 82.4 Hz, correlation 1.000). The stage patches 01 (two OscC), 02 (an OscB) and 14
-(an OscShpA) cable a Sync input and change with it (revert record row 89).
+**6.6 Sync (2026-09-28; the restart point per wave 2026-12-23, from the reference model).** One stage serves
+OscB, OscC, OscShpA, OscShpB and OscDual; OscPM has its own. A rising crossing of the Sync input - the last
+sample at or below zero, this one above - restarts the phase. **Where it restarts depends on the wave**
+(`osc_sync_phase()`), so that a synced oscillator starts from the place a player would expect:
+
+| Wave | Restarts at | Engine phase |
+|---|---|---|
+| Sine | its middle, rising | 0.25 |
+| Triangle | its middle, falling | 0.75 |
+| Saw, Dual Saw | its foot | 0.5 |
+| Square (all widths) | its edge at 0.5 + shape / 2 | |
+| OscShpA/B Sine 1, Sine 2 | the top | 0.5 |
+| OscShpA/B Sine 3, Sine 4 | | 0.25 |
+| OscShpA/B TriSaw | | 0.5 |
+| OscShpB DblSaw, both SymPulse | | 0 |
+| OscShpB Pulse | its edge at 0.5 + shape / 2 | |
+| OscDual | 0, and the sub starts over with it | 0 |
+| OscPM Sine, Tri | the middle: rising, falling | 0.75, 0.25 of its own |
+
+The waves with steps also take that sample's own step. Until 2026-12-23 every wave restarted at one point, 0.55
+(0.05 on OscPM): right within a few samples for a saw, a quarter or half a cycle out for most of the others
+(revert record row 195). It is heard where two synced oscillators meet - FM from a synced modulator above all, whose
+brightness is set by the phase between the two: Basslines FM4 was 2-11 dB out in several bands and is now within
+0.1 dB. Checked over 31 waves of six modules against the reference model: each lies on it from the restart within
+one sample. Also checked: an OscB a fifth above an OscA, synced to it, repeats exactly at the OscA's period
+(12.135 ms at 82.4 Hz, correlation 1.000). The stage patches 01 (two OscC), 02 (an OscB) and 14 (an OscShpA) cable
+a Sync input (row 89).
 
 **6.7 Shape Mod (2026-09-28, from the reference model).** OscB, OscShpA and OscShpB share one control-rate stage: shape word = Shape word + 4 x input word x Shape M word, saturated to the 24-bit range. Shape and
 Shape M are both v/128 with 127 counting as full. A unit is a quarter word, so in the engine's terms the
@@ -2078,7 +2097,7 @@ into an OscB's pitch, Lin at Time 32/64/80/96 now agrees within 0.02%, Log at 32
 the three readings of the Log step - no extra word, the product kept whole plus one, and the product
 floored plus one - only the last fits the G2 (within 0.07% at Time 64 and 96; the others are 3% off).
 
-Both run at the envelope tick rate (24 kHz), because on the instrument this IS an envelope segment.
+Both run at the envelope tick rate (24 kHz; 96 up-rated, §36.3), because on the instrument this IS an envelope segment.
 The engine builds both from `adr_time_seconds()`, which is where 17 already models those tables, so
 there is no new table: it agrees with the reference model's values to better than 1% across the
 dial, and within a few steps at the very top where 17.3 already says the closed form parts from the
@@ -2097,6 +2116,12 @@ the Glide On it stored last time, then stores the new one. So a note whose own G
 on - 07 Unstable Lead's Keyboard Gate into Glide On through a Logic Delay - lands on its pitch at once,
 and only the notes after it glide; the engine had been gliding into the first note too (revert record
 row 93).
+
+**36.3 Up-rated, it runs four times as fast (2026-12-23).** With an audio signal into it the module is up-rated
+and steps at 96 kHz with the same words, so every Time is a quarter of what the dial prints and a Glide used as a
+low-pass on audio opens two octaves further. The engine stepped at 24 kHz always: For Ripley, with eight up-rated
+Glides in its oscillators' phase and pitch inputs, was 9 dB quiet and dull and is now within 0.1 dB of the
+reference model, as is night sky textur (revert record row 199). The envelopes stay at 24 kHz whatever feeds them.
 
 ## 37. 2-In and 4-In from the jacks
 
@@ -2444,12 +2469,13 @@ path (§6); Decay 5, Click 6, Punch 7, Mute 8. Inputs Pitch, PitchVar, Trig.
     k      = pi x inc,  inc = 2f/96000;  Punch: k doubled while the phase has not saturated (below)
     low    = low + k high
     high   = Decay x high - k low                                    (the new low)
-    Trig edge (new > 0, old <= 0): high = 2 x Trig, phase = 0
+    Trig edge (new > 0, old <= 0): high = 0.5, phase = 0
     out    = out + min(1, 8k)(Click^2 high + (1 - Click^2) low - out)   - 0 when muted
     phase  = min(phase + inc, 1); every stored word limited to +-1
 
-A two-state resonator struck by the Trig's own level (the Keyboard's Gate, 64 units, strikes at 0.5 of a
-word), crossfaded between its two states by Click, through the same 8k-tracking low-pass as the
+A two-state resonator struck at one fixed strength, half of full scale, whatever the Trig's level (corrected
+2026-12-23: it was twice the level, right only for a 64-unit gate; gates summed in a mixer struck twice as hard).
+Any level above zero strikes the same, checked from 0.0005 to 4 gates. It is crossfaded between its two states by Click, through the same 8k-tracking low-pass as the
 DrumSynth's oscillators (§39.6). **An unpatched Trig never strikes** - its edge input is wired to the
 constant 0 - which the G2 confirms (silent).
 
@@ -2465,6 +2491,12 @@ The absolute level is 3.36 dB over a full-scale sine on the G2 against 3.45 pred
 nothing (the Gate is a fixed 64 units). Below about -45 dB the G2's tail decays more slowly: that is its
 analogue output's AC coupling, about 3 Hz, turning the hit's DC area into a slow tail - reproduced
 within 1-2 dB by a 3-4 Hz high-pass on the reference model's output, so it is not the synthesis.
+
+**40.4 Silence is a few words below zero (2026-12-23).** The three stored words are rounded down
+(`perc_store()`), so the smoothing filter stops about 1/(8k) words short: after a hit, and before the first,
+the output rests at a small negative constant (-94 words of the 24-bit range at Coarse 40), not at nothing. It is
+inaudible by itself, but an ADConv reads it as -1, all eight bits high. In Select120 that feeds a DAConv and a
+WaveWrap, whose output was 6-16 dB out and is now within 0.2 dB (revert record row 196).
 
 ## 41. KeyQuant
 
@@ -2612,7 +2644,7 @@ the Type II attenuator, capped at 1. The **Sine** is the module's fifth-order od
 folded phase, x = 2|p| - 1 with p the phase over -1..1: x (1.5704 - 0.6459 x^2 + 0.0716 x^4), about
 -cos(pi p), peaking at 0.996. **Tri** is the folded phase itself, with its two corners rounded by the
 increment: OscPM's triangle is the same part OscC and OscD use, so it takes their correction
-(§6.3c; first applied 2026-09-27, revert record row 86). Sync as the other oscillators' (§6.6).
+(§6.3c; first applied 2026-09-27, revert record row 86). Sync restarts either wave at its middle (§6.6).
 
 Confirmed on the G2 2026-10-25: Sine and Tri at 330 Hz, phase-modulated by a 262 Hz sine at PhM 32, 64, 96
 and 127 - every sideband within 0.37 dB and the level on the rig offset.

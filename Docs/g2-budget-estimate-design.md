@@ -36,13 +36,12 @@ beside an estimate.
 
 ## Open
 
-1. **The per-module record.** It does not obviously match the
-   module's parts (ValSw: 12 cycles and 1 word of each memory against its part's 9 cycles, 2/2/10) -
-   either a different quantity or a layout not yet understood. Decode which, and whether a module's
-   cost depends on its parameters (parts linked in or out by mode, e.g. a delay's range).
+1. ~~The per-module record~~ - ANSWERED 2026-12-23 for cycles and zero page: G2AlikeMaths `engine/voiceBudget.h` holds each
+   module's, plain and up-rated, with what each cabled input adds (sound-engine-notes §238). X, Y and P are not in it.
 2. **RAM / Q / R capacities** and the third context.
-3. **The voice placer**: how many DSPs a slot may use, how the common (FX) load is shared, and the
-   placement order, from the reference model.
+3. ~~The voice placer~~ - ANSWERED 2026-12-23, `budget_assigned_voices()`: as many whole voices on each DSP as its cycles and
+   zero page hold, the FX area on one of them; eleven of eleven counts exact on a G2 with the expansion (8 DSPs; 4 without).
+   One slot alone: how several slots share the DSPs is not worked out.
 4. ~~The reported load message~~ - ALREADY RECEIVED: `parse_resources_used()` (usbComms.c) reads the
    G2's per-location record (red/blue cycles, zero page, X/Y/P for both rates, RAM, Q, R) into
    `gResourceAlloc`, with the same formula and capacities as above. With a G2 connected the warning
@@ -56,5 +55,5 @@ beside an estimate.
    the backdoor, read `gResourceAlloc`, compare with the per-part sums.
 2. Port the resource record and percentages as a pure function over the patch database, with a test
    over the stage patches.
-3. Port the voice placer, then show assigned voices and the critical resource in the top bar, in
+3. The voice placer is in the engine (2026-12-23, used only for patches that sound at rest); next show assigned voices and the critical resource in the top bar, in
    warning colour when over 100% or when fewer voices fit than the patch asks for.

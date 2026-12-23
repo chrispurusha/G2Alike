@@ -330,6 +330,7 @@ exists nowhere else — could not be driven at all.
 ## 22. in `backdoor_dispatch()`
 
 VOICES <1-32> [poly|mono|legato] — set the patch's voice allocation, locally. PUSH sends it.
+VOICES alone reports what the patch asks for and what the G2 assigned it. (Until 2026-12-23 it set one voice too many.)
 
 Exists because a gated measurement cannot be interpreted without it. An envelope that
 appeared not to retrigger during its release turned out to be a ONE-VOICE MONO patch whose

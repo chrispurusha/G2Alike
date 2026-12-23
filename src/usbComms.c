@@ -52,8 +52,8 @@ extern "C" {
 #include <stdatomic.h>
 #include <pthread.h>
 
-#define VENDOR_ID     (0xffc)
-#define PRODUCT_ID    (2)
+#define VENDOR_ID            (0xffc)
+#define PRODUCT_ID           (2)
 
 #if defined (_WIN32) || defined (__linux__)
 #define USB_PENDING_READS    // notes §77, §88 - no read is cancelled while the G2 is open
@@ -284,11 +284,11 @@ static void close_device(void) {
 // notes §77 - ON WINDOWS NO INCOMING READ IS EVER CANCELLED: under WinUSB (Parallels at least) a cancel stalls the
 // device about five seconds. A read stays pending on the interrupt pipe always, on the bulk pipe while one is wanted
 // (the G2 answers an idle bulk read at once with an empty packet), and a read with a timeout simply stops waiting.
-#define WIN_READ_QUEUE        (32u)
-#define WIN_READ_SETTLE_MS    (400)   // what arrives this soon after the open is the last session's, discarded
-#define WIN_READ_STOP_MS      (6000)
+#define WIN_READ_QUEUE          (32u)
+#define WIN_READ_SETTLE_MS      (400) // what arrives this soon after the open is the last session's, discarded
+#define WIN_READ_STOP_MS        (6000)
 #if defined (__linux__)
-#define LINUX_READ_FINISH_MS  (2000)
+#define LINUX_READ_FINISH_MS    (2000)
 #endif
 
 typedef struct {
@@ -2031,6 +2031,7 @@ static int send_get_patch_version(uint32_t slot) {
 }
 
 #if defined (__linux__)
+
 // notes §88 - at closing: any answer finishes the read that is waiting. Not send_message(): close_device()'s caller
 // holds usbStaticMutex
 static void linux_ask_version(libusb_device_handle * handle) {
@@ -3434,6 +3435,7 @@ static int send_get_patch_data(uint32_t slot) {
     retVal |= send_get_patch_notes(slot);
     retVal |= send_get_resources_used(slot, locationVa);
     retVal |= send_get_resources_used(slot, locationFx);
+    (void)send_get_assigned_voices();   // a new patch is given its own count
 
     if (send_get_knob_snapshot(slot) != EXIT_SUCCESS) {
         LOG_DEBUG("send_get_knob_snapshot slot %u failed — skipping\n", slot);
@@ -4505,7 +4507,7 @@ static int send_write_data(tMessageContent * messageContent) {
         case eMsgCmdWritePatch:
         {
             retVal                                         = push_slot_to_device(messageContent->slot);
-
+            (void)send_get_assigned_voices();
             gotPatchChangeIndication[messageContent->slot] = false; // TODO - consider if this is the right thing to do here
             call_wake_glfw();                                       // notes §85 - and the view stays where it is
             break;
@@ -4514,6 +4516,7 @@ static int send_write_data(tMessageContent * messageContent) {
         case eMsgCmdWritePatchDescr:
         {
             retVal = send_set_patch_descr(messageContent->slot);
+            (void)send_get_assigned_voices();
             break;
         }
 

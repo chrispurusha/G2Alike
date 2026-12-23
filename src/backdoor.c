@@ -1308,11 +1308,20 @@ static void backdoor_dispatch(const char * cmd, const char * arg) {
         uint32_t voices   = 0;
         int      got      = sscanf(arg, "%u %15s", &voices, mode);
 
-        if ((got < 1) || (voices < 1) || (voices > 32)) {
-            backdoor_write_result("ERROR: expected 'VOICES <1-32> [poly|mono|legato]'\n");
+        if (got < 1) {
+            char state[96];
+
+            snprintf(state, sizeof(state), "OK\nasked=%u monoPoly=%u assigned=%u\n",
+                     (unsigned)gPatchDescr[gSlot].voiceCount + 1u, (unsigned)gPatchDescr[gSlot].monoPoly, (unsigned)gAssignedVoices[gSlot]);
+            backdoor_write_result(state);
             return;
         }
-        gPatchDescr[gSlot].voiceCount = (uint8_t)voices;
+
+        if ((voices < 1) || (voices > 32)) {
+            backdoor_write_result("ERROR: expected 'VOICES [<1-32> [poly|mono|legato]]'\n");
+            return;
+        }
+        gPatchDescr[gSlot].voiceCount = (uint8_t)(voices - 1u);   // the field holds the count less one
 
         if (got == 2) {
             if (strcasecmp(mode, "poly") == 0) {
@@ -1326,10 +1335,10 @@ static void backdoor_dispatch(const char * cmd, const char * arg) {
                 return;
             }
         }
-        char     text[96];
+        char text[96];
 
         snprintf(text, sizeof(text), "OK\nvoices=%u monoPoly=%u (PUSH to send)\n",
-                 (unsigned)gPatchDescr[gSlot].voiceCount, (unsigned)gPatchDescr[gSlot].monoPoly);
+                 (unsigned)gPatchDescr[gSlot].voiceCount + 1u, (unsigned)gPatchDescr[gSlot].monoPoly);
         backdoor_write_result(text);
     } else if (strcmp(cmd, "DEVNOTES") == 0) {
         // notes §23
