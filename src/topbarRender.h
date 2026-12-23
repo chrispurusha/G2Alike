@@ -16,6 +16,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+// Notes: Docs/code-notes/topbarRender.c.md - "// notes §k" refers there.
 
 #ifndef __TOPBAR_RENDER_H__
 #define __TOPBAR_RENDER_H__

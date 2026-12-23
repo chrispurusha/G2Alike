@@ -1011,9 +1011,9 @@ void render_volume_common(tRectangle rectangle, tModule * module, uint32_t volum
             rectangle.coord.x += (rectangle.size.w + space);
             render_volume_meter(rectangle, volumeLocationList[volumeRef].volumeType, level_shown(module, 1, volume_source(module, 1)));
             rectangle.coord.x += (rectangle.size.w + space);
-            render_volume_meter(rectangle, volumeLocationList[volumeRef].volumeType, level_shown(module, 2, module->volume.value[2]));
+            render_volume_meter(rectangle, volumeLocationList[volumeRef].volumeType, level_shown(module, 2, volume_source(module, 2)));
             rectangle.coord.x += (rectangle.size.w + space);
-            render_volume_meter(rectangle, volumeLocationList[volumeRef].volumeType, level_shown(module, 3, module->volume.value[3]));
+            render_volume_meter(rectangle, volumeLocationList[volumeRef].volumeType, level_shown(module, 3, volume_source(module, 3)));
         }
         break;
         case volumeTypeCompress:

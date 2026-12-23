@@ -102,6 +102,12 @@ busy overlay had nothing to end it, so the editor sat on "New Patch..." until it
 quit (CT, 2026-09-07). init_patch() is dataBase.c's and touches only the slot's own state, so
 the UI thread can do it directly, the same way the backdoor's NEWPATCH already does.
 
+## 14. Patch or performance (`file_menu_save_patch()`, `sSaveAsPerf`)
+
+The kind is passed in by the menu item, not read from the G2's mode: read from the mode, a slot's own patch could not be
+saved to a file while in Performance mode. It is kept while the file browser is open, since the browser's answer comes back
+through the queue without it.
+
 ## 15. Choose Sample... (`sampler_choose_begin()`, `sampler_choose_open()`, `sampler_chosen()`)
 
 A bank's preset is chosen from the Preset menu (menus.c notes §34a) by `sampler_preset_choose()`: it is set,

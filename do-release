@@ -1,342 +1,31 @@
 #!/bin/zsh
-
-# Builds a universal (arm64 + x86_64) Release binary of the editor AND both
-# plug-in formats - a VST3 and an Audio Unit - and packages all three as a .dmg
-# ready to attach to a GitHub release.
 #
-# Versions are semver: V<major>.<minor>.<patch>-beta.<n>. The .dmg is normally
-# built BEFORE the tag exists, so name the part you are bumping and the next
-# version is worked out from the newest existing tag:
+# do-release - builds G2Alike for a Mac release, universal: the application, the VST3 and the Audio Unit, into
+# G2Alike-<version>.dmg, then the Windows and Linux ones at the same version (G2_RELEASE_SKIP_WINDOWS=1 or
+# G2_RELEASE_SKIP_LINUX=1 leaves one out).
 #
-#   ./do-release beta      V0.5.0-beta.6 -> V0.5.0-beta.7   (the usual one)
-#   ./do-release patch     V0.5.0-beta.6 -> V0.5.1-beta.1
-#   ./do-release minor     V0.5.0-beta.6 -> V0.6.0-beta.1
-#   ./do-release major     V0.5.0-beta.6 -> V1.0.0-beta.1
-#   ./do-release final     V0.5.0-beta.6 -> V0.5.0           (drops -beta.n)
-# From a finished version, patch, minor and major give a finished one: V1.1.1 -> V1.1.2, V1.2.0, V2.0.0.
+#   ./do-release beta|patch|minor|major|final   the next version, from the newest tag
+#   ./do-release 0.9.0-rc1                      a version as given; none reuses the newest tag
+#   ./do-release beta ~/tmp                     into a different directory (default: the Desktop)
 #
-#   ./do-release 0.9.0-rc1 an explicit version, used as given
-#   ./do-release           reuse the newest tag as-is (rebuild an old release)
-#   ./do-release beta ~/tmp any of the above, into a different directory
-#
-# Under semver, 0.x.y means the interface is still unstable - so bumping to 1.0.0
-# is a deliberate statement that it has settled, not just "the next big one".
-#
-# This script never creates or pushes the tag - it prints the git command for you
-# to run once you are happy with the .dmg.
-#
-# The .dmg lands on the Desktop by default - outside the repo, so it is easy to
-# drag onto a GitHub release and can never be committed by accident.
-#
-# The app is ad-hoc signed only. There is no paid Apple Developer membership
-# behind this project, so the .dmg is NOT notarized and macOS will refuse to
-# open it until the user clears the quarantine flag. Instructions for that are
-# written into the .dmg as "Read Me First.txt" so they travel with the download.
+# Never creates or pushes the tag. Needs the VST3 SDK, since the Read Me promises both plug-ins; G2_RELEASE_SKIP_PLUGINS=1
+# releases the application alone, deliberately, and says so. Ad-hoc signed, so the Read Me says how to clear the quarantine.
+# The version, the builds, the checks and the packing are ../SynthLib/tools/release.zsh.
 
 set -e
-
-ARG_BUMP="$1"
-
-# Resolve a relative output path against the caller's directory, not the
-# project directory we are about to switch to.
-DIST="${2:-$HOME/Desktop}"
-DIST="${DIST:a}"
-
 cd ${0:a:h}
+source ../SynthLib/tools/release.zsh
 
-PROJECT="G2Alike.xcodeproj"
-SCHEME="G2Alike"
-APP_NAME="G2Alike.app"
-VOL_NAME="G2Alike"
+release_begin G2Alike "$@"
+release_mac_app G2Alike
+[[ -n $G2_RELEASE_SKIP_PLUGINS ]] || G2_VERSION_STRING=$VERSION release_mac_plugins .
 
-# OUTSIDE THE PROJECT, AND REMOVED ON THE WAY OUT. Both halves matter, and the
-# reason is an afternoon lost on the sibling project MidiSyncTool.
-#
-# This used to be build/release-tmp and was left behind after every release. The
-# result was a SECOND "G2Alike.vst3", correctly formed and identically named,
-# sitting inside a directory a host may well be scanning - and VST3 SCANNING
-# RECURSES. The host found both, loaded the stale one, and presented an old build
-# with nothing whatever to say so. It reads exactly like a regression in the
-# plug-in and it is not: it is two bundles with one name.
-#
-# A temporary directory cannot be on any host's search path, and it keeps both of
-# the properties this path already had: away from Xcode's own build directory, so
-# a release does not force a full IDE rebuild afterwards, and away from anything
-# an IDE build or a Clean Build Folder might delete underneath it mid-build.
-#
-# The trap removes it whether the release succeeds, fails a check, or is
-# interrupted. STAGE joins the same trap further down rather than installing a
-# second one on EXIT, which would silently replace this one.
-DERIVED=$(mktemp -d)
-STAGE=""
-trap 'rm -rf "$DERIVED" "$STAGE"' EXIT
-
-# --- version -------------------------------------------------------------
-
-# Git tags are the source of truth. MARKETING_VERSION in the project file is not
-# maintained per-release and is deliberately ignored.
-#
-# --sort=-v:refname orders by version rather than alphabetically, so beta.10 is
-# correctly newer than beta.9. --abbrev=0 on describe would give the tag nearest
-# HEAD, which is not the same thing once branches are involved.
-LATEST=$(git tag --list --sort=-v:refname 'V*' 2>/dev/null | head -1)
-NEW_TAG=""
-
-case "$ARG_BUMP" in
-    super-major)
-        # Retired name from the pre-semver scheme. Rejected rather than silently
-        # treated as a literal version string, which would build "G2Alike-super-major.dmg".
-        echo "error: 'super-major' is the old name for what semver calls 'major'." >&2
-        echo "       The names shifted by one when this switched to semver:" >&2
-        echo "           super-major -> major     minor -> patch" >&2
-        echo "           major       -> minor     beta  -> beta" >&2
-        exit 1
-        ;;
-
-    major|minor|patch|beta|final)
-        if [[ -z $LATEST ]]; then
-            echo "error: no existing V* tag to bump from." >&2
-            echo "       give an explicit version instead: ./do-release 0.1.0-beta.1" >&2
-            exit 1
-        fi
-
-        # V<major>.<minor>.<patch>[-beta.<n>]
-        if [[ ! $LATEST =~ '^[Vv]([0-9]+)\.([0-9]+)\.([0-9]+)(-beta\.([0-9]+))?$' ]]; then
-            echo "error: newest tag '$LATEST' is not V<n>.<n>.<n>[-beta.<n>]," >&2
-            echo "       so it cannot be bumped. Give an explicit version instead." >&2
-            exit 1
-        fi
-
-        MAJOR=$match[1]
-        MINOR=$match[2]
-        PATCH=$match[3]
-        BETA=$match[5]
-
-        case "$ARG_BUMP" in
-            major) MAJOR=$(( MAJOR + 1 )); MINOR=0; PATCH=0; BETA=${BETA:+1} ;;
-            minor) MINOR=$(( MINOR + 1 ));          PATCH=0; BETA=${BETA:+1} ;;
-            patch) PATCH=$(( PATCH + 1 ));                   BETA=${BETA:+1} ;;
-            beta)
-                if [[ -z $BETA ]]; then
-                    echo "error: '$LATEST' is finished, so it has no -beta.n to bump. For the next release use patch, minor or major;" >&2
-                    echo "       to start a beta series, give its first version, such as $MAJOR.$MINOR.$(( PATCH + 1 ))-beta.1." >&2
-                    exit 1
-                fi
-                BETA=$(( BETA + 1 ))
-                ;;
-            final) BETA="" ;;
-        esac
-
-        if [[ -n $BETA ]]; then
-            NEW_TAG="V$MAJOR.$MINOR.$PATCH-beta.$BETA"
-        else
-            NEW_TAG="V$MAJOR.$MINOR.$PATCH"
-        fi
-
-        if git rev-parse -q --verify "refs/tags/$NEW_TAG" >/dev/null; then
-            echo "error: tag $NEW_TAG already exists." >&2
-            exit 1
-        fi
-
-        VERSION="$NEW_TAG"
-        echo "==> version $VERSION ($ARG_BUMP bump from $LATEST)"
-        ;;
-
-    "")
-        if [[ -z $LATEST ]]; then
-            echo "error: no git tag found and no version given." >&2
-            echo "       try: ./do-release beta" >&2
-            exit 1
-        fi
-
-        VERSION="$LATEST"
-        echo "==> version $VERSION (reusing newest tag)"
-
-        # Only meaningful when reusing an existing tag. When bumping, HEAD being
-        # ahead of the previous tag is the whole point.
-        if [[ -n $(git rev-list "$LATEST"..HEAD 2>/dev/null) ]]; then
-            echo "    WARNING: HEAD is ahead of $LATEST - this .dmg contains code" >&2
-            echo "             that is not in that tag. Did you mean ./do-release beta?" >&2
-        fi
-        ;;
-
-    *)
-        # An explicit version. Require it to start like one, so a mistyped keyword
-        # ("bета", "pacth") is caught here instead of producing G2Alike-pacth.dmg.
-        if [[ ! $ARG_BUMP =~ '^[Vv]?[0-9]+\.' ]]; then
-            echo "error: '$ARG_BUMP' is not a bump keyword or a version number." >&2
-            echo "       keywords: major minor patch beta final" >&2
-            echo "       or give a version: ./do-release 0.9.0-rc1" >&2
-            exit 1
-        fi
-
-        VERSION="$ARG_BUMP"
-        echo "==> version $VERSION (specified)"
-        ;;
-esac
-
-if [[ -n $(git status --porcelain 2>/dev/null) ]]; then
-    echo "    WARNING: working tree has uncommitted changes" >&2
-fi
-
-# Strip a leading V/v for filenames and the volume title: tags read "V0.5.0",
-# but "G2Alike-0.5.0.dmg" is the conventional artifact name.
-VERSION_CLEAN="${VERSION#[Vv]}"
-
-# --- build ---------------------------------------------------------------
-
-echo "==> clean build, universal Release"
-
-# Always build from scratch. A fresh temporary derived-data path per run (see the
-# note at the top) is stronger than "xcodebuild clean": it also discards the
-# module cache and any stale headers, so a release can never pick up something
-# left behind by an earlier Debug build - and it keeps this away from Xcode's own
-# build dir, so running this does not force a full rebuild next time you open the
-# IDE.
-
-xcodebuild \
-    -project $PROJECT \
-    -scheme $SCHEME \
-    -configuration Release \
-    -derivedDataPath $DERIVED \
-    ARCHS="arm64 x86_64" \
-    ONLY_ACTIVE_ARCH=NO \
-    CODE_SIGN_IDENTITY="-" \
-    CODE_SIGN_STYLE=Manual \
-    DEVELOPMENT_TEAM="" \
-    MARKETING_VERSION="$VERSION_CLEAN" \
-    GCC_PREPROCESSOR_DEFINITIONS='$(inherited) SYNTHLIB_RELEASE_BUILD=1 SYNTHLIB_VERSION_STRING=\"'"$VERSION"'\"' \
-    clean build
-
-APP="$DERIVED/Build/Products/Release/$APP_NAME"
-
-if [[ ! -d $APP ]]; then
-    echo "error: build succeeded but $APP is missing" >&2
-    exit 1
-fi
-
-# --- verify --------------------------------------------------------------
-
-BINARY="$APP/Contents/MacOS/${APP_NAME:r}"
-ARCHS=$(lipo -archs "$BINARY")
-
-echo "==> built $ARCHS"
-
-if [[ $ARCHS != *arm64* || $ARCHS != *x86_64* ]]; then
-    echo "error: expected a universal binary, got '$ARCHS'" >&2
-    exit 1
-fi
-
-# Confirm the version actually reached the bundle, so the .dmg name and the
-# app's Get Info panel can never disagree.
-PLIST_VERSION=$(defaults read "${APP:a}/Contents/Info" CFBundleShortVersionString 2>/dev/null || echo "")
-
-if [[ $PLIST_VERSION != $VERSION_CLEAN ]]; then
-    echo "error: Info.plist says '$PLIST_VERSION', expected '$VERSION_CLEAN'" >&2
-    exit 1
-fi
-
-echo "==> bundle version $PLIST_VERSION"
-
-# --- sign ----------------------------------------------------------------
-
-# Ad-hoc signature. Not a substitute for notarization, but it keeps the bundle
-# internally consistent so it launches once quarantine is cleared.
-echo "==> ad-hoc signing"
-xattr -cr "$APP"
-codesign --force --options runtime --sign - "$APP"
-codesign --verify --strict "$APP"
-
-# --- plug-ins ------------------------------------------------------------
-
-# BOTH PLUG-IN FORMATS SHIP IN THE SAME .dmg AS THE APP - a VST3 and an Audio
-# Unit, built from the identical sources by do-plugin. It is a script rather than
-# an Xcode target because each bundle is a wrapper around one dylib and needs no
-# build system to say so, so it is a separate invocation here.
-#
-# A MISSING SDK ABORTS THE RELEASE rather than quietly producing a .dmg with no
-# plug-ins in it. The .dmg's own Read Me First.txt tells the user they are there,
-# so shipping one without them is worse than a build that stops and says so. Only
-# the VST3 half wants the SDK - `./do-plugin au` needs nothing - but a release
-# ships both or it stops.
-# Set G2_RELEASE_SKIP_PLUGINS=1 for the app on its own, deliberately.
-
-PLUGIN_BUNDLES=()
-PLUGIN_ARCHS=""
-
-if [[ -n ${G2_RELEASE_SKIP_PLUGINS:-} ]]; then
-    echo "==> skipping the plug-ins (G2_RELEASE_SKIP_PLUGINS is set)"
-else
-    echo "==> building the plug-ins"
-
-    # BUILT IN THE RELEASE'S OWN TEMPORARY TREE, not the shared build/ directory. build/ is where
-    # Xcode puts its IDE products too, so an IDE build or a Clean Build Folder running alongside a
-    # release can delete a bundle between do-plugin creating it and linking into it — which is how a
-    # release failed with "lipo: can't create temporary output file ... (No such file or directory)".
-    # Keeping them in $DERIVED also means a release never overwrites the developer's own
-    # build/G2Alike.vst3, which is the copy normally installed for testing - and, since $DERIVED is
-    # now a temporary directory, never leaves a second bundle of that name where a host will find it.
-    #
-    # --no-install for the same reason: do-plugin normally copies each bundle into the machine's
-    # plug-in folders, and a RELEASE must not disturb what the developer has installed.
-    #
-    # G2_VERSION_STRING, because do-plugin's own `git describe` would name the PREVIOUS release: the
-    # tag for this one is not created until after the .dmg has been checked. See do-plugin.
-    if ! G2_VERSION_STRING="$VERSION" G2_PLUGIN_OUT_DIR="$DERIVED/plugins" ./do-plugin --no-install >/dev/null; then
-        echo "error: the plug-in build failed - see ./do-plugin for the reason" >&2
-        echo "       (the VST3 needs the VST3 SDK; set VST3_SDK if it is not in ~/Documents/vst3sdk)" >&2
-        echo "       set G2_RELEASE_SKIP_PLUGINS=1 to release the app without them" >&2
-        exit 1
-    fi
-
-    for bundle in "$DERIVED/plugins/G2Alike.vst3" "$DERIVED/plugins/G2Alike.component"; do
-        if [[ ! -d $bundle ]]; then
-            echo "error: do-plugin reported success but $bundle is not there" >&2
-            exit 1
-        fi
-        # Same universal check the app gets. A single-architecture plug-in would
-        # load for half the users and be invisible to the other half.
-        archs=$(lipo -archs "$bundle/Contents/MacOS/G2Alike" 2>/dev/null || echo "")
-
-        if [[ $archs != *arm64* || $archs != *x86_64* ]]; then
-            echo "error: ${bundle:t} is not universal, got '$archs'" >&2
-            exit 1
-        fi
-        PLUGIN_BUNDLES+=("$bundle")
-        PLUGIN_ARCHS=$archs
-        echo "==> ${bundle:t} built $archs"
-    done
-fi
-
-# --- stage ---------------------------------------------------------------
-
-echo "==> staging disk image contents"
-
-# NO NEW TRAP HERE. The one set beside DERIVED covers both, and a second trap on
-# EXIT would silently replace the first - leaving the build tree behind again,
-# which is the whole thing this is guarding against.
-STAGE=$(mktemp -d)
-
-cp -R "$APP" "$STAGE/"
-ln -s /Applications "$STAGE/Applications"
-
-# NO SYMLINK TO THE PLUG-IN FOLDERS beside the Applications one, deliberately:
-# there are two of them, both outside the user's reach from a .dmg, and a symlink
-# baked into one would point at the machine that built it. The Read Me First
-# covers them with a Terminal line and a Finder route instead.
-for bundle in "${PLUGIN_BUNDLES[@]}"; do
-    cp -R "$bundle" "$STAGE/"
-done
-
-# THE READ ME MUST NOT PROMISE WHAT IS NOT IN THE .dmg, which is why these two
-# blocks are built rather than written out: with G2_RELEASE_SKIP_PLUGINS set, the
-# plug-in lines have to disappear entirely rather than describe files that are not
-# there. Both are empty in that case and the heredoc below simply loses a section.
+# What the Read Me says of the plug-ins, left out with them
 PLUGIN_CONTENTS=""
 PLUGIN_SECTION=""
 PLUGIN_REQUIREMENT=""
 
-if [[ ${#PLUGIN_BUNDLES[@]} -gt 0 ]]; then
+if [[ -z $G2_RELEASE_SKIP_PLUGINS ]]; then
     PLUGIN_CONTENTS=$(cat <<CONTENTS
 
   G2Alike.vst3      the same instrument in both plug-in formats. It PLAYS
@@ -382,12 +71,12 @@ entirely if you only want the editor.
 
 For a VST3 host, in Terminal:
 
-    cp -R "/Volumes/${${VOL_NAME}[1,15]} $VERSION_CLEAN/G2Alike.vst3" /Library/Audio/Plug-Ins/VST3/
+    cp -R "/Volumes/$VOLUME/G2Alike.vst3" /Library/Audio/Plug-Ins/VST3/
     xattr -dr com.apple.quarantine /Library/Audio/Plug-Ins/VST3/"G2Alike.vst3"
 
 For an Audio Unit host - Logic, GarageBand, Ableton Live on a Mac:
 
-    cp -R "/Volumes/${${VOL_NAME}[1,15]} $VERSION_CLEAN/G2Alike.component" /Library/Audio/Plug-Ins/Components/
+    cp -R "/Volumes/$VOLUME/G2Alike.component" /Library/Audio/Plug-Ins/Components/
     xattr -dr com.apple.quarantine /Library/Audio/Plug-Ins/Components/"G2Alike.component"
 
 Or in Finder: choose Go > Go to Folder, enter
@@ -418,17 +107,17 @@ SECTION
     PLUGIN_REQUIREMENT="The plug-ins need a host; they do not work on their own."
 fi
 
-cat > "$STAGE/Read Me First.txt" <<EOF
-$VOL_NAME $VERSION_CLEAN
+release_read_me <<EOF
+$PRODUCT $VERSION_CLEAN
 ========================
 
 WHAT IS IN HERE
 
-  $APP_NAME     the editor$PLUGIN_CONTENTS
+  G2Alike.app     the editor$PLUGIN_CONTENTS
 
 STEP 1 - INSTALL
 
-Drag "$APP_NAME" onto the Applications folder shown in this window.
+Drag "G2Alike.app" onto the Applications folder shown in this window.
 
 Do this before step 2. The command below refers to the app in your
 Applications folder, so it only works once the app is actually there. Do not
@@ -443,9 +132,9 @@ check with Apple.
 Open Terminal (Applications > Utilities > Terminal), then copy and paste this
 line exactly, including the quotes, and press Return:
 
-    xattr -dr com.apple.quarantine "/Applications/$APP_NAME"
+    xattr -dr com.apple.quarantine "/Applications/G2Alike.app"
 
-It prints nothing if it worked. You can now launch $APP_NAME from your
+It prints nothing if it worked. You can now launch G2Alike.app from your
 Applications folder as normal.
 
 You only need to do this once, and again after each update.
@@ -460,9 +149,9 @@ Security, scroll down, and click "Open Anyway".
 ACCESS TO DOCUMENTS, DESKTOP AND DOWNLOADS
 
 The first time the editor's file browser opens one of those folders, macOS asks
-whether $APP_NAME may access it. Click Allow. If you clicked Don't Allow, the
+whether G2Alike.app may access it. Click Allow. If you clicked Don't Allow, the
 folder will look empty (the browser says it cannot be read). To switch it back
-on: System Settings > Privacy & Security > Files & Folders > $APP_NAME, and turn
+on: System Settings > Privacy & Security > Files & Folders > G2Alike.app, and turn
 on the folder. Or, in Terminal, reset the answer so macOS asks again next launch:
 
     tccutil reset SystemPolicyDocumentsFolder Purusha.G2Alike
@@ -531,76 +220,8 @@ NOTE: this is a CHANGE. Releases up to and including V0.5.x ran on macOS 11.5
 (Big Sur); from this one the minimum is 12.0. If you are on Big Sur, stay on
 the earlier release - this one will not launch.
 $PLUGIN_REQUIREMENT
+
+Built with G2AlikeMaths $(git -C ../G2AlikeMaths describe --always --dirty --abbrev=12) (the sound engine)
 EOF
-
-# --- package -------------------------------------------------------------
-
-mkdir -p $DIST
-DMG="$DIST/$VOL_NAME-$VERSION_CLEAN.dmg"
-rm -f "$DMG"
-
-echo "==> creating $DMG"
-
-# No pin in this project's history any more, so the release says which SynthLib it was built from.
-SYNTHLIB_COMMIT="$(git -C ../SynthLib describe --always --dirty --abbrev=12)"
-print "\nBuilt with SynthLib $SYNTHLIB_COMMIT" >> "$STAGE/Read Me First.txt"
-print "==> SynthLib $SYNTHLIB_COMMIT"
-# The sound engine is G2AlikeMaths', compiled in from the checkout beside this one, so the release names it too.
-G2AM_COMMIT="$(git -C ../G2AlikeMaths describe --always --dirty --abbrev=12)"
-print "Built with G2AlikeMaths $G2AM_COMMIT (the sound engine)" >> "$STAGE/Read Me First.txt"
-print "==> G2AlikeMaths $G2AM_COMMIT"
-
-# macOS 27 deprecates `hdiutil create` in favour of `diskutil image create from`. That makes an APFS
-# volume where hdiutil made HFS+ - readable on macOS 10.13 and later, below every minimum here - and the
-# older systems that lack it keep the hdiutil line, whose volume names are capped at 27 characters.
-if diskutil image create from -h >/dev/null 2>&1; then
-    diskutil image create from \
-        --format UDZO \
-        --volumeName "${${VOL_NAME}[1,15]} $VERSION_CLEAN" \
-        "$STAGE" \
-        "$DMG" >/dev/null
-else
-    hdiutil create \
-        -volname "${${VOL_NAME}[1,15]} $VERSION_CLEAN" \
-        -srcfolder "$STAGE" \
-        -fs HFS+ \
-        -format UDZO \
-        -ov \
-        "$DMG" >/dev/null
-fi
-
-echo
-echo "done: $DMG ($(du -h "$DMG" | cut -f1))"
-echo "architectures: $ARCHS"
-
-if [[ ${#PLUGIN_BUNDLES[@]} -gt 0 ]]; then
-    echo "contents: $APP_NAME + ${(j:, :)${(@)PLUGIN_BUNDLES:t}} ($PLUGIN_ARCHS)"
-else
-    echo "contents: $APP_NAME ONLY - no plug-ins (G2_RELEASE_SKIP_PLUGINS was set)"
-fi
-echo "signature: ad-hoc, NOT notarized - users must clear quarantine"
-
-# The Windows half of the same release, at the same version (do-release-windows; G2_RELEASE_SKIP_WINDOWS=1
-# leaves it out)
-if [[ -z ${G2_RELEASE_SKIP_WINDOWS:-} ]]; then
-    echo
-    "${0:a:h}/do-release-windows" "$VERSION" "$DIST"
-else
-    echo "windows: NOT built (G2_RELEASE_SKIP_WINDOWS was set)"
-fi
-
-# The Linux half of the same release, at the same version (do-release-linux; G2_RELEASE_SKIP_LINUX=1 leaves it out)
-if [[ -z ${G2_RELEASE_SKIP_LINUX:-} ]]; then
-    echo
-    "${0:a:h}/do-release-linux" "$VERSION" "$DIST"
-else
-    echo "linux: NOT built (G2_RELEASE_SKIP_LINUX was set)"
-fi
-
-if [[ -n $NEW_TAG ]]; then
-    echo
-    echo "$NEW_TAG does not exist yet. Once you are happy with the .dmg and the Windows .zip:"
-    echo
-    echo "    git tag -a $NEW_TAG -m \"$NEW_TAG\""
-    echo "    git push origin $NEW_TAG"
-fi
+release_pack "G2Alike.app ${BUNDLES:-ONLY - no plug-ins (G2_RELEASE_SKIP_PLUGINS was set)}"
+release_others G2 windows linux

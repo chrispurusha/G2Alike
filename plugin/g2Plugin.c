@@ -51,6 +51,7 @@
 #include "g2Patch.h"
 #include "patchWrite.h"             // the instance as a .prf2 image, for the host's project
 #include "g2Prefs.h"
+#include "appMenuBar.h"
 #include "g2View.h"
 
 // ------------------------------------------------------------------------------------------------
@@ -318,6 +319,7 @@ static void * g2_create(const tSynthLibPluginDesc * desc) {
     sound_engine_set_dac_emulation(prefs_get_int(PREF_KEY_DAC_EMULATION, 0) != 0);    // as the dial mode: the prefs file
     sound_engine_set_economy(true);    // soundEngine notes §205 - a new instance runs at half rate; a project restores its own
     sound_engine_set_split_mode((prefs_get_int(PREF_KEY_VOICETHREAD, 0) != 0) ? eSplitThreaded : eSplitSerial);   // §202
+    signal_meters_load_preference();
 
     // All four slots start as the application's new empty patch, so selecting B, C or D in the editor
     // shows an empty patch rather than zeroed storage. Nothing replaces slot A any more: no patch is

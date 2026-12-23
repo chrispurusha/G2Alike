@@ -91,7 +91,7 @@ different lines. They are now in six groups between dividers, on three rows (y 7
 | The patch | Online, Tx/Rx, Not G2, the levels | Patch/Perf Mode, the performance's name | the patch's name, its category |
 | What plays | Slot A-D | Variation 1-8, Init | Voices, Poly/Mono/Legato |
 | Load | Cycles, Mem | VA | FX |
-| View | Module Bar, Panel | Cables: Hide, Dim | the cable colours |
+| View | Module Bar, Panel | Cables: Hide, Dim | the cable colours, I/O (the lamps round the sockets) |
 | Volume, Clock | the name and value | the dial | the clock's Run/Stop |
 | Morphs | the name and value | the dial | the source |
 

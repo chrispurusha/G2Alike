@@ -1444,4 +1444,5 @@ already fallen.
 
 A ring and not a bar, because it needs no room of its own: no face had to be laid out again. No ring means nothing to
 show: the engine is off, does not play the module, or the input has no cable. Control and logic sockets have none.
-View > Signal Meters turns them off; the application remembers it. The backdoor's SIGNALDUMP lists them.
+The top bar's I/O button and View > I/O Lamps (Signal Meters until 2026-12-23) turn them off; the application and the
+plug-in each remember it, the plug-in for the copies loaded after. The backdoor's SIGNALDUMP lists them.

@@ -16,6 +16,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+// Notes: Docs/code-notes/blockLibrary.c.md - "// notes §k" refers there.
 
 #ifndef BLOCK_LIBRARY_H
 #define BLOCK_LIBRARY_H

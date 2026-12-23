@@ -128,15 +128,15 @@ void undo_commit_settings_edit(void);
 void undo_push_tempo(uint8_t oldBpm, uint8_t newBpm);
 
 // Anything that rewrites much of a patch: kept whole, before and after. scope is a slot, or
-// UNDO_SCOPE_PERF (undoImage.h) for the performance. Commit pushes nothing if nothing changed. notes §12
+// UNDO_SCOPE_PERF (undoImage.h) for the performance. Commit pushes nothing if nothing changed. undo.c notes §12
 void undo_begin_patch_edit(uint32_t scope);
 void undo_commit_patch_edit(void);
 
-// The G2 is about to load a bank patch into this slot; the step is made when it has arrived. notes §9
+// The G2 is about to load a bank patch into this slot; the step is made when it has arrived. undo.c notes §9
 void undo_expect_bank_load(uint32_t slot);
 
 // What update_module_up_rates() is about to change, and has changed; it leaves rates alone while a step
-// is being undone or redone. notes §13
+// is being undone or redone. undo.c notes §13
 bool undo_applying(void);
 void undo_begin_up_rates(uint32_t slot, uint32_t location);
 void undo_commit_up_rates(void);

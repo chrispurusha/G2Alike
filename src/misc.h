@@ -34,7 +34,7 @@ extern "C" {
 bool platform_any_mouse_button_down(void);
 bool platform_window_covered(void);   // graphics notes: true while every app window is covered or off screen
 
-// notes §2a - tell macOS this process is doing latency-critical work, so it is not napped and its
+// misc.mm notes §2a - tell macOS this process is doing latency-critical work, so it is not napped and its
 // threads are not pushed onto the efficiency cores. Held while the audio output is open.
 void platform_begin_audio_activity(void);
 void platform_end_audio_activity(void);
@@ -92,7 +92,7 @@ void save_blocks_folder(const char * path);
 void blocks_folder_from_file(const char * path);
 // THE KIND IS PASSED IN, NOT INFERRED. These used to read gGlobalSettings.perfMode, which made the
 // operation follow the G2's mode rather than the menu item the user picked - and meant that in
-// Performance mode a slot's own patch could not be saved to a file at all. See code-notes §14.
+// Performance mode a slot's own patch could not be saved to a file at all. menuActions.c notes §14.
 void file_menu_save_patch(bool asPerf);
 void file_menu_save_patch_to_current_path(bool asPerf);
 bool file_menu_have_saved_path(bool isPerf);

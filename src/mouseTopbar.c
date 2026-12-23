@@ -35,6 +35,7 @@ extern "C" {
 #pragma clang diagnostic pop
 
 #include "defs.h"
+#include "appMenuBar.h"   // signal_meters_toggle()
 #include "types.h"
 #include "utils.h"
 #include "msgQueue.h"
@@ -119,6 +120,11 @@ static void handle_button(tTopbarControlId controlId) {
         {
             front_panel_toggle();
             synthlib_request_redraw();
+            break;
+        }
+        case topbarSignalLampsId:
+        {
+            signal_meters_toggle();
             break;
         }
         default:

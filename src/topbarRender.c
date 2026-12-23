@@ -205,7 +205,7 @@ void render_top_bar(void) {
     for (int i = 0; i < TOPBAR_STANDARD_BUTTON_COUNT; i++) {
         const tTopbarControlDef * def = topbar_control_def((tTopbarControlId)i);
 
-        if ((i == (int)topbarPaletteId) && front_panel_active()) {
+        if (((i == (int)topbarPaletteId) || (i == (int)topbarSignalLampsId)) && front_panel_active()) {
             gTopbarControls[i].rectangle = (tRectangle){{
                                                             0.0, 0.0
                                                         }, {
@@ -247,6 +247,11 @@ void render_top_bar(void) {
         if (i == (int)topbarFrontPanelId) {
             buttonBackgroundColour = gTopbarControls[i].isPressed ? (tRgb)RGB_GREY_7
                                      : (front_panel_active() ? (tRgb)RGB_GREEN_ON : (tRgb)RGB_BACKGROUND_GREY);
+        }
+
+        if (i == (int)topbarSignalLampsId) {
+            buttonBackgroundColour = gTopbarControls[i].isPressed ? (tRgb)RGB_GREY_7
+                                     : (gSignalMetersHidden ? (tRgb)RGB_BACKGROUND_GREY : (tRgb)RGB_GREEN_ON);
         }
         bool isVariation = (i >= (int)topbarVariation1Id) && (i <= (int)topbarVariationInitId);
         bool isLinked    = isVariation && variation_is_linked(slot, (uint32_t)i - (uint32_t)topbarVariation1Id);

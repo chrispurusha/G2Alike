@@ -27,7 +27,7 @@ extern "C" {
 
 // notes §1
 void g2_draw_enter(void * doc);
-// notes §18: each instance's output levels, found by its document when its editor draws; NULL forgets them
+// g2Draw.c notes §18: each instance's output levels, found by its document when its editor draws; NULL forgets them
 void g2_draw_set_levels(void * doc, void * levels);
 
 void g2_draw_init(void);

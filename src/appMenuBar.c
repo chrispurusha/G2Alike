@@ -765,13 +765,15 @@ static void action_toggle_palette(int index) {
 
 #define PREF_KEY_SIGNAL_METERS    "signalMeters"
 
+void signal_meters_toggle(void) {
+    gSignalMetersHidden = !gSignalMetersHidden;
+    prefs_set_int(PREF_KEY_SIGNAL_METERS, gSignalMetersHidden ? 0 : 1);
+    synthlib_request_redraw();
+}
+
 static void action_toggle_signal_meters(int index) {
     (void)index;
-    gSignalMetersHidden = !gSignalMetersHidden;
-#ifndef SYNTHLIB_PLUGIN_BUILD
-    prefs_set_int(PREF_KEY_SIGNAL_METERS, gSignalMetersHidden ? 0 : 1);
-#endif
-    synthlib_request_redraw();
+    signal_meters_toggle();
 }
 
 void signal_meters_load_preference(void) {
@@ -807,7 +809,7 @@ void open_view_menu(tCoord anchor) {
     };
 
     // the sound engine's levels round the audio sockets - moduleGraphics.c notes §109
-    snprintf(signalLabel, sizeof(signalLabel), "%s Signal Meters (Sound Engine)", gSignalMetersHidden ? " " : "*");
+    snprintf(signalLabel, sizeof(signalLabel), "%s I/O Lamps (Sound Engine)", gSignalMetersHidden ? " " : "*");
     items[i++] = (tMenuItem){
         signalLabel, gSignalMetersHidden ? (tRgb)RGB_GREY_3 : (tRgb)RGB_CONTEXT_MENU_GREEN, action_toggle_signal_meters, 0, NULL, 0, 0.0
     };

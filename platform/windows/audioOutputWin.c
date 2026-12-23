@@ -16,6 +16,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+// Notes: Docs/code-notes/audioOutputWin.c.md - "// notes §k" refers there.
 
 // The Windows src/audioOutput.c: WASAPI through miniaudio (platform/windows/miniaudio.h). Same API, same
 // pref keys, so the menus and settings work as on the Mac. Docs/code-notes/audioOutputWin.c.md.

@@ -10,19 +10,20 @@
 # G2Alike.vst3 (both architectures in one bundle), the G2's USB rule, "Read Me First.txt" and LICENSE.
 # G2_RELEASE_SKIP_PLUGINS=1 releases the editor alone.
 # ./do-release runs this after the Windows .zip. Never creates or pushes the tag. Needs zig and the Linux sysroot
-# (../SynthLib/Docs/build.md, "Linux"); the version, checks and packing are ../SynthLib/tools/releaseLinux.zsh.
+# (../SynthLib/Docs/build.md, "Linux"); the version, checks and packing are ../SynthLib/tools/release.zsh.
 
 set -e
 cd ${0:a:h}
-source ../SynthLib/tools/releaseLinux.zsh
+source ../SynthLib/tools/release.zsh
 
 release_begin G2Alike "$@"
-release_app . G2Alike
+release_linux_app . G2Alike
 
 if [[ -z $G2_RELEASE_SKIP_PLUGINS ]]; then
-    G2_VERSION_STRING=$VERSION PLUGIN_VERSION_TEXT=$VERSION release_plugins .
+    G2_VERSION_STRING=$VERSION PLUGIN_VERSION_TEXT=$VERSION release_linux_plugins .
     release_plugin_licences
 fi
-cp platform/linux/70-g2alike.rules LICENSE "$STAGE/$ARCHIVE/"
+cp platform/linux/70-g2alike.rules LICENSE "$RELEASE_DIR/"
 release_read_me "platform/linux/Read Me First.txt"
 release_pack
+release_tag_hint

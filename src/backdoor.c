@@ -343,7 +343,7 @@ static void backdoor_led_dump(void) {
                 for (uint32_t i = 0; i < volCount; i++) {
                     uint32_t engine = 0;
 
-                    if ((i < 2) && sound_engine_module_meter(locs[l], index, i, &engine)) {
+                    if (sound_engine_module_meter(locs[l], index, i, &engine)) {
                         fprintf(file, "%s%u", (i == 0) ? "" : ",", (unsigned)engine);
                     } else {
                         fprintf(file, "%s-", (i == 0) ? "" : ",");

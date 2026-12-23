@@ -75,6 +75,13 @@ The count is zeroed when the output opens, so it is always "overruns since this 
 deliberately platform-free and knows nothing about CoreAudio.
 
 
+## 6. The render thread's policy (`sample_render_thread_policy()`)
+
+macOS puts a thread with a time-constraint policy on a performance core and leaves an ordinary one to the scheduler, so a
+callback using a third of its budget can still overrun if the thread is not real-time. Its QoS class and whether it has
+that policy are read once, on the first callback (`thread_policy_get()` is a system call), and `SNDSTATUS` reports them:
+"not sampled" before then.
+
 ## 7. Render ahead (`ahead_start()`, `ahead_read()`)
 
 Optional, off by default: Settings > Audio > Render Ahead, 5, 10 or 20 ms (preference

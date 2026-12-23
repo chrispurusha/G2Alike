@@ -3229,8 +3229,14 @@ the LFO family's and Random's, lit for half of each cycle:
   in use. Compared for 8Counter. A negative Ctrl shows no Mux LED on the G2 and the first one here.
 - DrumSynth: the master envelope (reference §39.5).
 
-Still dark here: Operator, NoiseGate, Pitch Tracker, FlipFlop, Mux8-1X and the sequencers' step
-position. And a module whose output reaches no Out is never evaluated (the chain is pruned to the
+- Since 2026-12-23, not yet compared: Operator the gate, on its own or in a DXRouter, which plays all six as one node;
+  NoiseGate and Pitch Tracker their gate; FlipFlop both outputs; Mux8-1X the input nearest Ctrl, though two sound
+  between inputs.
+
+A 4-In's and a 4-Out's third and fourth meters come from the engine since the same day; before, they showed whatever a
+G2 last sent.
+
+A module whose output reaches no Out is never evaluated (the chain is pruned to the
 Outs), so its lamp stays dark where the G2, which runs every module, lights it.
 
 ## 195. `kPercDecayWord[]` - why OscPerc's Decay is a table

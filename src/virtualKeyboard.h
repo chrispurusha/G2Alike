@@ -84,7 +84,7 @@ bool handle_virtual_keyboard_key(int key, int mods, int action);
 // handlers, so typing a patch or module name can never play a note. True when it consumed the key.
 bool handle_note_entry_key(int key, int mods, int action);
 
-// notes §12: the letters play notes (the default), or A-D select slots
+// virtualKeyboard.c notes §12: the letters play notes (the default), or A-D select slots
 bool note_entry_keys_play_notes(void);
 void note_entry_set_keys_play_notes(bool on);
 

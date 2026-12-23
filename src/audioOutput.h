@@ -70,7 +70,7 @@ void audio_output_select_level_db(int32_t db);
 
 uint32_t audio_output_buffer_frames(void);
 void audio_output_select_buffer_frames(uint32_t frames);
-uint32_t audio_output_render_ahead_ms(void);                 // notes §7 - 0 is off
+uint32_t audio_output_render_ahead_ms(void);                 // audioOutput.c notes §7 - 0 is off
 void audio_output_select_render_ahead_ms(uint32_t ms);
 uint32_t audio_output_render_ahead_underruns(void);
 bool audio_output_voice_thread(void);                        // soundEngine notes §202
@@ -78,16 +78,16 @@ void audio_output_select_voice_thread(bool on);
 bool audio_output_economy(void);                             // soundEngine notes §205
 void audio_output_select_economy(bool on);
 
-// notes §4 - the device's rate can change under a running unit (Audio MIDI Setup, or another
+// audioOutput.c notes §4 - the device's rate can change under a running unit (Audio MIDI Setup, or another
 // application opening it first). Call once per frame from the render loop: it re-opens the output
 // where that has happened, which is what re-reads the format and tells the engine. True if it did.
 bool audio_output_poll_rate_change(void);
 
-// notes §5 - IO cycles CoreAudio itself has reported as overrun since the output was opened. The
+// audioOutput.c notes §5 - IO cycles CoreAudio itself has reported as overrun since the output was opened. The
 // only thing that distinguishes the engine being late from the device glitching for its own reasons.
 uint32_t audio_output_overload_count(void);
 
-// notes §6 - what the render thread turned out to be: its QoS class, and whether macOS gave it a
+// audioOutput.c notes §6 - what the render thread turned out to be: its QoS class, and whether macOS gave it a
 // real-time time-constraint policy. Sampled on the first callback; "not sampled" before that.
 const char * audio_output_thread_text(void);
 

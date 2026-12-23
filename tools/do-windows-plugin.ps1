@@ -22,7 +22,7 @@ if (-not (Test-Path "$Sdk\pluginterfaces")) { throw "VST3 SDK not found at $Sdk 
 $ftLib = Build-FreeType $t
 
 $vars = [ordered]@{ SYNTHLIB_SRC = "$SynthLib\src"; HERE = $Root; ROOT = $Root; SDK = $Sdk; G2AM = $G2AM }
-$cSources = @(Read-ZshArray "$Root\do-plugin" 'SOURCES' $vars) +
+$cSources = @(Read-ZshArray "$Root\do-plugin" 'SOURCES' $vars | Where-Object { $_ -notlike '*.m' }) +    # the Mac's view out
             @(Read-ZshArray "$Root\tools\do-windows-plugin" 'SOURCES+' $vars)
 $cxxSources = @(Read-ZshArray "$Root\tools\do-windows-plugin" 'CXX_SOURCES+' $vars) +
               @(Read-ZshArray "$Root\tools\do-windows-plugin" 'VST3_CXX' $vars)

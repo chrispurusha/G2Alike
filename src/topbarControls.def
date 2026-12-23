@@ -36,6 +36,7 @@
 /* ── Standard buttons: generic rendering, IDs 0..topbarVariationInitId ──── */
 X(topbarPaletteId,           572,  7, "Module Bar", TOPBAR_COL_BG_GREY, topbarControlTypeButton )
 X(topbarFrontPanelId,        645,  7, "Panel",    TOPBAR_COL_BG_GREY,  topbarControlTypeButton )
+X(topbarSignalLampsId,       665, 61, "I/O",      TOPBAR_COL_BG_GREY,  topbarControlTypeButton )
 X(topbarSlotAId,             312,  7, "A",        TOPBAR_COL_GREEN_ON, topbarControlTypeButton )
 X(topbarSlotBId,             327,  7, "B",        TOPBAR_COL_BG_GREY,  topbarControlTypeButton )
 X(topbarSlotCId,             342,  7, "C",        TOPBAR_COL_BG_GREY,  topbarControlTypeButton )

@@ -43,7 +43,8 @@ void open_restore_menu(tCoord anchor);
 void open_controls_menu(tCoord anchor);
 void open_tools_menu(tCoord anchor);
 void open_view_menu(tCoord anchor);
-void signal_meters_load_preference(void);       // the application's, at start
+void signal_meters_load_preference(void);       // the application at start, the plug-in for each instance
+void signal_meters_toggle(void);
 void open_help_menu(tCoord anchor);
 void open_experimental_menu(tCoord anchor);
 

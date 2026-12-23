@@ -16,6 +16,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+// Notes: Docs/code-notes/slotSets.c.md - "// notes §k" refers there.
 
 #ifndef __SLOT_SETS_H__
 #define __SLOT_SETS_H__
