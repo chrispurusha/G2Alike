@@ -3495,12 +3495,12 @@ Most of the engine scales with `gSampleRate`. What does not:
 - **Parts whose per-sample words are the instrument's at 96 kHz** step TWICE per engine sample, on the
   same input, with `gSampleRate` reading 96 kHz while they run, and their two outputs averaged
   (`eval_node_full()`): FltNord, FltPhase, Phaser, Compressor, EnvFollow, Flanger, NoiseGate, PitchTrack,
-  OscString. Each runs exactly as at 96 kHz and only these keep their full cost. The Reverb network does the
+  OscString. DrumSynth, OscNoise, MetNoise (§242), FltVoice, WahWah, Digitizer, FltClassic and FltMulti (§243) too since 2026-12-23. Each runs exactly as at 96 kHz and only these keep their full cost. The Reverb network does the
   same inside its own node (`rv_steps()`), its positions laid out for 96 kHz.
 - **Noise** is white at the graph rate, so on the doubled graph half its power lies above the device's
   band; on an economy graph its per-sample level is scaled by sqrt(1/2) to keep the doubled graph's density.
 - At 44.1 kHz the doubled graph is 88.2 kHz, not 96, and economy halves THAT: the parts above step at 88.2 kHz,
-  exactly as they run in the normal 44.1 kHz mode.
+  exactly as they run in the normal 44.1 kHz mode. Their words are scaled for it since 2026-12-23 (§243).
 - Only a RUNNING engine is cleared on a change of graph rate; one not yet started is primed afterwards
   anyway, and clearing it there would advance its seeded state and change every render that sets a rate
   before starting.
@@ -4269,3 +4269,95 @@ opened that one envelope: SpaceThePlace came out up to 33 dB too bright. Curing 
 
 The hand-back of §190 and the count of sounding voices cover all the voices at rest. S4 at 20 voices renders in 42% of
 real time on one core.
+
+## 239. A voice's outputs kept in place (`plan_nodes()`, `gCtlHold`) (2026-12-23)
+
+With every assigned voice running at rest (§238) a patch of small control modules spent most of its time around its modules
+rather than in them: 13 Dist Activity (15 voices of 34 modules) went from 4% to 35% of a core at half rate. Every change here
+leaves the output bit-identical; `do-regress-check` passes in all six modes on 103 patches, the 19 stage patches among them.
+
+- **Held outputs.** A control-rate node's nine outputs were copied into the voice's hold on its tick and out again on every
+  sample between, for every voice. The voices' pass now works in `gCtlHold[voice]` itself, so they stay where they are.
+- **Which nodes to step.** `plan_nodes()` lists the voice's nodes twice when the graph is built: all of them, for a control
+  tick, and the audio-rate ones, for the samples between, which no longer visit the others.
+- **After a node.** Whether its second output copies the first, and whether a loop leg reads it, are flags set with those lists.
+- **Meters.** Only the kinds that draw one are latched. The Compressor's was written, with a locked write, by every voice on
+  every sample, all over one another; it now follows the metered voice (§191), as the others do, and writes when it changes.
+
+Cycles, half rate: 13 Dist Activity 1365 to 1186 million a second (-13%, and 13% fewer instructions), S4 pattern seq -9%,
+For Ripley none.
+
+Tried and left out: a small function for the simplest modules ahead of `eval_node()` (no gain, For Ripley 7% worse); `-O3` (none).
+Profile-guided optimisation gave 8% more, for a build step on every platform. What remains is spread over every module: the
+block restructure (§231).
+
+## 240. The graph's rate at 176.4 and 192 kHz (`gGraphDivide`, `graph_steps()`, `graph_step_in()`) (2026-12-23, CT)
+
+The graph used to run at the device's own rate from 88.2 kHz up. At twice the instrument's rate the parts that step a word a sample
+(those of §205's list) ran at twice their speed, and the delay, chorus, comb and string lines, sized for 96 kHz, held half their
+time: 11 Cosmic Dream and 18 Unreal Dreams came out 15-18 dB down in one octave band.
+
+Now the graph never runs above 96 kHz. From 176.4 kHz it steps once every `gGraphDivide` device samples - 2 there, 4 at 352.8 and
+384 - so it runs at 88.2 or 96 kHz exactly as on a device at those rates. The output goes up to the device's rate through the
+output filter (`gOutDecimate`, its cutoff 0.45 of the graph's rate) run as an interpolator; the input comes down through
+the same filter. Together they are 63 samples late (0.33 ms at 192 kHz), 31 or 32 of them on the output.
+
+- A block may hold an odd number of samples, or one, so where the graph is between steps is carried from block to block. It is
+  the DOCUMENT's (`gGraphFrameBank`), advanced after the block, not a slot's: the slots read each other's buses by position in the
+  block (§222) and must step on the same samples even when one of them returned early.
+- Economy (§205) changes nothing from 88.2 kHz up.
+
+Checked: 192 kHz agrees with 96 and 176.4 with 88.2 within 1 dB in every octave band on the 19 stage patches and the test files
+that play, random ones within their own spread; a tone through a 2-In and 2-Out in blocks of random length, one sample
+included, keeps everything else 69 dB or more down (the filter's image, above 80 kHz). Below 176.4 kHz the output is bit-identical to before.
+
+## 241. Noise at 88.2 kHz, and comparing rates in a random patch (2026-12-23)
+
+The Noise module's white source has a set level a sample, so the lower the graph's rate the denser it is in the band. Half rate
+allowed for it (§205) with a fixed sqrt(1/2); a graph at 88.2 kHz did not, and was 0.37 dB loud. Its gain is now scaled by
+sqrt(graph rate / 96000) at any rate: the same number as before at 48 and 96, new at 44.1 and 88.2 (and at half rate on 44.1).
+
+15 Randee dz had looked 12 dB brighter at 44.1 than at 48 kHz in 4-8 kHz. IT IS NOT: the patch samples noise for its pitches, and
+another rate samples other noise. Over 900 renders a rate the difference is +0.2 dB, give or take 0.8, against a spread of
+35 dB from one to the next. Before calling a difference between rates a fault in a patch like this, vary EVERY seed: the start
+phase alone (`sound_engine_set_start_phase_seed()`) leaves the noise, and a Mono RndClk's sequence always starts from 0, so
+hundreds of renders can all be one throw of the dice.
+
+## 242. Drums and noise at half rate (2026-12-23)
+
+At half rate (§205) four modules were wrong, and only there (and OscPerc very slightly at 44.1 kHz):
+- **DrumSynth and OscNoise** make their noise from a word a sample, with no allowance for the graph's rate as Noise has (§241).
+  Both now step twice a sample at 96 kHz (`node_steps_at_96k()`); DrumSynth's click decay is built for that rate. A snare from
+  `F2_HipHop_beat_box` had been up to 21 dB too bright between 4 and 16 kHz.
+- **MetNoise** counts in words a sample, so it played an OCTAVE LOW. It steps twice too, but through a seven-tap half-band filter
+  (`met_noise_render()`): most of what it makes is high, and the plain average the others use folds it back to the bottom, 5 dB up
+  at 500 Hz to 1 kHz in one setting.
+- **OscPerc**'s output low-pass had the rate in it twice, so it opened about twice as far. Its resonator was also sharp, by about
+  8 cents at 3 kHz: it now takes the coefficient that gives the pitch it has at 96 kHz. Small, but a Scratch after it turned those
+  cents into 3.7 dB at 8-12 kHz, its two taps adding where they had cancelled.
+
+Half rate against full, in octave bands: DrumSynthTest was up to 11.8 dB out above 8 kHz and is now within 0.6; F2_HipHop_beat_box
+10.6, now 0.3; S4_pattern_seq 3.9, now 0.6. DrumSynthTest costs 1.5% of a core at half rate (1.0 before, 2.4 at full).
+Window a render before comparing its bands: without one, S4's bass leaked over everything above 2 kHz and read as 9 dB of fault.
+
+## 243. Parts that count in 96 kHz words, at other rates (2026-12-23)
+
+A part whose per-sample words are the instrument's own runs slow, or low, on any graph that is not at 96 kHz: by 8% (1.5 semitones)
+at 44.1 kHz, whose graph is 88.2, and by an octave at half rate if it is not stepped twice (§205). Every module type was rendered
+alone, fed the same signal computed for each rate, at 48 and 44.1 kHz, full and half rate, and compared with 48 kHz full. Found
+and fixed:
+- **MetNoise, FltPhase, Phaser**: 1.5 semitones low at 44.1. **FltVoice, WahWah, FreqShift, Digitizer**: that, and an octave low at
+  half rate, where they were never on §205's list. FreqShift is still not: its shift is scaled, which is exact and costs nothing;
+  stepping it twice dulls the top.
+- **Compressor, EnvFollow, NoiseGate**: attack and release 8% slow at 44.1.
+- **ClkGen, uprated**, and the **Phaser's sweep**: they counted a 24 kHz tick as a whole number of samples, 4 for the 3.675 of an
+  88.2 kHz graph, so ran 8% slow. A ClkGen at its normal control rate was always right.
+
+`rate_tuned()` turns a Chamberlin section's sin(pi f / rate), `rate_pole_word()` a one-pole's coefficient, and both leave the word
+untouched at 96 kHz, so 48 and 96 kHz render bit-identically. All now agree with 48 kHz within 0.6 dB rms over the bands, except
+FltPhase close to self-oscillation, still 93 cents low at 44.1 in one setting: its feedback comes back a sample later, and that sample is longer.
+
+NOT this, but mended the same day: **FltClassic and FltMulti** lost treble at half rate (about 4 and 3-7 dB at 8.6 kHz, 7 and 6-9 at
+12 kHz), the price of running a filter at 48 kHz. They step twice too now, as FltNord always has, and are within 0.7 dB at 8.6 kHz
+and 1.5 at 12, which is what averaging the two steps costs. Four notes held at half rate, 04 Chris' Pad went from 7.0 to 8.3% of a core
+(14.6 at full), 11 Cosmic Dream 14.5 to 15.6 (20.6), 08 Ice Pad 13.3 to 13.7 (24.6); the other stage patches by less than half a point.
