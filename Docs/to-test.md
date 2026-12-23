@@ -1291,6 +1291,8 @@ from a capture, so they are the ones most likely to be right.
 - Front panel drawn as the G2's top panel (2026-12-22, frontPanel notes §14, §15): the wheels, stick and pedals by ear, and moving by themselves when a MIDI keyboard or the plug-in's host moves them (slots, variations, Octave Shift, knobs, Perf Mode and Patch Settings confirmed on the G2)
 - Pitch Stick and Global Wheel morphs (2026-12-22, reference §26.5): a patch with a P.Stick morph should bend its dials both ways from rest, and G.Wh morphs should follow CC 96 and 97 without another edit - compare with the G2
 - Front panel, still to try with a G2 connected (2026-12-22, frontPanel notes §17): Morph then a group then a knob, and a variation on the Global pages reaching every enabled slot
+- Top bar <, > and Load (2026-12-23, menuActions notes §17): bank stepping checked on the G2 in Patch mode; still to try on it: performances, and stepping through a folder of files while online; and all three in the plug-in inside a host
+- I/O lamps' new colours and 30 frames a second (2026-12-23): watch the app's CPU in a big patch, with them on and off
 - I/O lamps (signal meters, 2026-12-22, moduleGraphics notes §109; the top bar's I/O button 2026-12-23): the rings while playing, in the app and the plug-in - steady, not too busy, and cheap with a big patch
 - Control pedal on CC 11 (2026-12-22, midiInput notes §7): a real pedal moves the Ctrl.Pd morph in the app and the plug-in
 - The editor opens on the slot the G2 is on (2026-12-22, usbComms notes §86): in a performance, and after changing performance on the G2 (patch mode confirmed, slots D and C)

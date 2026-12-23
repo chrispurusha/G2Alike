@@ -38,6 +38,7 @@ tRectangle app_menu_bar_rect(void);
 void open_patch_menu(tCoord anchor);
 void open_performance_menu(tCoord anchor);
 void open_settings_menu(tCoord anchor);
+void open_load_menu(tCoord anchor);             // the top bar's Load
 void open_backup_menu(tCoord anchor);
 void open_restore_menu(tCoord anchor);
 void open_controls_menu(tCoord anchor);

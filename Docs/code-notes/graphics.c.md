@@ -286,6 +286,9 @@ syscall per block, so it raises a flag and this consumes it - the same shape as 
 lamps just above. Without it the arrays were updating perfectly and nothing was looking:
 the meters moved only while the mouse did (CT, 2026-09-08).
 
+While the engine runs the loop looks every 50 ms, or every 33 with the I/O lamps on (2026-12-23). That comes before the
+Tx/Rx lamps' 100 ms: with a G2 connected those are lit nearly all the time, and the meters were held to ten frames a second.
+
 ## 44. in `do_graphics_loop()`
 
 A Tx/Rx lamp is lit and has to be drawn going out when traffic stops. Coming back on

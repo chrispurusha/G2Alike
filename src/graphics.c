@@ -1236,15 +1236,15 @@ void do_graphics_loop(void) {
             cursor_pos(at);   // Artificially do cursor_pos call for drag scrolling when cursor not moving
             glfwWaitEventsTimeout(0.016);
         } else if (gDeviceOpInProgress > 0) {
-            glfwWaitEventsTimeout(0.05); // tick while busy so the device-op safety timeout can fire even with no events
-        } else if (comms_lamps_lit()) {
-            // notes §44
-            glfwWaitEventsTimeout(0.1);
-        } else if (sound_engine_active()) {
+            glfwWaitEventsTimeout(0.05);    // tick while busy so the device-op safety timeout can fire even with no events
+        } else if (sound_engine_active()) { // before the Tx/Rx lamps, whose wait is the longer - notes §43
             // Awake often enough to notice a meter change. glfwWaitEvents() would block until the
             // next input event, which is exactly the state the meters were stuck in - and the flag
             // above means a tick that finds nothing new costs one comparison, not a frame.
-            glfwWaitEventsTimeout(0.05);
+            glfwWaitEventsTimeout(gSignalMetersHidden ? 0.05 : (1.0 / 30.0));
+        } else if (comms_lamps_lit()) {
+            // notes §44
+            glfwWaitEventsTimeout(0.1);
         } else if (virtual_keyboard_wants_ticks()) {
             glfwWaitEventsTimeout(0.02); // Repeat is running — glfwWaitEvents() would stall it until the next input event
         } else if (backdoor_enabled()) {

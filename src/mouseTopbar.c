@@ -35,7 +35,8 @@ extern "C" {
 #pragma clang diagnostic pop
 
 #include "defs.h"
-#include "appMenuBar.h"   // signal_meters_toggle()
+#include "appMenuBar.h"   // signal_meters_toggle(), open_load_menu()
+#include "misc.h"         // file_menu_step()
 #include "types.h"
 #include "utils.h"
 #include "msgQueue.h"
@@ -125,6 +126,17 @@ static void handle_button(tTopbarControlId controlId) {
         case topbarSignalLampsId:
         {
             signal_meters_toggle();
+            break;
+        }
+        case topbarPrevId:
+        case topbarNextId:
+        {
+            file_menu_step((controlId == topbarPrevId) ? -1 : 1);
+            break;
+        }
+        case topbarLoadId:
+        {
+            open_load_menu(gTopbarControls[topbarLoadId].rectangle.coord);
             break;
         }
         default:

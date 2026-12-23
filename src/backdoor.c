@@ -253,9 +253,9 @@ static void backdoor_signal_dump(void) {
                 uint32_t value = 0;
 
                 if ((effective_connector_type(module->connector[c].type, module->upRate) == connectorTypeAudio) && signal_meter_value(module, c, &value)) {
-                    fprintf(file, "%s %s %s%u = %u%s\n", (l == 0) ? "VA" : "FX", module->name,
+                    fprintf(file, "%s %s %s%u = %.2f%s\n", (l == 0) ? "VA" : "FX", module->name,
                             (module->connector[c].dir == connectorDirIn) ? "in" : "out", (unsigned)c,
-                            (unsigned)(value & 0x0fu), ((value & 0x40u) != 0u) ? " clip" : "");
+                            (double)(value & ~SIGNAL_METER_CLIP) / (double)SIGNAL_METER_FINE, ((value & SIGNAL_METER_CLIP) != 0u) ? " clip" : "");
                 }
             }
         }

@@ -4234,7 +4234,8 @@ thread that draws; it takes 13 now. A Vel or Keyb morph alone went from 1.1 ms t
 
 ## 237. The level at every output
 The editor draws a level ring round each audio socket (moduleGraphics notes §109). Each output of each node has its own
-peak latch, follower and holds, polled with `meter_poll()`, the same law as the module meters (reference §1.1). A Voice
+peak latch, follower and clip hold, polled with `signal_poll()`: the module meters' scale and speed of fall (reference §1.1),
+but at 60 Hz rather than 25 and in eighths of a step (2026-12-23), so an arc moves smoothly. A Voice
 Area module is read from the voice its meter shows (§191), an FX Area one from its own output.
 
 METERED ONLY WHILE ASKED. `sound_engine_output_meter()` marks the engine as asked for two seconds, and without a reader

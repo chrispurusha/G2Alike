@@ -73,6 +73,10 @@ void recent_files_clear(void);
 // notes §2
 void file_menu_open_patch(void);
 void file_menu_open_path(const char * path);
+// notes §17 - the patch, or in performance mode the performance, before (-1) or after (1) this one: in its bank or its folder
+void file_menu_step(int32_t direction);
+// The file of that kind next to `from` in its folder, into `next` (FILE_PATH_SIZE); false when there is none
+bool file_menu_next_file(const char * from, bool isPerf, int32_t direction, bool wrap, char * next);
 // menuActions.c notes §15 - the Sampler's file: the menu names the module, the render loop opens the browser
 void sampler_choose_begin(tModuleKey key);
 void sampler_preset_choose(tModuleKey key, uint32_t preset);

@@ -54,7 +54,7 @@ typedef struct tG2X11 {
     bool             dirty;
     bool             ticking;    // a drag or a hover wants g2_input_drag_tick()
     bool             pressed;
-    bool             evenTick;   // the meters are looked at on every other tick
+    bool             evenTick;   // the meters are looked at on every other tick, or on each with the I/O lamps on
     uint32_t         redrawSeen;
     int              lastX;
     int              lastY;
@@ -564,8 +564,9 @@ static void view_tick(void * self) {
     }
     w->evenTick = !w->evenTick;
 
-    if (w->evenTick) {
-        enter(w);
+    enter(w);
+
+    if (w->evenTick || g2_draw_lamps_on()) {
         (void)sound_engine_meters_dirty();
 
         if (sound_engine_active() == true) {

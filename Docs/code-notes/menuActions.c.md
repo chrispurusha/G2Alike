@@ -122,3 +122,17 @@ knows is refused with an alert, and the Sampler keeps what it had. Otherwise it 
 (dataBase.c notes §9) and the engine is rebuilt to play it. The module keeps its own name - the file's
 name is drawn on the face (moduleGraphics.c notes §93). The module is looked up again when the file comes back: it may
 have been deleted, or its index reused, while the browser was open.
+
+## 17. Previous and next (`file_menu_step()`) (2026-12-23)
+
+The top bar's < and >: the patch, or in performance mode the performance, before or after this one. Where it stands decides
+where they go:
+
+- Opened from a file or saved to one: the next file of its kind in that folder, by name, going round at the end
+  (`file_menu_next_file()`, which the front panel's dial uses too, without going round).
+- Otherwise, with a G2 connected: the next filled bank location, through every bank, from where it was loaded or, if that is not
+  known, from the location with its name; from none, > is the first and < the last. Loaded without the confirmation Load from
+  Bank asks for, as nothing but the edit buffer changes and Undo brings a patch back.
+- Otherwise the folder of the last file of that kind opened, and with none the file browser.
+
+A click while the one before is still loading is dropped, so quick clicks cannot queue loads up on the G2.

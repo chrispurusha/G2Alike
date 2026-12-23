@@ -279,6 +279,27 @@ void open_patch_menu(tCoord anchor) {
     open_context_menu(anchor, items, 0, 0.0);
 }
 
+// The top bar's Load: a file, or with a G2 there to load from, the choice of its banks
+void open_load_menu(tCoord anchor) {
+    static tMenuItem items[3];
+    bool             perfMode = gGlobalSettings.perfMode == 1;
+
+    if (!sDeviceCapable || !device_ready()) {
+        file_menu_open_patch();
+        return;
+    }
+    items[0] = (tMenuItem){
+        "From File...", (tRgb)RGB_GREY_3, action_open_patch, 0, NULL, 0, 0.0
+    };
+    items[1] = (tMenuItem){
+        "From G2 Bank...", (tRgb)RGB_GREY_3, perfMode ? action_load_perf_location : action_load_patch_location, 0, NULL, 0, 0.0
+    };
+    items[2] = (tMenuItem){
+        NULL, (tRgb)RGB_BLACK, NULL, 0, NULL, 0, 0.0
+    };
+    open_context_menu(anchor, items, 0, 0.0);
+}
+
 // §14 - THE BANK ITEMS NEED PERFORMANCE MODE, and are greyed rather than hidden when the G2 is not in
 // it. Store and Delete act on the G2's own edit buffer, and in Patch mode that buffer IS one
 // patch - there is no performance there to store. Greyed, they still say the operation exists, which

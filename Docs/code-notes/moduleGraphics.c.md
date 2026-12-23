@@ -1439,8 +1439,10 @@ reaches it down its cable, before the module's own level dial. Both sides of a m
 the colour changes between them is where the gain is wrong.
 
 The scale is the module meters' (reference §1.1): an octave a step, green to full scale, yellow for the 12 dB above it,
-red once the word saturates and for a second after. A quick clip on an attack shows red on a socket whose arc has
-already fallen.
+red once the word saturates and for a second after. EACH PART KEEPS ITS COLOUR (CT, 2026-12-23): the arc stays green up to full
+scale and only what is above it is yellow, then red, as on a module's meter; it used to turn one colour from end to end. A
+quick clip on an attack shows the red end by itself, the arc having already fallen. The level comes in eighths of a step,
+sixty times a second (sound-engine-notes §237), and is drawn about thirty times a second.
 
 A ring and not a bar, because it needs no room of its own: no face had to be laid out again. No ring means nothing to
 show: the engine is off, does not play the module, or the input has no cable. Control and logic sockets have none.

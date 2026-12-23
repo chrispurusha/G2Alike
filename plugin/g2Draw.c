@@ -198,6 +198,10 @@ void g2_draw_enter(void * doc) {
     g2_document_select((tG2Document *)doc);
 }
 
+bool g2_draw_lamps_on(void) {
+    return gSignalMetersHidden == false;
+}
+
 // notes §18
 #define LEVELS_MAX    (64)
 

@@ -45,9 +45,9 @@
 #include "soundEngine.h"
 
 #define RESOURCE_FULL_PERCENT    (100.0)   // a resource at this share of the DSP is full
-#define LEVELS_X                 (139.0)   // notes §7
+#define LEVELS_X                 (152.0)   // notes §7
 #define LEVELS_Y                 (4.0)
-#define LEVELS_W                 (90.0)
+#define LEVELS_W                 (84.0)
 #define LEVELS_H                 (26.0)
 #define LEVELS_COLOUR            {0.40, 0.95, 0.60}
 
@@ -59,7 +59,7 @@
 #define COLUMN_LABEL_INSET       (3.0)
 #define ROW_LABEL_DROP           (2.0)                     // a label beside a button, level with its text
 #define ONLINE_X                 (20.0)
-#define NOT_G2_X                 (92.0)
+#define NOT_G2_X                 (382.0)
 #define SELECT_LABEL_X           (252.0)
 #define LOAD_LABEL_X             (449.0)
 #define LOAD_CYCLES_X            (468.0)

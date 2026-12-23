@@ -38,6 +38,7 @@
 #define TIMER_METER       (1u)
 #define TIMER_TICK        (2u)
 #define METER_MS          (50u)
+#define METER_LAMPS_MS    (33u)    // with the I/O lamps on
 #define TICK_MS           (16u)
 #define MAX_VIEWS         (64)
 
@@ -424,6 +425,7 @@ static LRESULT CALLBACK view_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
             if (wParam == TIMER_METER) {
                 enter(w);
                 (void)sound_engine_meters_dirty();
+                SetTimer(hwnd, TIMER_METER, g2_draw_lamps_on() ? METER_LAMPS_MS : METER_MS, NULL);
 
                 if (sound_engine_active() == true) {
                     redraw(w);

@@ -336,12 +336,13 @@ static void frame_stats_record(double start, double drawn, double presented) {
 }
 
 - (void)startMeterTimer {
-    __weak G2View * weakSelf = self;
+    __weak G2View *    weakSelf = self;
+    __block uint32_t   ticks    = 0;
 
     [self stopMeterTimer];
 
     // notes §16
-    self.meterTimer = [NSTimer timerWithTimeInterval:0.05
+    self.meterTimer = [NSTimer timerWithTimeInterval:1.0 / 60.0
                                              repeats:YES
                                                block:^(NSTimer * t) {
         G2View * strongSelf = weakSelf;
@@ -359,6 +360,11 @@ static void frame_stats_record(double start, double drawn, double presented) {
             return;    // notes §29: closed, hidden or covered - nothing to draw for
         }
         [strongSelf enter];    // the meters asked about below are this instance's engine's
+
+        if (++ticks < (g2_draw_lamps_on() ? 2u : 3u)) {    // 30 frames a second with the I/O lamps, 20 without
+            return;
+        }
+        ticks = 0;
 
         // notes §17
         (void)sound_engine_meters_dirty();

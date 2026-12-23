@@ -187,7 +187,7 @@ synthlib_request_redraw(). The engine is the one thing that cannot, so this time
 and the symptom without it is exactly the application's was - the compressor's LED and the volume
 meters moving only while the mouse did.
 
-50 ms, which is the application's cadence, and NOT the drag timer's 60 Hz: a meter is read by eye
+50 ms (33 with the I/O lamps on, `g2_draw_lamps_on()`, since 2026-12-23), which is the application's cadence, and NOT the drag timer's 60 Hz: a meter is read by eye
 and twenty frames a second is more than enough for one, where a drag is followed by the hand and
 is not. It runs for as long as the editor is open, because in the PLUG-IN the engine is always
 running - it is what the plug-in is for, started in setupProcessing() rather than switched on from

@@ -24,11 +24,14 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <strings.h>
+#include <dirent.h>
 
 #include "nordSample.h"
 #include "misc.h"
 #include "defs.h"
 #include "types.h"
+#include "utils.h"
 #include "undo.h"
 #include "globalVars.h"
 #include "dataBase.h"
@@ -304,6 +307,156 @@ void file_menu_open_path(const char * path) {
     COPY_STRING(msg.patchFileData.filePath, path);
     msg_send(&gToGuiThread, &msg);
     wake_glfw();
+}
+
+// .pch2 and .pchx, or .prf2 and .prfx
+static bool file_name_is_kind(const char * name, bool isPerf) {
+    size_t       length = strlen(name);
+    const char * ending = (length > 5u) ? (name + length - 5u) : "";
+
+    return (name[0] != '.') && ((strcasecmp(ending, isPerf ? ".prf2" : ".pch2") == 0) || (strcasecmp(ending, isPerf ? ".prfx" : ".pchx") == 0));
+}
+
+bool file_menu_next_file(const char * from, bool isPerf, int32_t direction, bool wrap, char * next) {
+    char            folder[FILE_PATH_SIZE] = {0};
+    char            name[FILE_PATH_SIZE]   = {0};
+    char            best[FILE_PATH_SIZE]   = {0};
+    char            first[FILE_PATH_SIZE]  = {0};   // the far end, for going round
+    char *          at                     = NULL;
+    DIR *           dir                    = NULL;
+    struct dirent * entry                  = NULL;
+
+    COPY_STRING(folder, from);
+    at  = strrchr(folder, '/');
+    at  = (at == NULL) ? strrchr(folder, '\\') : at;
+
+    if (at == NULL) {
+        return false;
+    }
+    COPY_STRING(name, at + 1);
+    *at = '\0';
+    dir = opendir(folder);
+
+    if (dir == NULL) {
+        return false;
+    }
+
+    while ((entry = readdir(dir)) != NULL) {
+        if (file_name_is_kind(entry->d_name, isPerf) == false) {
+            continue;
+        }
+
+        if (((strcasecmp(entry->d_name, name) * direction) > 0) && ((best[0] == '\0') || ((strcasecmp(entry->d_name, best) * direction) < 0))) {
+            COPY_STRING(best, entry->d_name);
+        }
+
+        if ((first[0] == '\0') || ((strcasecmp(entry->d_name, first) * direction) < 0)) {
+            COPY_STRING(first, entry->d_name);
+        }
+    }
+    closedir(dir);
+
+    if ((best[0] == '\0') && wrap && (strcasecmp(first, name) != 0)) {
+        COPY_STRING(best, first);
+    }
+    return (best[0] != '\0') && (snprintf(next, FILE_PATH_SIZE, "%s/%s", folder, best) < FILE_PATH_SIZE);
+}
+
+// The bank location the current patch or performance stands at: where it was loaded from, else the one with its name
+static bool step_bank_position(bool isPerf, uint32_t * position) {
+    uint32_t bank                       = 0;
+    uint32_t location                   = 0;
+    uint32_t count                      = (isPerf ? NUM_PERF_BANKS : NUM_PATCH_BANKS) * NUM_LOCATIONS_PER_BANK;
+    char     name[CLAVIA_NAME_SIZE + 1] = {0};
+
+    if (file_menu_bank_origin(isPerf, &bank, &location)) {
+        *position = (bank * NUM_LOCATIONS_PER_BANK) + location;
+        return *position < count;
+    }
+
+    if (isPerf) {
+        COPY_STRING(name, gGlobalSettings.perfName);
+    } else {
+        COPY_STRING(name, gGlobalSettings.slot[(uint32_t)gSlot % MAX_SLOTS].patchName);
+    }
+
+    for (uint32_t i = 0; (name[0] != '\0') && (i < count); i++) {
+        const tNameTableEntry * entry = isPerf ? &gPerfNameTable[0][0] + i : &gPatchNameTable[0][0] + i;
+
+        if (entry->populated && (strcmp(entry->name, name) == 0)) {
+            *position = i;
+            return true;
+        }
+    }
+
+    return false;
+}
+
+#define STEP_ARRIVE_MS    (1500.0)   // how long a click waits for the load before it to come in
+
+// False when the G2 has no other filled location to go to
+static bool step_bank(bool isPerf, uint32_t position, int32_t direction) {
+    static double   asked  = 0.0;
+    static int32_t  target = BANK_ORIGIN_NONE;
+    uint32_t        count  = (isPerf ? NUM_PERF_BANKS : NUM_PATCH_BANKS) * NUM_LOCATIONS_PER_BANK;
+    uint32_t        next   = position;
+
+    if (((get_time_ms() - asked) < STEP_ARRIVE_MS) && (gBankOrigin[isPerf ? BANK_ORIGIN_PERF : (uint32_t)gSlot] != target)) {
+        return true;
+    }
+
+    do {
+        next = (next + count + (uint32_t)direction) % count;
+    } while ((next != position) && !(isPerf ? &gPerfNameTable[0][0] : &gPatchNameTable[0][0])[next].populated);
+
+    if (next == position) {
+        return false;
+    }
+    tMessageContent msg    = {0};
+
+    if (!isPerf) {
+        undo_expect_bank_load((uint32_t)gSlot);
+    }
+    msg.cmd                           = eMsgCmdLoadPatch;
+    msg.bankLocationPerfData.bank     = next / NUM_LOCATIONS_PER_BANK;
+    msg.bankLocationPerfData.location = next % NUM_LOCATIONS_PER_BANK;
+    msg.bankLocationPerfData.isPerf   = isPerf;
+    msg_send(&gToUsbThread, &msg);
+    target                            = BANK_ORIGIN(msg.bankLocationPerfData.bank, msg.bankLocationPerfData.location);
+    asked                             = get_time_ms();
+    return true;
+}
+
+// notes §17
+void file_menu_step(int32_t direction) {
+    bool         isPerf               = (gGlobalSettings.perfMode == 1);
+    const char * from                 = file_menu_saved_path(isPerf);
+    uint32_t     position             = 0;
+    char         next[FILE_PATH_SIZE] = {0};
+
+    if (gDeviceOpInProgress > 0) {
+        return;    // the one before is still going in
+    }
+
+    if ((from == NULL) && device_ready()) {
+        if (step_bank_position(isPerf, &position) == false) {    // from none, Next is the first and Prev the last
+            position = (direction > 0) ? (((isPerf ? NUM_PERF_BANKS : NUM_PATCH_BANKS) * NUM_LOCATIONS_PER_BANK) - 1u) : 0u;
+        }
+
+        if (step_bank(isPerf, position, direction)) {
+            return;
+        }
+    }
+
+    for (uint32_t i = 0; (from == NULL) && (i < recent_files_count()); i++) {
+        from = file_name_is_kind(recent_files_path(i), isPerf) ? recent_files_path(i) : NULL;
+    }
+
+    if (from == NULL) {
+        file_menu_open_patch();
+    } else if (file_menu_next_file(from, isPerf, direction, true, next)) {
+        file_menu_open_path(next);
+    }
 }
 
 // notes §14 - which of the two a save in flight is writing. Set as the message is posted and read by

@@ -28,7 +28,6 @@ extern "C" {
 #include <stdio.h>
 #include <string.h>
 
-#include <dirent.h>
 #include <strings.h>
 #include "defs.h"           // this application's values for the shared defs
 #include "frontPanel.h"
@@ -852,43 +851,13 @@ static const char * picked_path(void) {
 }
 
 static bool pick_step(int32_t direction) {
-    const char *    ending                 = perf_mode() ? ".prf2" : ".pch2";
-    char            folder[FILE_PATH_SIZE] = {0};
-    char            best[FILE_PATH_SIZE]   = {0};
-    char *          at                     = NULL;
-    char            name[FILE_PATH_SIZE]   = {0};
-    DIR *           dir                    = NULL;
-    struct dirent * entry                  = NULL;
+    char next[FILE_PATH_SIZE] = {0};
 
-    COPY_STRING(folder, picked_path());
-    at  = strrchr(folder, '/');
-    at  = (at == NULL) ? strrchr(folder, '\\') : at;
-
-    if (at == NULL) {
+    if (!file_menu_next_file(picked_path(), perf_mode(), direction, false, next)) {
         return false;
     }
-    COPY_STRING(name, at + 1);
-    *at = '\0';
-    dir = opendir(folder);
-
-    if (dir == NULL) {
-        return false;
-    }
-
-    while ((entry = readdir(dir)) != NULL) {
-        size_t length = strlen(entry->d_name);
-
-        if ((entry->d_name[0] == '.') || (length <= 5u) || (strcasecmp(entry->d_name + length - 5u, ending) != 0)) {
-            continue;
-        }
-
-        if (((strcasecmp(entry->d_name, name) * direction) > 0) && ((best[0] == '\0') || ((strcasecmp(entry->d_name, best) * direction) < 0))) {
-            COPY_STRING(best, entry->d_name);
-        }
-    }
-    closedir(dir);
-
-    return (best[0] != '\0') && (snprintf(gFrontPanelPick, FILE_PATH_SIZE, "%s/%s", folder, best) < FILE_PATH_SIZE);
+    COPY_STRING(gFrontPanelPick, next);
+    return true;
 }
 
 static void pick_move(int32_t steps) {

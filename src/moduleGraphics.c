@@ -1254,7 +1254,7 @@ static double fed_dial_x(tModule * module, tRectangle jack) {
 // notes §109 - the level at an audio socket, as a ring round it: what the engine plays there, or for an
 // input what reaches it down its cable
 #define SIGNAL_RING_WIDTH    (3.0)
-#define SIGNAL_RING_STEPS    (12u)
+#define SIGNAL_RING_STEPS    (SIGNAL_METER_YELLOW + 1u)    // the last is the clip mark
 
 bool signal_meter_value(tModule * module, uint32_t connectorIndex, uint32_t * value) {
     tCableNode node = {0};
@@ -1274,6 +1274,17 @@ bool signal_meter_value(tModule * module, uint32_t connectorIndex, uint32_t * va
     return sound_engine_output_meter(module->key.location, node.moduleIndex, node.ioCount, value);
 }
 
+// the lit part of a ring between two steps of its scale, or none
+static void render_signal_arc(tCoord centre, double inner, double outer, double from, double to, tRgb colour) {
+    double start = value_to_angle(0, SIGNAL_RING_STEPS + 1u);
+    double step  = (value_to_angle(SIGNAL_RING_STEPS, SIGNAL_RING_STEPS + 1u) - start) / (double)SIGNAL_RING_STEPS;
+
+    if (to > from) {
+        set_rgb_colour(colour);
+        render_ring_part_angle(moduleArea, centre, inner, outer, start + (from * step), start + (to * step), 24);
+    }
+}
+
 static void render_signal_ring(tRectangle jack, bool isOutput, tModule * module, uint32_t connectorIndex) {
     static const tRgb kTrack = {0.16, 0.16, 0.17};
     uint32_t          value  = 0;
@@ -1284,22 +1295,20 @@ static void render_signal_ring(tRectangle jack, bool isOutput, tModule * module,
     tCoord            centre = {jack.coord.x + (jack.size.w / 2.0), jack.coord.y + (jack.size.h / 2.0)};
     double            inner  = (jack.size.w / 2.0) + (isOutput ? 1.4 : 0.6);   // clear of a square socket's corners
     double            outer  = inner + SIGNAL_RING_WIDTH;
-    uint32_t          level  = value & 0x0fu;
-    bool              clip   = (level >= 12u) || ((value & 0x40u) != 0u);
-
-    if (clip) {
-        level = 12u;
-    }
+    double            level  = (double)(value & ~SIGNAL_METER_CLIP) / (double)SIGNAL_METER_FINE;
+    double            green  = (double)SIGNAL_METER_GREEN;
+    double            yellow = (double)SIGNAL_METER_YELLOW;
     double            start  = value_to_angle(0, SIGNAL_RING_STEPS + 1u);
-    double            lit    = value_to_angle(level, SIGNAL_RING_STEPS + 1u);
     double            end    = value_to_angle(SIGNAL_RING_STEPS, SIGNAL_RING_STEPS + 1u);
 
     set_rgb_colour(kTrack);
     render_ring_part_angle(moduleArea, centre, inner - 0.4, outer + 0.5, start - 4.0, end + 4.0, 24);
 
-    if (level > 0u) {
-        set_rgb_colour(clip ? (tRgb)RGB_RED_7 : ((level > 7u) ? (tRgb)RGB_YELLOW_7 : (tRgb)RGB_GREEN_7));
-        render_ring_part_angle(moduleArea, centre, inner, outer, start, lit, 24);
+    render_signal_arc(centre, inner, outer, 0.0, fmin(level, green), (tRgb)RGB_GREEN_7);
+    render_signal_arc(centre, inner, outer, green, fmin(level, yellow), (tRgb)RGB_YELLOW_7);
+
+    if ((value & SIGNAL_METER_CLIP) != 0u) {
+        render_signal_arc(centre, inner, outer, yellow, (double)SIGNAL_RING_STEPS, (tRgb)RGB_RED_7);
     }
 }
 

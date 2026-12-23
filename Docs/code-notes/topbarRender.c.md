@@ -62,7 +62,7 @@ same frame, so the button lights with it. The slot buttons are lit the same way,
 
 CT (2026-10-11): once a patch holds anything the G2 cannot play - an engine-only module such as the Sampler,
 or a 2-Out sent to Out 5/6 and above (moduleResourcesAccess.c notes §7) - the top bar says so in red, on
-the first group's top row, and the warning goes when they do. It is the test that decides
+the second group's top row, and the warning goes when they do. It is the test that decides
 .pchx/.prfx (patchWrite.c notes §2, §3), over all four slots, made every frame: what the G2 is sent leaves
 those things out, so the G2 is not playing the whole patch.
 
@@ -88,13 +88,18 @@ different lines. They are now in six groups between dividers, on three rows (y 7
 
 | Group | Row 1 | Row 2 | Row 3 |
 |---|---|---|---|
-| The patch | Online, Tx/Rx, Not G2, the levels | Patch/Perf Mode, the performance's name | the patch's name, its category |
-| What plays | Slot A-D | Variation 1-8, Init | Voices, Poly/Mono/Legato |
+| The patch | Online, Tx/Rx, Patch/Perf Mode, the levels | <, >, Load, the performance's name | the patch's name, its category |
+| What plays | Slot A-D, Not G2 | Variation 1-8, Init | Voices, Poly/Mono/Legato |
 | Load | Cycles, Mem | VA | FX |
 | View | Module Bar, Panel | Cables: Hide, Dim | the cable colours, I/O (the lamps round the sockets) |
 | Volume, Clock | the name and value | the dial | the clock's Run/Stop |
 | Morphs | the name and value | the dial | the source |
 
 Volume and Clock are drawn as the morph groups are (`render_morph_groups()`): name, value, a 24-unit dial, a button
-under it, all at the same heights. A control's place is its row in `topbarControls.def`; the labels, the dividers and
+under it, all at the same heights.
+
+<, > and Load (CT, 2026-12-23, as the other plug-ins have) stand over the patch's name and beside the performance's, whichever
+the mode steps: menuActions.c notes §17. Load opens a file, or with a G2 connected offers its banks too.
+
+ A control's place is its row in `topbarControls.def`; the labels, the dividers and
 the load table have theirs at the top of topbarRender.c. A new control goes in the group it belongs to, on a row.
