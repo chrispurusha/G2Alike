@@ -2,6 +2,9 @@
 
 A MacOS GUI editor for the Nord G2 modular synthesiser, with an optional clean-room sound-engine reproduction inspired by the hardware.
 
+**The easiest way to install it is with [ChrisPurushaInstaller](https://github.com/chrispurusha/ChrisPurushaInstaller)**, for macOS and Windows. That also keeps it up to date, and can remove it.
+Every download, the Linux version included, is on the [releases page](https://github.com/chrispurusha/G2Alike/releases).
+
 ## Working with LLMs
 
 Development started as a solo project. As the project has evolved, I've recently incorporated LLM-assisted development into the workflow, using it as a tool for research, coding, debugging, and experimentation.

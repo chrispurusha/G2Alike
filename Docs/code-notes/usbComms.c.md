@@ -826,7 +826,7 @@ through to the length and CRC checks. The interrupt reads stay 16 bytes, so one 
 ## 80. At most 32 KB to the G2 in one message (`G2_MAX_SEND_BYTES`, `fits_g2_message()`)
 
 A message to the G2 larger than about 32 KB breaks it: slots come back named "Error", and it may stop answering until
-it is switched off and on. Clavia's own editor fails the same way. Messages FROM the G2 of that size are fine, so a bank
+it is switched off and on. Messages FROM the G2 of that size are fine, so a bank
 backup can hold an entry that cannot be sent back. Found by another editor's hardware tests (NordModularG2-Editor,
 2026-11). `send_message()` refuses anything over 32768 bytes (length word and CRC included), so no path can send one.
 The only sender that comes near is bank restore, which puts a whole performance in one message: there
