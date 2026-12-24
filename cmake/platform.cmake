@@ -25,13 +25,11 @@ if(WIN32)
     find_package(Threads REQUIRED)    # winpthreads: the code is pthreads throughout
     list(APPEND G2_PLATFORM_LIBS PkgConfig::G2_DEPS Threads::Threads opengl32 winmm)
 
-    # The files that talk to CoreAudio and CoreMIDI, swapped for Windows ones as they are written
+    # The application's files that talk to CoreAudio and CoreMIDI, swapped for Windows ones as they are written
     # (platform/windows/, plan step 3). Until then the stubs keep the editor building and running silent.
     set(G2_WINDOWS_SWAPS
         src/audioOutput.c               platform/windows/audioOutputWin.c
         src/midiInput.c                 platform/windows/midiInputWin.c
-        ${SYNTHLIB_DIR}/src/synthlibMidi.c     platform/windows/synthlibMidiWin.c
-        ${SYNTHLIB_DIR}/src/synthlibMidiPorts.c platform/windows/synthlibMidiPortsWin.c
     )
     list(LENGTH G2_WINDOWS_SWAPS swapCount)
     math(EXPR lastPair "${swapCount} - 1")
@@ -99,12 +97,10 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     pkg_get_variable(G2_USB_INCLUDE libusb-1.0 includedir)
     list(APPEND G2_PLATFORM_INCLUDES ${G2_USB_INCLUDE}/libusb-1.0 ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
-    # CoreMIDI's files: SynthLib's ALSA ones are in the list already (empty off Linux); src/midiInput.c has its own branch.
+    # SynthLib's MIDI files for every platform are in the list, each empty off its own; src/midiInput.c has its own branch.
     # CoreAudio's: the miniaudio output the Windows build uses, here through PulseAudio (PipeWire) or ALSA
     list(REMOVE_ITEM G2_SOURCES
         src/audioOutput.c
-        ${SYNTHLIB_DIR}/src/synthlibMidi.c
-        ${SYNTHLIB_DIR}/src/synthlibMidiPorts.c
         ${SYNTHLIB_DIR}/src/synthlibFontLinux.c    # named below, whether or not gen-cmake has listed it
     )
     list(APPEND G2_PLATFORM_SOURCES

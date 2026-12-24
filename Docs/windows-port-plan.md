@@ -129,8 +129,8 @@ there is compiled into the Mac application too.
 -Werror off) and runs: the window opens and the menu bar and top bar draw. Not yet compared against the Mac
 with a loaded patch.
 
-- `platform/windows/`: `audioOutputWin.c`, `midiInputWin.c`, `synthlibMidiWin.c`, `synthlibMidiPortsWin.c` -
-  silent stubs that read and write the Mac's pref keys; `miscWin.c` - `setup_main_menu` does the Mac's prefs
+- `platform/windows/`: `audioOutputWin.c`, `midiInputWin.c` (and until 2026-12-24 two MIDI output stubs, now
+  SynthLib's own `synthlibMidiWin.c` and `synthlibMidiPortsWin.c`) - silent stubs that read and write the Mac's pref keys; `miscWin.c` - `setup_main_menu` does the Mac's prefs
   and settings loading, mouse state via `GetAsyncKeyState`, sleep/wake still a stub; `winCompat.h` -
   force-included (`SIGBUS`, two-argument `mkdir`, `GL_MULTISAMPLE`, `GL_CLAMP_TO_EDGE`).
 - `cmake/platform.cmake`: `src/` on the include path, the forced include, `_POSIX_THREAD_SAFE_FUNCTIONS`

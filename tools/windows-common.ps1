@@ -120,7 +120,7 @@ function Build-Libusb($t) {
 # A zsh array from one of the Mac scripts: its quoted paths that start from a variable, the variables filled in
 function Read-ZshArray($file, $name, $vars) {
     $text = Get-Content $file -Raw
-    $body = [regex]::Match($text, '(?ms)^' + [regex]::Escape($name) + '=\(\s*$(.*?)^\)').Groups[1].Value
+    $body = [regex]::Match($text, '(?ms)^' + [regex]::Escape($name) + '=\([ \t]*(?:#[^\n]*)?$(.*?)^\)').Groups[1].Value
     $lines = ($body -split "`n") | Where-Object { $_ -notmatch '^\s*#' }    # every path on a line, not just the first
     foreach ($m in [regex]::Matches(($lines -join "`n"), '"(\$[^"]+)"')) {
         $p = $m.Groups[1].Value

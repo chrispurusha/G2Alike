@@ -1,26 +1,8 @@
 #!/bin/zsh
 
-# To run: ./do-uncrustify
-#
-# Formats this project's sources, the shared SynthLib checkout and the sound engine in G2AlikeMaths beside it.
-# SynthLib changes land in that checkout, so they are
-# reviewed and committed in the SynthLib repo, not this one.
+# Formats this project's sources by SynthLib's uncrustify.cfg. SynthLib is formatted from its own folder.
 
-setopt null_glob
+cd ${0:a:h}
+source "${SYNTHLIB_DIR:-../SynthLib}/tools/doUncrustify.zsh"
 
-for dir in src ../SynthLib/src ../G2AlikeMaths/engine; do
-    if [[ ! -d $dir ]]; then
-        echo "skipping $dir - not found"
-        continue
-    fi
-
-    files=($dir/*.h $dir/*.c $dir/*.cpp $dir/*.mm)
-
-    if (( ${#files} == 0 )); then
-        echo "skipping $dir - no sources"
-        continue
-    fi
-
-    echo "uncrustify: $dir (${#files} files)"
-    uncrustify -c uncrustify.cfg --no-backup $files
-done
+format_sources src ../G2AlikeMaths/engine

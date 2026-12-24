@@ -193,7 +193,7 @@ PROTOCOL AND SECOND OPINIONS (each is a code comment needing hardware or a manua
 - (needs the G2) Morph limits: reportedly at most 25 distinct parameters morphed per variation (one in several groups counts once), and some parameters (mode switches, MIDI channels, Vocoder bands) not morphable at all - G2Alike assigns past both; find what the G2 does, then block (2026-12-08)
 - (needs the G2) Morph-range writes made by a structural edit go one by one, unacked (COMMAND_WRITE_NO_RESP); send them inside the edit's own acked frame instead, as with the Mutator's variation dump (2026-12-08)
 - (needs the G2) SET_PARAM_MODE 0x3E's second byte is reportedly the SHIFT state: 1 makes patch->perf build a new performance from the slot patches, perf->patch keep its patches - check what send_perf_mode_change() sends and offer both (2026-12-08)
-- Fx-In (type 127) may belong in the FX area only: check G2Demo's per-type area mask before restricting the palette (no hardware needed; 2026-12-08)
+- Fx-In (type 127) may belong in the FX area only: check the per-type area mask before restricting the palette (no hardware needed; 2026-12-08)
 
 PLUG-IN (VST3 AND AU)
 - MIDI out from NoteSend, CtrlSend, PCSend, NoteZone and Automate (the last three silent without it) on This and channels 1-16; CtrlRcv gets no CCs in the plug-in (reference §62.2): they leave the G2 by MIDI; the VST3 has a MIDI Out bus for it (SynthLib wantsMidiOut), the app a CoreMIDI output
