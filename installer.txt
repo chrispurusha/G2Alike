@@ -1,0 +1,4 @@
+# What ChrisPurushaInstaller offers from this repository: app or plugin|name|group|what it is.
+# Read from the main branch and at each release; see Docs/adding-products.md in that repository.
+app|G2Alike|Applications|Editor for the Nord Modular G2, which also plays its patches itself.
+plugin|G2Alike|Instruments and effects|Plays Nord Modular G2 patches and performances, with the editor inside.
