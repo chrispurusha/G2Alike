@@ -83,9 +83,11 @@ set(G2_SOURCES
     "${SYNTHLIB_DIR}/src/synthlibSimpleWindow.c"
     "${SYNTHLIB_DIR}/src/synthlibTap.c"
     "${SYNTHLIB_DIR}/src/synthlibUpdate.c"
+    "${SYNTHLIB_DIR}/src/synthlibUpdateLinux.c"
     "${SYNTHLIB_DIR}/src/synthlibUpdateWin.c"
     "${SYNTHLIB_DIR}/src/synthlibVersion.c"
     "${SYNTHLIB_DIR}/src/synthlibWindow.c"
+    "${SYNTHLIB_DIR}/src/typedValue.c"
     "${SYNTHLIB_DIR}/src/utils.c"
     "${SYNTHLIB_DIR}/src/utilsGraphics.c"
     src/appMenuBar.c

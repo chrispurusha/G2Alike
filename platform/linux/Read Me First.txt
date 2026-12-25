@@ -66,8 +66,7 @@ HOW FAR IT HAS BEEN TRIED
 The ARM build has been run in a virtual machine. The Intel and AMD build is made
 from the same source but has not been run yet. The editor
 has read a G2 and changed its dials over USB. The plug-in has been opened, saved
-and closed in REAPER; playing a patch in it has not been checked. Check for Updates does not work on
-Linux yet.
+and closed in REAPER; playing a patch in it has not been checked.
 
 LICENCES
 
