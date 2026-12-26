@@ -45,10 +45,10 @@ SOURCES=(
     "$HERE/../SynthLib/build/libSynthLib.a"
 )
 
-# An older engine, for do-regress-check, has no such file
-if [[ -f "$G2AM/engine/samplerSmooth.c" ]]; then
-    SOURCES+=("$G2AM/engine/samplerSmooth.c")
-fi
+# An older engine, for do-regress-check, has not all of these
+for f in samplerGrain.c samplerSmooth.c; do
+    [[ -f "$G2AM/engine/$f" ]] && SOURCES+=("$G2AM/engine/$f")
+done
 
 "$HERE/../SynthLib/do-build" >/dev/null
 

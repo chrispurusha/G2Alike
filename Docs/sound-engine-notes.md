@@ -3767,6 +3767,8 @@ rather than circling the loop, which it only does once the loop has been reached
 
 ## 213f. The Sampler's grains start in phase, and Spray scatters them (2026-10-11, CT)
 
+(How a grain finds its place is §213h's since 2026-12-26: it is searched for, and `sampler_cycle()` is gone.)
+
 CT asked for smoother transitions between grains. Two grains overlapping out of phase partly cancel through
 each crossfade, which with a pitched sample is a flutter at the grain rate. Now a grain that starts again
 (`sampler_grain_start()`) is placed a whole number of the recording's cycles from where the other grain is
@@ -3793,7 +3795,8 @@ to eight rows: Speed and Grain at the top, Spray under them.
 ## 213g. The Sampler's Stretch (2026-12-26, CT)
 
 CT asked for a better time-stretch than the grains. `Stretch` (param 19, a menu beside Spray) chooses what Speed uses:
-- **Grain** (0, the default, and what a patch from before has): §213b's two grains, unchanged to the bit.
+- **Grain** (0, the default, and what a patch from before has): §213b's two grains. They were left alone here and changed the same day, in §213h.
+- **Cloud** (6): many scattered grains, §213i.
 - **Auto, Drums, Solo, Tonal, Pad** (1-5): the smooth stretch, SynthLib's own (`synthlibStretch.c`; its notes say how it works
   and what each kind of sound gets). Auto listens to the zone and chooses between a short frame and a long one.
 
@@ -3807,8 +3810,19 @@ stretchers a voice take the pieces by turns and join in the last 5 ms before an 
 so nothing happens at its end.
 
 WHAT IT COSTS. Two stretchers a voice, 0.85 MB each, made when the patch is built and kept for the slot; the audio thread asks for no memory. Zones
-are looked over then too, 5 ms for a minute of sound. A patch with no smooth Sampler pays nothing. Sixteen voices on an M4: 2-3% of a core, 1% for the
-grains; but the work comes a frame at a time, and voices struck together have theirs together: 16-26% of a 64-sample block, 47% on Pad.
+are looked over then too, 5 ms for a minute of sound. A patch with no smooth Sampler pays nothing. Sixteen voices on an M4, a chord struck together:
+a third of a core on average, against a tenth for the grains. The work comes a frame at a time, and the first frames are the dearest, so each voice
+waits a part of a quarter of a frame of its own before it sets off (`wait_of()`); till then it plays as recorded, which it would there in any case. Voice 0
+does not wait. The worst 64-sample block of that chord, in percent of its time, on three sounds:
+
+| | All at once | Each its own wait |
+|---|---|---|
+| Auto | 156-269 | 65-84 |
+| Drums | 141-172 | 62-84 |
+| Pad | 381-579 | 92-191 |
+
+So sixteen Pad voices, and sometimes Solo or Tonal, still want a block of 128 or more. (The first figures here, 16-26% and 47%, were of ONE voice: the test's
+patch was mono.)
 
 MEASURED offline against sounds made at the slower speed in the first place (mean error of the spectrum in dB, three window lengths; least is best):
 
@@ -3825,6 +3839,47 @@ MEASURED offline against sounds made at the slower speed in the first place (mea
 
 The grains were at their default 60 ms. Changes of Speed and Stretch in mid note, twenty of them over three looped sounds, left no step larger than
 the sound's own.
+
+## 213h. Grains that join where they fit (2026-12-26, CT)
+
+CT: the granulising "isn't great". Three things were wrong with §213b's two grains, and all three are changed for Grain, reverse and Spray alike:
+- **Where a grain begins.** Whole cycles of the zone's root (§213f) suit one steady note and nothing else. Now the place is searched for
+  (`sampler_grain_match()`): within 15 ms or a quarter of a grain of where it should be, where the sound is most like what the other grain is about to play.
+  First roughly, eight frames to a point, then to the frame, then between frames. Near equals go to the nearer.
+- **The level between two.** Hann windows add to one, which holds the level of two sounds alike and drops 3 dB halfway between two that are not. How alike they are is
+  known from the search, so the pair is raised by as much as they lose. At either end of a window it changes nothing, so it can change there.
+- **Reading between samples**: four samples (Catmull-Rom), not a straight line between two.
+
+This CHANGES how a patch from before sounds wherever its grains play. At x1 with no Spray it is still the plain read, to the bit.
+
+Mean error of the spectrum in dB, as in §213g's table, grains at 60 ms:
+
+| | x0.5 before | now | x0.25 before | now |
+|---|---|---|---|---|
+| Kick | 7.3 | 6.9 | 9.5 | 8.4 |
+| Snare | 8.2 | 7.9 | 9.3 | 8.7 |
+| Hats | 12.2 | 12.8 | 15.7 | 15.2 |
+| Bass | 8.1 | 5.6 | 10.3 | 6.8 |
+| Chord | 8.0 | 5.1 | 8.8 | 6.0 |
+| Pad | 10.3 | 7.7 | 10.7 | 8.1 |
+| Lead | 6.1 | 4.3 | 8.4 | 6.6 |
+| Drums and chords | 6.9 | 6.6 | 7.6 | 6.9 |
+
+Hats at half speed are a little worse: there is nothing in noise to line up. For a stretch that should not be heard, §213g is still far nearer.
+No two voices' grains begin together, so their searches do not either: sixteen voices' worst 64-sample block is 15% of its time.
+
+## 213i. Stretch on Cloud (2026-12-26, CT)
+
+Many overlapping grains for a sound that is meant to be heard as one (`sampler_cloud_step()`). Each is Grain long, give or take a quarter, reads at the key's pitch from a
+place scattered round the playhead, and is panned by chance. Nothing is lined up.
+- **Dens** (param 20): 2 to 16 grains at once, 2 x 8^(value/127), 85 being 8.
+- **Width** (param 21): how far apart they are panned; 0 leaves the recording's own picture.
+- **Spray** adds to the scatter; at 0 it is still a quarter of a grain either side, or the grains would beat together.
+- **Speed** moves the playhead as ever, and on Stop the cloud holds where it is and goes on sounding. It plays at x1 too. Backwards, the grains read backwards.
+
+A note opens with one grain already at its loudest, so that it speaks at once. The level is divided by the square root of the windows' power: within 1 dB from 2 grains to 16, and of
+the plain read's, on a chord, a kick and drums with chords. Dens and Width do nothing on the other choices. They are kept in the node's `oscNoiseWidth` and `oscNoiseWidthMod`.
+At most 24 grains a voice; sixteen voices take a sixth of a core at the default Dens and a fifth to a quarter at the most, and no 64-sample block more than 31%.
 
 ## 214. The engine switches its own variations, G2 connected or not (`cc_to_slot()`)
 

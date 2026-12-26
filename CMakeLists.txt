@@ -151,6 +151,7 @@ set(G2_SOURCES
     ../G2AlikeMaths/engine/nordSample.c
     ../G2AlikeMaths/engine/noteStack.c
     ../G2AlikeMaths/engine/paramCurves.c
+    ../G2AlikeMaths/engine/samplerGrain.c
     ../G2AlikeMaths/engine/samplerSmooth.c
     ../G2AlikeMaths/engine/soundEngine.c
     ../G2AlikeMaths/engine/waveModels.c

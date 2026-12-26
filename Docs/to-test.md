@@ -3,6 +3,9 @@ G2Alike - TO TEST
 Built, not yet checked against real hardware or a real user session.
 Confirmed -> delete the line. Check failed -> move it to todo.md.
 
+- ***SAMPLER GRAINS AND CLOUD (2026-12-26)*** - sound-engine notes §213h, §213i. On a Sampler with Stretch on Grain, LISTEN at Speed 80 and 72, in reverse and with
+  Spray up: less flutter than before, most of all on chords, basses and pads. Click Stretch round to Cloud: many soft grains; Dens thickens it, Width spreads it, Speed on Stop holds it.
+  Play a 16-note chord on Auto and on Pad at a small buffer: no break-up on Auto; Pad may want 128 samples or more.
 - ***SAMPLER STRETCH (2026-12-26)*** - sound-engine notes §213g. On a Sampler, set Speed below or above x1, click Stretch (beside Spray) and
   choose Auto, or the kind of sound. LISTEN against Grain: drums keep one clean hit, held notes stop fluttering. Sweep Speed through x1 and Stop from a
   jack: no clicks. Old patches come up on Grain and sound as before. Checked offline only; heavy polyphony with small buffers not tried.
