@@ -805,6 +805,8 @@ typedef struct {
     uint32_t    colour;
     uint32_t    upRate;
     uint32_t    excludeFromMutation;
+    uint32_t    unknown1;                        // this and paramCount as tModule's, so an edit undone saves the same file
+    uint32_t    paramCount;
     char        name[CLAVIA_NAME_SIZE + 1];
     tParam      param[NUM_VARIATIONS_USB][MAX_NUM_PARAMETERS];
     uint32_t    mode[MAX_NUM_MODES];

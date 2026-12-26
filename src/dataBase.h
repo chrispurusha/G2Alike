@@ -53,6 +53,7 @@ void database_delete_modules_by_slot(uint32_t slot);
 tCable * get_cable_slot(uint32_t slot, uint32_t location, uint32_t index);
 tCable * get_cable(tCableKey key);
 void write_cable(tCableKey key, tCable * cable);
+void write_cable_at(tCableKey key, tCable * cable, uint32_t place);
 void delete_cable(tCableKey key);
 void dump_cables(void);
 void database_clear_cables(void);

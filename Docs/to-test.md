@@ -4,6 +4,10 @@ Built, not yet checked against real hardware or a real user session.
 Confirmed -> delete the line. Check failed -> move it to todo.md.
 
 - ***SYNC RESTARTS EACH WAVE AT ITS OWN POINT (2026-12-23)*** - reference §6.6, §40.4, revert record rows 195-196. Checked against the reference model only. Hear on the G2 and the engine: Basslines FM4 (was "not as bright"), DXBass FM4, OctaveOrgan FM4, and the drums in Select120
+- ***UNDO PUTS BACK EVERYTHING (2026-12-25)*** - undo notes §3, §13, §15. Undoing a delete left the rest of a chain
+  of input-to-input cables white; undoing Replace with left the modules a taller one had pushed down where they were;
+  redoing a paste could give wrong rates and cable colours. Delete, cut, paste, connect, disconnect, break and replace
+  now go back and forward to the byte offline. NOT with a G2: that its own cables and positions follow.
 - ***UNDO FOR EVERY EDIT (2026-12-22)*** - undo notes §8-§14. Checked offline: dials, morphs, volume, tempo, settings, add, delete, cables, paste, New Patch, opening files. NOT with a G2: that it follows each undo, and that its own replies do not empty the history. Not tried at all: dragging modules, Replace, notes, names, preset and sample choice, linked variations, Mutator, +/- nudges, front panel, Cmd-Z in the plug-in and in a host.
 - ***SEPARATE ZOOM FOR VOICE AND FX (2026-12-22)*** - splitView notes §14. Checked offline in the application; the plug-in's editor has not been looked at.
 - ***BUILDING BLOCKS PANEL (2026-12-22)*** - blocksPanel notes. Tools > Building Blocks: choose a folder, search, star, edit tags and notes, drag a block onto the patch, double-click, Insert, undo. Checked offline through the backdoor over six blocks; NOT tried by hand, nor in the plug-in, where moving any floating panel by its title bar is new too

@@ -24,7 +24,9 @@ snapshot serves delete-undo, create-redo and the clipboard, which is why it is a
 rather than a private struct.
 
 `recreate_module()` must also set `modeCount` and `actualParamCount`: they say how many of each a saved file writes. Until
-2026-12-22 it did not, so a patch saved after undoing a delete had lost that module's modes and morphs.
+2026-12-22 it did not, so a patch saved after undoing a delete had lost that module's modes and morphs. The record's six unknown
+bits, the number of dials the file gave and the order of the MIDI controller table come back too, so the file is the same to
+the byte. Replacing a module also records what a taller one pushed down (until 2026-12-25 undo left it there).
 
 ## 4. `apply_midi_cc()`
 
@@ -95,9 +97,19 @@ Adding or deleting a module or cable makes `update_module_up_rates()` work out e
 modules the edit never touched, and the cables from them. Those changes are an entry of their own in the same step. While
 undo is putting things back the calculation is skipped (`undo_applying()`), or it would overrule the rates being restored.
 
+A paste is recorded with the rates its modules and the colours its cables ended with, not those on the clipboard: redoing it happens after the rates
+were put back, when the modules are not there yet.
+
 ## 14. What has no undo
 
 Not edits to the sound: the split position, zoom, cable visibility, the slot and variation shown, clock run and stop, and
 buttons that act only while held. Bank Store, Delete and Restore write to the G2's memory and cannot be taken back.
 Mutator auditions are undone by not keeping them. Changing between patch and performance mode, and loading a performance
 from a bank, clear the history.
+
+## 15. The cables a delete leaves behind
+
+A delete records every cable of its location, not only those of the modules that go. Deleting a module that feeds a chain of
+input-to-input cables leaves the rest of the chain with no source, and it turns white; those cables are not the module's own, so
+until 2026-12-25 undoing the delete left them white. Undo writes back the cables the delete took, each in the place it had in the
+list (`write_cable_at()`), and only recolours the others.

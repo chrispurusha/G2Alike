@@ -50,6 +50,7 @@ typedef struct {
     uint32_t toIoCount;
     uint32_t linkType;
     uint32_t colour;
+    uint32_t place;            // in the location's list, so a saved file keeps its order
 } tUndoCableEntry;
 
 // A knob or global knob assignment, paired with the position it occupied — the position is what a
@@ -78,6 +79,8 @@ typedef struct {
     tUndoGlobalKnobEntry globalKnobs[MAX_NUM_KNOBS];
     uint32_t             controllerCount;
     tController          controllers[MAX_NUM_CONTROLLERS];
+    uint32_t             tableCount;                      // the slot's whole table, for its order
+    tController          table[MAX_NUM_CONTROLLERS];
 } tUndoDeletePayload;
 
 // notes §1
@@ -650,6 +653,8 @@ static void snapshot_module(tModule * mod, tClipboardModule * cm) {
     cm->colour              = mod->colour;
     cm->upRate              = mod->upRate;
     cm->excludeFromMutation = mod->excludeFromMutation;
+    cm->unknown1            = mod->unknown1;
+    cm->paramCount          = mod->actualParamCount;
     COPY_STRING(cm->name, mod->name);
 
     if (sampler_file(mod->key) != NULL) {
@@ -700,6 +705,8 @@ void undo_push_delete_selection(void) {
     p->knobCount       = 0;
     p->globalKnobCount = 0;
     p->controllerCount = 0;
+    p->tableCount      = gControllerCount[slot];
+    memcpy(p->table, gControllerArray[slot].controller, sizeof(p->table));
 
     // Every knob, global knob and MIDI CC assignment naming a module that is about to go. The delete
     // releases all three (clear_assignments_for_module()), so without this an undone Cut brought the
@@ -745,36 +752,21 @@ void undo_push_delete_selection(void) {
         snapshot_module(mod, &p->modules[p->moduleCount++]);
     }
 
-    // Snapshot all cables that touch any selected module
+    // Every cable here, not only the selection's: the delete turns what it leaves unfed white. notes §15
     for (uint32_t i = 0; i < MAX_NUM_CABLES; i++) {
-        tCable *          cable   = get_cable_slot(slot, location, i);
+        tCable *          cable = get_cable_slot(slot, location, i);
 
         if (!cable || !cable->active) {
             continue;
         }
-        bool              fromSel = false;
-        bool              toSel   = false;
-
-        for (uint32_t si = 0; si < gSelection.count; si++) {
-            if (gSelection.keys[si].index == cable->key.moduleFromIndex) {
-                fromSel = true;
-            }
-
-            if (gSelection.keys[si].index == cable->key.moduleToIndex) {
-                toSel = true;
-            }
-        }
-
-        if (!fromSel && !toSel) {
-            continue;
-        }
-        tUndoCableEntry * ce      = &p->cables[p->cableCount++];
+        tUndoCableEntry * ce    = &p->cables[p->cableCount++];
         ce->fromIndex   = cable->key.moduleFromIndex;
         ce->fromIoCount = cable->key.connectorFromIoCount;
         ce->toIndex     = cable->key.moduleToIndex;
         ce->toIoCount   = cable->key.connectorToIoCount;
         ce->linkType    = cable->key.linkType;
         ce->colour      = cable->colour;
+        ce->place       = i;
     }
 
     // Shrink cable allocation to actual usage
@@ -807,6 +799,44 @@ void undo_push_move(uint32_t slot, uint32_t location, tUndoMoveEntry * entries, 
     stack_push(eUndoCmdMove, p);
 }
 
+// The module pasted from the clipboard's origIndex, or -1
+static int32_t pasted_index(const tUndoPastePayload * p, uint32_t origIndex) {
+    for (uint32_t i = 0; (p->clipModules != NULL) && (i < p->clipModuleCount) && (i < p->pastedCount); i++) {
+        if (p->clipModules[i].origIndex == origIndex) {
+            return (int32_t)p->pastedKeys[i].index;
+        }
+    }
+
+    return -1;
+}
+
+// notes §13
+static void keep_pasted_colours(tUndoPastePayload * p) {
+    for (uint32_t i = 0; i < p->clipCableCount; i++) {
+        tClipboardCable * cc    = &p->clipCables[i];
+        int32_t           from  = pasted_index(p, cc->fromOrigIndex);
+        int32_t           to    = pasted_index(p, cc->toOrigIndex);
+
+        if ((from < 0) || (to < 0)) {
+            continue;
+        }
+        tCableKey         key   = {0};
+        key.slot                 = p->slot;
+        key.location             = p->location;
+        key.moduleFromIndex      = (uint32_t)from;
+        key.connectorFromIoCount = cc->fromIoCount;
+        key.linkType             = cc->linkType;
+        key.moduleToIndex        = (uint32_t)to;
+        key.connectorToIoCount   = cc->toIoCount;
+
+        const tCable *    cable = get_cable(key);
+
+        if (cable != NULL) {
+            cc->colour = cable->colour;
+        }
+    }
+}
+
 void undo_push_paste(uint32_t slot, uint32_t location,
                      uint32_t anchorCol, uint32_t anchorRow,
                      tModuleKey * pastedKeys, uint32_t pastedCount,
@@ -833,6 +863,14 @@ void undo_push_paste(uint32_t slot, uint32_t location,
 
         if (p->clipModules) {
             memcpy(p->clipModules, clipModules, clipModuleCount * sizeof(tClipboardModule));
+
+            for (uint32_t i = 0; (i < clipModuleCount) && (i < p->pastedCount); i++) {   // notes §13
+                tModule * mod = get_module(pastedKeys[i]);
+
+                if (mod != NULL) {
+                    p->clipModules[i].upRate = mod->upRate;
+                }
+            }
         }
     }
     p->clipCableCount  = clipCableCount;
@@ -843,6 +881,7 @@ void undo_push_paste(uint32_t slot, uint32_t location,
 
         if (p->clipCables) {
             memcpy(p->clipCables, clipCables, clipCableCount * sizeof(tClipboardCable));
+            keep_pasted_colours(p);
         }
     }
     p->displacedCount  = displacedCount < MAX_NUM_MODULES ? displacedCount : MAX_NUM_MODULES;
@@ -896,8 +935,9 @@ static void recreate_module(uint32_t slot, uint32_t location, tClipboardModule *
     module.colour                      = cm->colour;
     module.upRate                      = cm->upRate;
     module.excludeFromMutation         = cm->excludeFromMutation;
+    module.unknown1                    = cm->unknown1;
     module.modeCount                   = module_mode_count(cm->type);    // a file has only the modes and
-    module.actualParamCount            = module_param_count(cm->type);   // morphs these two count - notes §3
+    module.actualParamCount            = cm->paramCount;                 // morphs these two count - notes §3
     COPY_STRING(module.name, cm->name);
 
     tMessageContent msg      = {0};
@@ -910,6 +950,7 @@ static void recreate_module(uint32_t slot, uint32_t location, tClipboardModule *
     msg.moduleData.colour              = cm->colour;
     msg.moduleData.upRate              = cm->upRate;
     msg.moduleData.excludeFromMutation = cm->excludeFromMutation;
+    msg.moduleData.unknown1            = cm->unknown1;
     msg.moduleData.modeCount           = module_mode_count(cm->type);
 
     for (uint32_t m = 0; m < MAX_NUM_MODES; m++) {
@@ -971,6 +1012,16 @@ static void recreate_module(uint32_t slot, uint32_t location, tClipboardModule *
     }
 }
 
+static bool delete_took_cable(const tUndoDeletePayload * p, const tUndoCableEntry * ce) {
+    for (uint32_t i = 0; i < p->moduleCount; i++) {
+        if ((p->modules[i].origIndex == ce->fromIndex) || (p->modules[i].origIndex == ce->toIndex)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 static void apply_delete_undo(tUndoDeletePayload * p) {
     // Re-create all modules at their original indices
     for (uint32_t i = 0; i < p->moduleCount; i++) {
@@ -990,11 +1041,20 @@ static void apply_delete_undo(tUndoDeletePayload * p) {
         cableKey.moduleToIndex             = ce->toIndex;
         cableKey.connectorToIoCount        = ce->toIoCount;
 
+        if (!delete_took_cable(p, ce)) {
+            tCable * left = get_cable(cableKey);
+
+            if ((left != NULL) && (left->colour != ce->colour)) {
+                left->colour = ce->colour;
+                cable_send_message(eMsgCmdSetCableColour, p->slot, p->location, &cableKey, left->colour);
+            }
+            continue;
+        }
         tCable            cable    = {0};
         cable.key                          = cableKey;
         cable.colour                       = ce->colour;
         cable.active                       = true;
-        write_cable(cableKey, &cable);
+        write_cable_at(cableKey, &cable, ce->place);
 
         tMessageContent   msg      = {0};
         msg.cmd                            = eMsgCmdWriteCable;
@@ -1070,6 +1130,9 @@ static void apply_delete_undo(tUndoDeletePayload * p) {
         msg_send(&gToUsbThread, &msg);
     }
 
+    if (gControllerCount[p->slot] == p->tableCount) {
+        memcpy(gControllerArray[p->slot].controller, p->table, sizeof(p->table));   // the same assignments, in their old order
+    }
     update_module_up_rates();
     synthlib_request_redraw();
 }
@@ -1405,6 +1468,7 @@ static uint32_t snapshot_cables(uint32_t slot, uint32_t location, tUndoCableEntr
         entries[count].toIoCount   = cable->key.connectorToIoCount;
         entries[count].linkType    = cable->key.linkType;
         entries[count].colour      = cable->colour;
+        entries[count].place       = i;
         count++;
     }
 
@@ -1503,6 +1567,21 @@ void undo_commit_cable_edit(void) {
     stack_push(eUndoCmdCableEdit, p);
 }
 
+// The cables are the snapshot's by now, but one that was there all along may be in another place of the list. Only here:
+// the G2 keeps its own order
+static void settle_cable_places(uint32_t slot, uint32_t location, const tUndoCableEntry * entries, uint32_t count) {
+    for (uint32_t i = 0; i < count; i++) {
+        delete_cable(cable_key_from_entry(slot, location, &entries[i]));
+    }
+
+    for (uint32_t i = 0; i < count; i++) {
+        tCableKey key   = cable_key_from_entry(slot, location, &entries[i]);
+        tCable    cable = {.key = key, .colour = entries[i].colour, .active = true};
+
+        write_cable_at(key, &cable, entries[i].place);
+    }
+}
+
 // Drives the location's cables to the chosen snapshot: delete what the snapshot does not have,
 // then write what it does. Colour is carried in the snapshot rather than re-derived, so a
 // user's colour override survives undo just as the topology does.
@@ -1540,10 +1619,11 @@ static void apply_cable_edit(tUndoCableEditPayload * p, bool isUndo) {
         cable.key    = key;
         cable.colour = target[i].colour;
         cable.active = true;
-        write_cable(key, &cable);  // Updates the colour in place if the cable already exists
+        write_cable_at(key, &cable, target[i].place);  // Updates the colour in place if the cable already exists
         cable_send_message(cmd, p->slot, p->location, &key, cable.colour);
     }
 
+    settle_cable_places(p->slot, p->location, target, targetCount);
     update_module_up_rates();
     synthlib_request_redraw();
 }
@@ -1563,7 +1643,8 @@ static void apply_module_replace(tUndoModuleReplacePayload * p, bool isUndo) {
     module->colour              = image->colour;
     module->upRate              = image->upRate;
     module->excludeFromMutation = image->excludeFromMutation;
-    module->actualParamCount    = module_param_count(image->type);
+    module->unknown1            = image->unknown1;
+    module->actualParamCount    = image->paramCount;
     module->modeCount           = module_mode_count(image->type);
     COPY_STRING(module->name, image->name);
 

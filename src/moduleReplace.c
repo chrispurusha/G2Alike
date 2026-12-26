@@ -77,6 +77,8 @@ static void capture_module_image(const tModule * module, tClipboardModule * imag
     image->colour              = module->colour;
     image->upRate              = module->upRate;
     image->excludeFromMutation = module->excludeFromMutation;
+    image->unknown1            = module->unknown1;
+    image->paramCount          = module->actualParamCount;
     COPY_STRING(image->name, module->name);
 
     for (v = 0; v < NUM_VARIATIONS_USB; v++) {
@@ -109,7 +111,8 @@ static void restore_module_image(tModule * module, const tClipboardModule * imag
     module->colour              = image->colour;
     module->upRate              = image->upRate;
     module->excludeFromMutation = image->excludeFromMutation;
-    module->actualParamCount    = module_param_count(image->type);
+    module->unknown1            = image->unknown1;
+    module->actualParamCount    = image->paramCount;
     module->modeCount           = module_mode_count(image->type);
     COPY_STRING(module->name, image->name);
 
@@ -176,6 +179,7 @@ static bool remap_end(tModuleType oldType, tModuleType newType, tConnectorDir di
 static void remap_cables(tModuleKey key, tModuleType oldType, tModuleType newType) {
     tCable   doomed[MAX_NUM_CABLES];
     tCable   rebuilt[MAX_NUM_CABLES];
+    uint32_t place[MAX_NUM_CABLES];      // the ones kept stay where they were in the list
     uint32_t doomedCount  = 0;
     uint32_t rebuiltCount = 0;
     uint32_t i            = 0;
@@ -216,6 +220,7 @@ static void remap_cables(tModuleKey key, tModuleType oldType, tModuleType newTyp
         if (ok) {
             rebuilt[rebuiltCount]     = *cable;
             rebuilt[rebuiltCount].key = moved;
+            place[rebuiltCount]       = i;
             rebuiltCount++;
         }
     }
@@ -225,19 +230,21 @@ static void remap_cables(tModuleKey key, tModuleType oldType, tModuleType newTyp
     }
 
     for (i = 0; i < rebuiltCount; i++) {
-        write_cable(rebuilt[i].key, &rebuilt[i]);
+        write_cable_at(rebuilt[i].key, &rebuilt[i], place[i]);
     }
 }
 
 bool module_replace(tModuleKey key, tModuleType newType) {
-    tModule *        module  = get_module(key);
-    tModuleType      oldType = moduleTypeUnknown0;
+    tModule *        module         = get_module(key);
+    tModuleType      oldType        = moduleTypeUnknown0;
     tClipboardModule before;
     tClipboardModule after;
-    tMessageContent  msg     = {0};
-    uint32_t         m       = 0;
-    uint32_t         seen    = 0;
-    uint32_t         i       = 0;
+    tMessageContent  msg            = {0};
+    uint32_t         m              = 0;
+    uint32_t         seen           = 0;
+    uint32_t         i              = 0;
+    tUndoMoveEntry   displaced[MAX_NUM_MODULES];
+    uint32_t         displacedCount = 0;
 
     if ((module == NULL) || (newType >= moduleTypeMax)) {
         return false;
@@ -249,6 +256,7 @@ bool module_replace(tModuleKey key, tModuleType newType) {
         return false;
     }
     capture_module_image(module, &before);
+    displacedCount           = module_positions_snapshot(key.slot, key.location, displaced);
 
     // The cable bracket has to be open before anything moves: it snapshots the location's whole
     // cable set, and the undo entry this pushes carries only the module.
@@ -291,6 +299,9 @@ bool module_replace(tModuleKey key, tModuleType newType) {
         return false;
     }
     remap_cables(key, oldType, newType);
+
+    // What a taller module pushed down goes back up with it: the same click, so the same step
+    undo_push_move(key.slot, key.location, displaced, module_positions_changed(displaced, displacedCount));
 
     capture_module_image(module, &after);
     undo_push_module_replace(key, &before, &after);

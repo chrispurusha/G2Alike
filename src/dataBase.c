@@ -314,6 +314,18 @@ void write_cable(tCableKey key, tCable * cable) {
     }
 }
 
+// In the place it had, for undo; in the first free one if something else is there now
+void write_cable_at(tCableKey key, tCable * cable, uint32_t place) {
+    if (  (get_cable(key) == NULL) && (key.slot < MAX_SLOTS) && (key.location < (uint32_t)locationMax) && (place < MAX_NUM_CABLES)
+       && !gCable[key.slot][key.location][place].active) {
+        gCable[key.slot][key.location][place]        = *cable;
+        gCable[key.slot][key.location][place].key    = key;
+        gCable[key.slot][key.location][place].active = true;
+        return;
+    }
+    write_cable(key, cable);
+}
+
 void delete_cable(tCableKey key) {
     tCable * cable = get_cable(key);
 
