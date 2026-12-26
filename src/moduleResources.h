@@ -78,6 +78,7 @@ const char *        mixerPadStrMap[]                        = {"0dB", "-6dB", "-
 const char *        db12PadStrMap[]                         = {"+6dB", "0dB", "-6dB", "-12dB", NULL};
 const char *        db12BPadStrMap[]                        = {"0dB", "-6dB", "-12dB", NULL};
 const char *        gcStrMap[]                              = {"GC", "GC", NULL};
+const char *        samplerStretchStrMap[]                  = {"Grain", "Auto", "Drums", "Solo", "Tonal", "Pad", NULL}; // sound-engine-notes §213g
 const char *        kbStrMap[]                              = {"KB", "KB", NULL};
 const char *        sideChainStrMap[]                       = {"Side Chain", "Side Chain", NULL};
 const char *             // The Tune dial reads in whichever of these the Pitch Type selector is set to, which is why
@@ -2158,6 +2159,7 @@ const tParamLocation     paramLocationList[] = {
     {moduleTypeSampler,    paramTypeCommonDial,     {{ 60, -63}, { 7,  7}}, anchorBottomLeft,  "GrnM",         128,   0, NULL,                                  NULL          },           // 209 Grain Mod
     {moduleTypeSampler,    paramTypeSamplerSpray,   {{ 28, -48}, { 7,  7}}, anchorBottomLeft,  "Spray",        128,   0, NULL,                                  NULL          },           // 209 Spray
     {moduleTypeSampler,    paramTypeCommonDial,     {{ 12, -48}, { 7,  7}}, anchorBottomLeft,  "SpryM",        128,   0, NULL,                                  NULL          },           // 209 Spray Mod
+    {moduleTypeSampler,    paramTypeMenu,           {{ 44, -48}, { 7,  7}}, anchorBottomLeft,  "Stretch",        6,   0, samplerStretchStrMap,                  NULL          },           // 209 Stretch
     // 32 Eq2Band
     {moduleTypeEq2Band,    paramTypedB,             {{ 25,  -3}, { 7,  7}}, anchorBottomLeft,  "Lo (80Hz)",    128,  64, NULL,                                  NULL          },           // 32 Lo Gain
     {moduleTypeEq2Band,    paramTypedB,             {{ 43,  -3}, { 7,  7}}, anchorBottomLeft,  "Hi (12kHz)",   128,  64, NULL,                                  NULL          },           // 32 Hi Gain

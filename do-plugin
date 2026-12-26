@@ -34,6 +34,7 @@ SOURCES=(
     # The measured wave laws, shared by the renderer and the sound engine — see waveModels.h.
     "$G2AM/engine/waveModels.c"
     "$G2AM/engine/nordSample.c"
+    "$G2AM/engine/samplerSmooth.c"
     "$HERE/src/dataBase.c"
     "$HERE/src/globalVars.c"
     "$HERE/src/slotSets.c"

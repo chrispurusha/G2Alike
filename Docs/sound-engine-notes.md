@@ -3790,6 +3790,42 @@ sprayed grain at a high key can sit thousands of loops away, which stepped once 
 (review 2026-10-11); a position that is not finite counts as played off the end. The face went
 to eight rows: Speed and Grain at the top, Spray under them.
 
+## 213g. The Sampler's Stretch (2026-12-26, CT)
+
+CT asked for a better time-stretch than the grains. `Stretch` (param 19, a menu beside Spray) chooses what Speed uses:
+- **Grain** (0, the default, and what a patch from before has): §213b's two grains, unchanged to the bit.
+- **Auto, Drums, Solo, Tonal, Pad** (1-5): the smooth stretch, SynthLib's own (`synthlibStretch.c`; its notes say how it works
+  and what each kind of sound gets). Auto listens to the zone and chooses between a short frame and a long one.
+
+WHERE IT PLAYS. Forwards, at any Speed but x1, with Spray at 0. x1 stays the plain read, exact; reverse, Stop and Spray stay the
+grains' work, and Grain's dial does nothing while the stretch plays. Every change from one to the other, and from one Stretch to another,
+fades over 10 ms (`tSamplerGrain.smooth`), so Speed can be swept through x1 and Stop from a jack. A note that begins stretched starts so, with no fade.
+
+HOW (`samplerSmooth.c`, in G2AlikeMaths). The playhead is §213b's, so Start, Delay, the loop and the envelope are as they were. The sound is
+cut at its attacks, found once per zone. Each piece is aimed at the next attack, which is played as recorded and lands on the playhead; two
+stretchers a voice take the pieces by turns and join in the last 5 ms before an attack. A loop is stretched as if it were written out,
+so nothing happens at its end.
+
+WHAT IT COSTS. Two stretchers a voice, 0.85 MB each, made when the patch is built and kept for the slot; the audio thread asks for no memory. Zones
+are looked over then too, 5 ms for a minute of sound. A patch with no smooth Sampler pays nothing. Sixteen voices on an M4: 2-3% of a core, 1% for the
+grains; but the work comes a frame at a time, and voices struck together have theirs together: 16-26% of a 64-sample block, 47% on Pad.
+
+MEASURED offline against sounds made at the slower speed in the first place (mean error of the spectrum in dB, three window lengths; least is best):
+
+| | Grain x0.5 | Auto x0.5 | best | Grain x0.25 | Auto x0.25 | best |
+|---|---|---|---|---|---|---|
+| Kick | 7.3 | 2.6 | 2.6 | 9.5 | 3.0 | 3.0 |
+| Snare | 8.2 | 6.2 | 6.2 | 9.3 | 6.5 | 6.4 Pad |
+| Hats | 12.2 | 7.5 | 7.5 | 15.7 | 7.9 | 7.9 |
+| Bass | 8.1 | 1.2 | 1.2 | 10.3 | 2.3 | 2.3 |
+| Chord | 8.0 | 2.0 | 1.8 Pad | 8.8 | 2.7 | 2.7 Pad |
+| Pad | 10.3 | 6.4 | 6.0 Pad | 10.7 | 7.0 | 6.8 Pad |
+| Lead | 6.1 | 2.3 | 1.0 Solo | 8.4 | 4.4 | 1.8 Solo |
+| Drums and chords | 6.9 | 5.4 | 5.4 | 7.6 | 5.6 | 5.6 |
+
+The grains were at their default 60 ms. Changes of Speed and Stretch in mid note, twenty of them over three looped sounds, left no step larger than
+the sound's own.
+
 ## 214. The engine switches its own variations, G2 connected or not (`cc_to_slot()`)
 
 A CtrlSend sending controller 70 to another slot selects that slot's variation (§62.3) - BCHydro_DZLW's slot A

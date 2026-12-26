@@ -51,7 +51,7 @@ $version = Get-VersionString
 $defs = @('-DGL_SILENCE_DEPRECATION=1', '-D_USE_MATH_DEFINES', '-D_POSIX_THREAD_SAFE_FUNCTIONS=200112L')
 if ($version -ne 'development build') { $defs += Quote "-DSYNTHLIB_VERSION_STRING=`"$version`"" }
 if ($env:G2_WIN_RELEASE) { $defs += '-DSYNTHLIB_RELEASE_BUILD=1' }    # do-release-windows: checks weekly for updates
-$incs = @("$SynthLib\src", "$G2AM\engine", "$Root\src") | ForEach-Object { Quote "-I$_" }
+$incs = @("$SynthLib\src", "$SynthLib\audio", "$G2AM\engine", "$Root\src") | ForEach-Object { Quote "-I$_" }
 # the third-party headers as system headers, as CMakeLists.txt has them - their warnings are not ours
 $incs += @("$Third\glfw\include", "$Third\freetype\include", "$Third\libusb\libusb") | ForEach-Object { '-isystem', (Quote $_) }
 $flags = $config + $defs + $incs + @('-include', (Quote "$Root\platform\windows\winCompat.h"))

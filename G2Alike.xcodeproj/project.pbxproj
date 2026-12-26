@@ -238,7 +238,7 @@
 				ENABLE_RESOURCE_ACCESS_USB = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
-				"HEADER_SEARCH_PATHS[arch=*]" = "$(PROJECT_DIR)/../SynthLib/src $(PROJECT_DIR)/../G2AlikeMaths/engine $(PROJECT_DIR)/src";
+				"HEADER_SEARCH_PATHS[arch=*]" = "$(PROJECT_DIR)/../SynthLib/src $(PROJECT_DIR)/../SynthLib/audio $(PROJECT_DIR)/../G2AlikeMaths/engine $(PROJECT_DIR)/src";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
 				INFOPLIST_KEY_NSDesktopFolderUsageDescription = "G2Alike opens and saves patches, performances and bank backups in the folders you browse to.";
 				INFOPLIST_KEY_NSDocumentsFolderUsageDescription = "G2Alike opens and saves patches, performances and bank backups in the folders you browse to.";
@@ -303,7 +303,7 @@
 				ENABLE_RESOURCE_ACCESS_USB = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
-				"HEADER_SEARCH_PATHS[arch=*]" = "$(PROJECT_DIR)/../SynthLib/src $(PROJECT_DIR)/../G2AlikeMaths/engine $(PROJECT_DIR)/src";
+				"HEADER_SEARCH_PATHS[arch=*]" = "$(PROJECT_DIR)/../SynthLib/src $(PROJECT_DIR)/../SynthLib/audio $(PROJECT_DIR)/../G2AlikeMaths/engine $(PROJECT_DIR)/src";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
 				INFOPLIST_KEY_NSDesktopFolderUsageDescription = "G2Alike opens and saves patches, performances and bank backups in the folders you browse to.";
 				INFOPLIST_KEY_NSDocumentsFolderUsageDescription = "G2Alike opens and saves patches, performances and bank backups in the folders you browse to.";

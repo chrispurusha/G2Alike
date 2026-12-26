@@ -45,10 +45,15 @@ SOURCES=(
     "$HERE/../SynthLib/build/libSynthLib.a"
 )
 
+# An older engine, for do-regress-check, has no such file
+if [[ -f "$G2AM/engine/samplerSmooth.c" ]]; then
+    SOURCES+=("$G2AM/engine/samplerSmooth.c")
+fi
+
 "$HERE/../SynthLib/do-build" >/dev/null
 
 cc -O2 -std=gnu11 -Wall -Wextra -Werror -Wno-unused-parameter -Wno-sign-compare ${DEFINES[@]+"${DEFINES[@]}"} \
-   -I"$HERE/src" -I"$G2AM/engine" -I"$HERE/../SynthLib/src" -I"$HERE/plugin" \
+   -I"$HERE/src" -I"$G2AM/engine" -I"$HERE/../SynthLib/src" -I"$HERE/../SynthLib/audio" -I"$HERE/plugin" \
    -o "$OUT" "${SOURCES[@]}" -lm
 
 echo "built $OUT"

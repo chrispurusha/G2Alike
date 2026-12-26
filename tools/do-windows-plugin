@@ -76,6 +76,9 @@ SOURCES+=(
     "$SYNTHLIB_SRC/synthlibVersion.c"
     "$SYNTHLIB_SRC/utils.c"
     "$SYNTHLIB_SRC/utilsGraphics.c"
+    "$ROOT/../SynthLib/audio/synthlibBetween.c"
+    "$ROOT/../SynthLib/audio/synthlibFft.c"
+    "$ROOT/../SynthLib/audio/synthlibStretch.c"
     "$ROOT/../SynthLib/plugin/synthlibLog.c"
     "$ROOT/../SynthLib/plugin/synthlibPluginRegistry.c"
     "$ROOT/../SynthLib/plugin/synthlibPluginState.c"
@@ -99,7 +102,7 @@ VST3_CXX=(
 )
 
 DEFS+=(-D_USE_MATH_DEFINES -D_POSIX_THREAD_SAFE_FUNCTIONS=200112L)
-INCLUDES=(-I$ROOT/src -I$G2AM/engine -I$ROOT/../SynthLib/src -I$ROOT/../SynthLib/plugin -I$ROOT/plugin
+INCLUDES=(-I$ROOT/src -I$G2AM/engine -I$ROOT/../SynthLib/src -I$ROOT/../SynthLib/audio -I$ROOT/../SynthLib/plugin -I$ROOT/plugin
           -I$ROOT/../SynthLib/ThirdParty/glfw/include -I$DEPS/include/freetype2 -isystem $SDK)
 # Not -Werror yet: the Windows application has four warnings to fix first (Docs/windows-port-plan.md)
 FLAGS=(-O2 -include $ROOT/platform/windows/winCompat.h)

@@ -174,6 +174,7 @@ def expand(path):
 
 
 SYNTHLIB_SOURCES = '../SynthLib/src'
+SYNTHLIB_AUDIO   = ['${SYNTHLIB_DIR}/audio/' + f for f in ('synthlibBetween.c', 'synthlibFft.c', 'synthlibStretch.c')]   # what the engine uses of it
 
 
 def read_target(model):
@@ -282,7 +283,7 @@ def cmake_list(items, indent='    '):
 
 def generate():
     name, folders, exceptions, frameworks, configs = read_target(load_project())
-    files    = sources(folders, exceptions)
+    files    = SYNTHLIB_AUDIO + sources(folders, exceptions)
     portable = [f for f in files if not f.endswith(APPLE_ONLY)]
     apple    = [f for f in files if f.endswith(APPLE_ONLY)]
     debug    = configs['Debug']

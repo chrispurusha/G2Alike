@@ -28,6 +28,9 @@ set(SYNTHLIB_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../SynthLib" CACHE PATH "shared Sy
 
 # The synchronized folders SynthLib/src, src, G2AlikeMaths/engine, Resources, every source file in them.
 set(G2_SOURCES
+    "${SYNTHLIB_DIR}/audio/synthlibBetween.c"
+    "${SYNTHLIB_DIR}/audio/synthlibFft.c"
+    "${SYNTHLIB_DIR}/audio/synthlibStretch.c"
     "${SYNTHLIB_DIR}/src/alertDialog.c"
     "${SYNTHLIB_DIR}/src/animation.c"
     "${SYNTHLIB_DIR}/src/audioFile.c"
@@ -148,6 +151,7 @@ set(G2_SOURCES
     ../G2AlikeMaths/engine/nordSample.c
     ../G2AlikeMaths/engine/noteStack.c
     ../G2AlikeMaths/engine/paramCurves.c
+    ../G2AlikeMaths/engine/samplerSmooth.c
     ../G2AlikeMaths/engine/soundEngine.c
     ../G2AlikeMaths/engine/waveModels.c
 )
@@ -179,6 +183,7 @@ endif()
 
 target_include_directories(G2Alike PRIVATE
     "${SYNTHLIB_DIR}/src"
+    "${SYNTHLIB_DIR}/audio"
     "${CMAKE_CURRENT_SOURCE_DIR}/../G2AlikeMaths/engine"
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
     ${G2_PLATFORM_INCLUDES}

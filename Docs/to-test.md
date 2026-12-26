@@ -3,6 +3,9 @@ G2Alike - TO TEST
 Built, not yet checked against real hardware or a real user session.
 Confirmed -> delete the line. Check failed -> move it to todo.md.
 
+- ***SAMPLER STRETCH (2026-12-26)*** - sound-engine notes §213g. On a Sampler, set Speed below or above x1, click Stretch (beside Spray) and
+  choose Auto, or the kind of sound. LISTEN against Grain: drums keep one clean hit, held notes stop fluttering. Sweep Speed through x1 and Stop from a
+  jack: no clicks. Old patches come up on Grain and sound as before. Checked offline only; heavy polyphony with small buffers not tried.
 - ***SYNC RESTARTS EACH WAVE AT ITS OWN POINT (2026-12-23)*** - reference §6.6, §40.4, revert record rows 195-196. Checked against the reference model only. Hear on the G2 and the engine: Basslines FM4 (was "not as bright"), DXBass FM4, OctaveOrgan FM4, and the drums in Select120
 - ***UNDO PUTS BACK EVERYTHING (2026-12-25)*** - undo notes §3, §13, §15. Undoing a delete left the rest of a chain
   of input-to-input cables white; undoing Replace with left the modules a taller one had pushed down where they were;

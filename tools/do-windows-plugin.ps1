@@ -31,7 +31,7 @@ foreach ($s in $cSources + $cxxSources) { if (-not (Test-Path $s)) { throw "miss
 $defs = @((Quote "-DSYNTHLIB_VERSION_STRING=`"$(Get-VersionString)`""), '-DSYNTHLIB_PLUGIN_BUILD=1',
           '-D_USE_MATH_DEFINES', '-D_POSIX_THREAD_SAFE_FUNCTIONS=200112L')
 if ($env:G2_WIN_RELEASE) { $defs += '-DSYNTHLIB_RELEASE_BUILD=1' }    # do-release-windows: checks weekly for updates
-$incs = @("$Root\src", "$G2AM\engine", "$SynthLib\src", "$SynthLib\plugin", "$Root\plugin",
+$incs = @("$Root\src", "$G2AM\engine", "$SynthLib\src", "$SynthLib\audio", "$SynthLib\plugin", "$Root\plugin",
           "$Third\glfw\include", "$Third\freetype\include") | ForEach-Object { Quote "-I$_" }
 $incs += '-isystem', (Quote $Sdk)
 $flags = @('-O2', '-include', (Quote "$Root\platform\windows\winCompat.h"))
