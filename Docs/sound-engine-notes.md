@@ -4479,3 +4479,12 @@ when a patch goes into one slot while others play: a change of all four would le
 **Offline** nothing may wait for a tail to fade, so its last 5 ms are rendered ahead and mixed into the blocks that follow.
 
 A performance loaded this way starts its slots (§216) without the settling time: every graph is there before it is heard.
+
+## 245. An effect at rest (`sound_engine_idle()`) (2026-12-29)
+
+An effect plug-in built on the engine cost as much on silence as on sound. `sound_engine_idle()` stands in for a render when nothing
+goes in and nothing is left to come out: it steps the Chorus's, Phaser's and Flanger's LFOs as often as the graph would have, through the
+same functions (`chorus_lfo()`, `phaser_lfo()`, `flanger_lfo()`), and moves the master clock on; delay lines, filters and ramps
+stay as they are. It says no, and the caller renders, when a graph holds anything but those three in the FX area, Mixers, 2-Ins and Outs, or
+when a change of patch, rate or graph is on its way. The caller decides that it is silent. First user: ModAlike. After 3.2 s at rest each of
+the three gives the same samples as a copy rendered throughout. G2Alike does not call it.
