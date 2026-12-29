@@ -129,7 +129,7 @@ performance. Bank Select (controller 32, "Sub" in Ableton Live) picks the bank.
 - Any other folder is a bank, its files in name order. Folders inside the chosen one are banks 1, 2, 3...
 
 The sound you leave rings out under the new one. Settings > **Patch Change Tails** turns that off. With a G2 connected,
-the application leaves program changes to the G2.
+the application leaves program changes to the G2. Without one, turn on Experimental > **Enable Sound Engine** to hear it.
 
 ### Controls
 
