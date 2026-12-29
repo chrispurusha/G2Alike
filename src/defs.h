@@ -316,6 +316,7 @@
 // patchModuleSustain param indices
 #define OCTAVE_SHIFT              (0x00) // stored 0..4, 2 = no shift
 // The G2 output-filter toggle, in the app's prefs file and the plug-in's alike
+#define PREF_KEY_TAILS            "engineTails"
 #define PREF_KEY_DAC_EMULATION    "engineDacEmulation"
 #define PREF_KEY_ECONOMY          "engineEconomy"     // soundEngine notes §205
 #define PREF_KEY_VOICETHREAD      "engineVoiceThread" // soundEngine notes §202

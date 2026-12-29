@@ -55,6 +55,28 @@ extern tNameTableEntry         gPatchNameTable[NUM_PATCH_BANKS][NUM_LOCATIONS_PE
 extern tNameTableEntry         gPerfNameTable[NUM_PERF_BANKS][NUM_LOCATIONS_PER_BANK];
 
 // notes §2
+// A change of sound under way or ringing out - soundEngine notes §244. The plain fields are the lock's
+typedef struct {
+    _Atomic bool    lock;        // held by the audio thread for a block, by others for a moment
+    _Atomic bool    busy;        // one change at a time
+    _Atomic bool    rendering;   // blocks are being asked for
+    _Atomic bool    tails;       // the old sound rings out
+    _Atomic int32_t done;        // engines to give up, -1 none
+    bool            changing;    // the old sound still plays, on `playing`
+    bool            ready;       // the new one may take over
+    bool            tail;
+    bool            tailCut;
+    uint32_t        playing;
+    uint32_t        tailIndex;
+    double          tailGain;
+    double          tailQuiet;   // samples of silence so far
+    double          tailAge;     // seconds
+    uint32_t        channels;    // of the last block
+    float *         cut;         // offline: an earlier tail's last 5 ms, for the blocks to come
+    uint32_t        cutFrames;
+    uint32_t        cutAt;
+} tEngineChange;
+
 typedef struct tG2Document {
     //extern double                  gGlobalGuiScale;
     _Atomic uint32_t gLocation;
@@ -242,7 +264,9 @@ typedef struct tG2Document {
     // ── Not reached through a macro: named here only by the code that owns them ──────────────────
     // Which bank of the sound engine's state this document plays through - soundEngine.c. Always 0
     // in the application, which has one engine; each plug-in instance claims its own.
-    uint32_t engineIndex;
+    // Moves to other engines at a change of sound (soundEngine notes §244).
+    _Atomic uint32_t engineIndex;
+    tEngineChange    engineChange;
 
     // The plug-in's stand-in for gToGuiThread, which it never initialises: one deferred menu action
     // at a time, held per document so an editor drains only its own - see g2AppStubs.c.

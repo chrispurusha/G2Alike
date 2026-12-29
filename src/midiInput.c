@@ -45,6 +45,7 @@ extern "C" {
 #include "dataBase.h"
 #include "soundEngine.h"
 #include "noteStack.h"
+#include "programBanks.h"
 #include "frontPanel.h"
 
 // See midiInput.h. CoreMIDI delivers on its own high-priority thread, so the read callback below
@@ -73,8 +74,8 @@ extern "C" {
 #define PREF_KEY_TO_SYNTH         "midiInputSendsToSynth"
 
 #if defined (__linux__)
-typedef int32_t     SInt32;      // CoreMIDI's names, for what the two platforms share
-typedef uint32_t    ItemCount;
+typedef int32_t    SInt32;       // CoreMIDI's names, for what the two platforms share
+typedef uint32_t   ItemCount;
 #endif
 
 typedef struct {
@@ -177,6 +178,10 @@ static void handle_message(uint32_t word) {
     uint32_t wanted = atomic_load(&gChannel);
     uint32_t chan   = (uint32_t)(status & 0x0F);
     bool     ours   = (wanted == MIDI_CHANNEL_OMNI) || ((chan + 1) == wanted);
+
+    if (program_change_message(word, ours, handle_message)) {   // programBanks.c notes §3
+        return;
+    }
 
     // The patch's CtrlRcv and NoteRcv modules listen on any channel, so they hear everything first
     if (kind == 0xB0) {

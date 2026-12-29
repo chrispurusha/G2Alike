@@ -4452,3 +4452,30 @@ NOT this, but mended the same day: **FltClassic and FltMulti** lost treble at ha
 12 kHz), the price of running a filter at 48 kHz. They step twice too now, as FltNord always has, and are within 0.7 dB at 8.6 kHz
 and 1.5 at 12, which is what averaging the two steps costs. Four notes held at half rate, 04 Chris' Pad went from 7.0 to 8.3% of a core
 (14.6 at full), 11 Cosmic Dream 14.5 to 15.6 (20.6), 08 Ice Pad 13.3 to 13.7 (24.6); the other stage patches by less than half a point.
+
+## 244. A change of sound, and its tail (2026-12-29)
+
+Loading a patch used to rebuild the graph under the notes that were playing. A load can now go into a second set of four engines
+while the first plays on, and the old sound rings out beside the new one, as AllAlike's plug-ins do.
+
+- `sound_engine_change_begin()`, off the audio thread: claims a free set of engines, clears it, copies what belongs to the player
+  and not to the patch (rate, level, morphs, bend, controllers, the engine settings) and makes it the document's own. The old set
+  plays on. The caller loads the patch and calls `sound_engine_update_from_patch()`, then `sound_engine_change_end()`.
+- The next `sound_engine_render()` hands over at the start of its block. The old set's keys are let go and its pedal lifted, and
+  it is mixed in as the tail. The new master clock starts from the old one's phase.
+- The tail ends after 3 s below -100 dB. A patch that sounds with no key held (`restLive`) would never end, so it fades over 2 s;
+  so does anything still going after 30 s. With Patch Change Tails off, or when another change comes, it is cut in 5 ms.
+- Then `sound_engine_change_tidy()` (the plug-in's worker, the application's loop) gives the set up. `zero_state()` clears every
+  buffer of 64 KB or more by handing its pages back, so the memory goes at once: a plug-in instance is 219 MB, about 310 during
+  a tail and 243 after it. It makes claiming a set quick too.
+
+What an old set goes on reading from the document - which slots play, the performance's tempo - is frozen in `gLeavingBank`.
+`sEngine` is the thread's choice of engines and slot, -1 for the document's own; a split worker carries it with its job. One
+struct, because two thread-local variables cost 1.5% of the render.
+
+**Loaded in place, as before**, when no second set is free (a library built with `ENGINES=4`), when the engine is not running, or
+when a patch goes into one slot while others play: a change of all four would let go what those hold.
+
+**Offline** nothing may wait for a tail to fade, so its last 5 ms are rendered ahead and mixed into the blocks that follow.
+
+A performance loaded this way starts its slots (§216) without the settling time: every graph is there before it is heard.

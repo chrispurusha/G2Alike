@@ -84,6 +84,8 @@ extern "C" {
 #include "virtualKeyboard.h"
 #include "patchAdjuster.h"
 #include "soundEngine.h"
+#include "noteStack.h"
+#include "programBanks.h"
 #include "audioOutput.h"
 #include "paramCurves.h"
 #include "paramOverlay.h"
@@ -268,6 +270,7 @@ void read_file_into_memory_and_process(const char * filepath) {
     uint32_t  readCrc    = 0;
     uint32_t  calcCrc    = 0;
     uint32_t  slot       = gSlot;
+    bool      changing   = false;
 
     undo_begin_patch_edit(file_is_performance(filepath) ? UNDO_SCOPE_PERF : slot);   // undo.c notes §12: committed once it is in
 
@@ -321,8 +324,13 @@ void read_file_into_memory_and_process(const char * filepath) {
     calcCrc  = calc_crc16(buff + byteOffset, (uint32_t)((fileSize - byteOffset) - 2));
 
     if (readCrc == calcCrc) {
-        version = buff[byteOffset++];
-        type    = buff[byteOffset++];
+        version  = buff[byteOffset++];
+        type     = buff[byteOffset++];
+        changing = sound_engine_change_begin((type == 0) ? (int32_t)slot : -1, false);   // soundEngine notes §244
+
+        if (changing == true) {
+            note_stack_all_off();
+        }
         LOG_DEBUG("Version %u\n", version);
         LOG_DEBUG("Type %u\n", type);
 
@@ -361,6 +369,13 @@ void read_file_into_memory_and_process(const char * filepath) {
             perf_engine_only_header_apply(buff, (size_t)fileSize); // patchWrite.c notes §3
             sound_engine_start_performance();                      // soundEngine notes §216
         }
+
+        if (changing == true) {
+            database_read_lock();
+            sound_engine_update_from_patch();
+            database_read_unlock();
+            sound_engine_change_end();
+        }
     } else {
         LOG_WARNING("CRC check failed\n");
     }
@@ -395,6 +410,19 @@ static void remember_file_path(const char * path, bool isPerf) {
 
     gSavedPathSerial[index] = gPatchSourceSerial[index];
     gBankOrigin[index]      = BANK_ORIGIN_NONE;
+}
+
+// programBanks.c notes §3 - a program change's file, unless it is the one already here, edits and all
+static void on_program_change(const char * path) {
+    bool isPerf = file_is_performance(path);
+
+    if ((isPerf == (gGlobalSettings.perfMode == 1)) && (strcmp(path, isPerf ? gSavedPerfPath : gSavedPatchPath[gSlot]) == 0)) {
+        return;
+    }
+    read_file_into_memory_and_process(path);
+    remember_file_path(path, isPerf);
+    undo_commit_patch_edit();
+    synthlib_request_redraw();
 }
 
 static void on_file_opened(const char * path) {
@@ -1175,6 +1203,8 @@ void do_graphics_loop(void) {
 
     while ((!synthlib_quit_requested()) && (!glfwWindowShouldClose((GLFWwindow *)synthlib_window()))) {
         check_action_flags();
+        program_change_tick(on_program_change);
+        sound_engine_change_tidy();
         undo_reconcile();
         SYNTHLIB_UPDATE_TICK("G2Alike", "chrispurusha/G2Alike");   // SynthLib synthlibUpdate notes §1
         // notes §41

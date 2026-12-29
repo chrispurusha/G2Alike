@@ -94,10 +94,13 @@ void file_browser_folder(tBrowserFolder folder);
 const char * blocks_folder(void);
 void save_blocks_folder(const char * path);
 void blocks_folder_from_file(const char * path);
+void load_program_banks_folder(void);    // programBanks.c notes §1
+void save_program_banks_folder(const char * path);
 // THE KIND IS PASSED IN, NOT INFERRED. These used to read gGlobalSettings.perfMode, which made the
 // operation follow the G2's mode rather than the menu item the user picked - and meant that in
 // Performance mode a slot's own patch could not be saved to a file at all. menuActions.c notes §14.
 void file_menu_save_patch(bool asPerf);
+void file_menu_program_banks(void);    // programBanks.c notes §1
 void file_menu_save_patch_to_current_path(bool asPerf);
 bool file_menu_have_saved_path(bool isPerf);
 const char * file_menu_saved_path(bool isPerf);

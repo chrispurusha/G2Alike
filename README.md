@@ -119,6 +119,18 @@ application uses. It starts **empty **in all four slots, and loads nothing by it
 Watch for the sandbox trap: a host may deny the plug-in access to `~/Documents`, in which case a
 perfectly correct path still produces silence — and silence looks the same whatever caused it.
 
+### Program changes, with no G2
+
+Patch > **Program Change Folder...** chooses a folder of patches and performances on the computer, in the application and
+the plug-in alike. A MIDI program change then loads one: a patch into the selected slot, or in performance mode a whole
+performance. Bank Select (controller 32, "Sub" in Ableton Live) picks the bank.
+
+- A backup made with the Backup menu works as it is: its lists give every patch its bank and number.
+- Any other folder is a bank, its files in name order. Folders inside the chosen one are banks 1, 2, 3...
+
+The sound you leave rings out under the new one. Settings > **Patch Change Tails** turns that off. With a G2 connected,
+the application leaves program changes to the G2.
+
 ### Controls
 
 **The plug-in edits patches as the application does.** Its editor is the application's own canvas: it

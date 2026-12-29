@@ -63,6 +63,8 @@ static void document_defaults(void) {
     gLocation   = locationVa;
     gCommsState = eCommsNeverConnected;
     pthread_rwlock_init(&gDatabaseLock, NULL);
+    atomic_store(&gDoc->engineChange.done, -1);
+    atomic_store(&gDoc->engineChange.tails, true);
 
     for (uint32_t slot = 0; slot < MAX_SLOTS; slot++) {
         gLastDeviceMidiCC[slot]                  = -1;

@@ -22,6 +22,7 @@
 
 #import <Cocoa/Cocoa.h>
 #include <dlfcn.h>
+#include <mach/mach.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -32,6 +33,7 @@
 #include "pluginterfaces/vst/ivstcomponent.h"
 #include "pluginterfaces/vst/ivsteditcontroller.h"
 #include "pluginterfaces/vst/ivstevents.h"
+#include "pluginterfaces/vst/ivstparameterchanges.h"
 #include "pluginterfaces/vst/ivsthostapplication.h"
 #include "pluginterfaces/vst/ivstmessage.h"
 #include "pluginterfaces/base/ibstream.h"
@@ -280,11 +282,215 @@ static void player_block(Player * p) {
     p->proc->process(p->data);
 }
 
+// --program-test: program changes as a host sends them. A chord every 2 s, and a second into each the next program of the
+// list with a note on the same frame; the output to a file, and what each change did to the sound and the memory.
+class OneQueue final : public IParamValueQueue {
+public:
+    ParamID    id     = 0;
+    int32      offset = 0;
+    ParamValue value  = 0.0;
+
+    ParamID PLUGIN_API getParameterId(void) SMTG_OVERRIDE { return id; }
+    int32 PLUGIN_API getPointCount(void) SMTG_OVERRIDE { return 1; }
+    tresult PLUGIN_API getPoint(int32 index, int32 & o, ParamValue & v) SMTG_OVERRIDE {
+        o = offset;
+        v = value;
+        return (index == 0) ? kResultOk : kResultFalse;
+    }
+    tresult PLUGIN_API addPoint(int32, ParamValue, int32 &) SMTG_OVERRIDE { return kResultFalse; }
+    tresult PLUGIN_API queryInterface(const TUID, void ** obj) SMTG_OVERRIDE { *obj = nullptr; return kNoInterface; }
+    uint32 PLUGIN_API addRef(void) SMTG_OVERRIDE { return 1; }
+    uint32 PLUGIN_API release(void) SMTG_OVERRIDE { return 1; }
+};
+
+class QueueList : public IParameterChanges {
+public:
+    std::vector<OneQueue> queues;
+
+    int32 PLUGIN_API getParameterCount(void) SMTG_OVERRIDE { return (int32)queues.size(); }
+    IParamValueQueue * PLUGIN_API getParameterData(int32 i) SMTG_OVERRIDE { return &queues[(size_t)i]; }
+    IParamValueQueue * PLUGIN_API addParameterData(const ParamID &, int32 &) SMTG_OVERRIDE { return nullptr; }
+    tresult PLUGIN_API queryInterface(const TUID, void ** obj) SMTG_OVERRIDE { *obj = nullptr; return kNoInterface; }
+    uint32 PLUGIN_API addRef(void) SMTG_OVERRIDE { return 1; }
+    uint32 PLUGIN_API release(void) SMTG_OVERRIDE { return 1; }
+};
+
+class NoteList : public IEventList {
+public:
+    std::vector<Event> events;
+
+    void add(int16 pitch, bool on, int32 offset) {
+        Event e = {};
+
+        e.sampleOffset = offset;
+        e.type         = on ? (uint16)Event::kNoteOnEvent : (uint16)Event::kNoteOffEvent;
+
+        if (on) {
+            e.noteOn.pitch    = pitch;
+            e.noteOn.velocity = 0.8f;
+            e.noteOn.noteId   = -1;
+        } else {
+            e.noteOff.pitch  = pitch;
+            e.noteOff.noteId = -1;
+        }
+        events.push_back(e);
+    }
+    int32 PLUGIN_API getEventCount(void) SMTG_OVERRIDE { return (int32)events.size(); }
+    tresult PLUGIN_API getEvent(int32 i, Event & e) SMTG_OVERRIDE { e = events[(size_t)i]; return kResultOk; }
+    tresult PLUGIN_API addEvent(Event &) SMTG_OVERRIDE { return kResultFalse; }
+    tresult PLUGIN_API queryInterface(const TUID, void ** obj) SMTG_OVERRIDE { *obj = nullptr; return kNoInterface; }
+    uint32 PLUGIN_API addRef(void) SMTG_OVERRIDE { return 1; }
+    uint32 PLUGIN_API release(void) SMTG_OVERRIDE { return 1; }
+};
+
+static double footprint_mb(void) {
+    task_vm_info_data_t    info  = {};
+    mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
+
+    task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&info, &count);
+    return (double)info.phys_footprint / 1048576.0;
+}
+
+static ParamID param_named(IEditController * c, const char * name) {
+    for (int32 i = 0; i < c->getParameterCount(); i++) {
+        ParameterInfo info  = {};
+        size_t        k     = 0;
+
+        c->getParameterInfo(i, info);
+
+        while ((name[k] != 0) && (info.title[k] == (char16_t)name[k])) {
+            k++;
+        }
+
+        if ((name[k] == 0) && (info.title[k] == 0)) {
+            return info.id;
+        }
+    }
+
+    return kNoParamId;
+}
+
+static int program_test(IComponent * component, IEditController * controller, const char * list, const char * outPath, bool offline, double spacing) {
+    const int32       block   = 256;
+    const double      rate    = 48000.0;
+    const double      tailSeconds = 12.0;    // for the last tail to end and its engine to go
+    IAudioProcessor * proc    = nullptr;
+    ProcessSetup      setup   = {offline ? kOffline : kRealtime, kSample32, block, rate};
+    ParamID           program = param_named(controller, "Program");
+    ParamID           bank    = param_named(controller, "Bank");
+    std::vector<int>  wanted;
+    FILE *            file    = fopen(outPath, "wb");
+    float             l[256], r[256];
+    float *           chans[2] = {l, r};
+    AudioBusBuffers   out     = {};
+    double            slowest = 0.0;
+    float             lastL   = 0.0f;
+
+    for (const char * p = list; p != nullptr; p = strchr(p, ',')) {    // bank * 128 + program, from 0
+        p = (*p == ',') ? (p + 1) : p;
+        wanted.push_back(atoi(p));
+    }
+
+    if ((component->queryInterface(IAudioProcessor::iid, (void **)&proc) != kResultTrue) || (file == nullptr) || (program == kNoParamId)) {
+        fprintf(stderr, "program test: cannot start\n");
+        return 1;
+    }
+    out.numChannels      = 2;
+    out.channelBuffers32 = (Sample32 **)chans;
+    component->activateBus(kAudio, kOutput, 0, true);
+    proc->setupProcessing(setup);
+    component->setActive(true);
+    proc->setProcessing(true);
+
+    int64_t blocks = (int64_t)((((double)wanted.size() + 1.0) * spacing + 1.0 + tailSeconds) * rate) / block;
+    double  start  = CFAbsoluteTimeGetCurrent();
+    double  sum    = 0.0, step = 0.0;
+    int64_t tenth  = 0;
+
+    printf("program test: %zu programs, footprint %.0f MB\n", wanted.size(), footprint_mb());
+
+    for (int64_t b = 0; b < blocks; b++) {
+        ProcessData data = {};
+        QueueList   params;
+        NoteList    notes;
+        int64_t     from = b * block;
+
+        for (size_t n = 0; n <= wanted.size(); n++) {
+            int64_t at  = (int64_t)(n * spacing * rate) + 1000;       // the chord
+            int64_t pc  = at + (int64_t)(rate * spacing * 0.5);                     // the program, a second on
+            auto    due = [&](int64_t t) { return (t >= from) && (t < (from + block)); };
+
+            if (due(at)) {
+                for (int16 p : {48, 55, 60}) { notes.add(p, true, (int32)(at - from)); }
+            }
+
+            if ((n < wanted.size()) && due(pc)) {
+                OneQueue q;
+
+                q.offset = (int32)(pc - from);
+                q.id     = program;
+                q.value  = (wanted[n] % 128) / 127.0;
+                params.queues.push_back(q);
+                q.id     = bank;
+                q.value  = (wanted[n] / 128) / 127.0;
+                params.queues.push_back(q);
+                notes.add(64, true, (int32)(pc - from));            // the new sound's
+            }
+
+            if (due(pc + (int64_t)(rate * spacing * 0.25))) {
+                for (int16 p : {48, 55, 60, 64}) { notes.add(p, false, 0); }
+            }
+        }
+        data.processMode           = offline ? kOffline : kRealtime;
+        data.symbolicSampleSize    = kSample32;
+        data.numSamples            = block;
+        data.numOutputs            = 1;
+        data.outputs               = &out;
+        data.inputEvents           = &notes;
+        data.inputParameterChanges = &params;
+
+        double t0 = CFAbsoluteTimeGetCurrent();
+        proc->process(data);
+        slowest = fmax(slowest, CFAbsoluteTimeGetCurrent() - t0);
+
+        for (int32 i = 0; i < block; i++) {
+            float both[2] = {l[i], r[i]};
+
+            fwrite(both, sizeof(float), 2, file);
+            sum  += (double)l[i] * l[i];
+            step  = fmax(step, fabs((double)l[i] - lastL));
+            lastL = l[i];
+
+            if (((from + i + 1) % 4800) == 0) {
+                if ((tenth++ % 5) == 0) {
+                    printf("%6.1f s  rms %.4f  biggest step %.4f  footprint %.0f MB\n", (double)(from + i + 1) / rate, sqrt(sum / 4800.0), step, footprint_mb());
+                }
+                sum  = 0.0;
+                step = 0.0;
+            }
+        }
+
+        if (!offline) {
+            double ahead = ((double)(from + block) / rate) - (CFAbsoluteTimeGetCurrent() - start);
+
+            if (ahead > 0.0) {
+                usleep((useconds_t)(ahead * 1.0e6));
+            }
+        }
+    }
+    fclose(file);
+    printf("slowest block %.2f ms of %.2f ms\n", slowest * 1000.0, block * 1000.0 / rate);
+    proc->setProcessing(false);
+    component->setActive(false);
+    printf("stopped: footprint %.0f MB\n", footprint_mb());
+    return 0;
+}
+
 static void usage(void) {
     fprintf(stderr,
             "usage: vst3host <plugin.vst3> [--seconds N] [--shot out.png] [--size WxH]\n"
             "                [--instances N] [--patch PATH]... [--offset-test N] [--reopen N] [--dump-state]\n"
-            "                [--state-file F]... [--save-state F]\n"
+            "                [--state-file F]... [--save-state F] [--program-test LIST OUT.f32 [--offline] [--spacing S]]\n"
             "  --seconds N    quit after N seconds (default: run until the windows are closed)\n"
             "  --shot PATH    screenshot each window just before quitting; with more than one\n"
             "                 instance, instance i goes to PATH with -i before the extension\n"
@@ -485,6 +691,10 @@ int main(int argc, const char ** argv) {
     bool                       play       = false;
     std::vector<std::string>   patches;
     const char *               savePath   = nullptr;
+    const char *               programList = nullptr;
+    const char *               programOut  = nullptr;
+    bool                       offline     = false;
+    double                     spacing     = 2.0;
 
     for (int i = 2; i < argc; i++) {
         if ((strcmp(argv[i], "--seconds") == 0) && ((i + 1) < argc)) {
@@ -502,6 +712,13 @@ int main(int argc, const char ** argv) {
             count = (count < 1) ? 1 : ((count > 64) ? 64 : count);
         } else if (strcmp(argv[i], "--play") == 0) {
             play = true;
+        } else if ((strcmp(argv[i], "--program-test") == 0) && ((i + 2) < argc)) {
+            programList = argv[++i];
+            programOut  = argv[++i];
+        } else if (strcmp(argv[i], "--offline") == 0) {
+            offline = true;
+        } else if ((strcmp(argv[i], "--spacing") == 0) && ((i + 1) < argc)) {
+            spacing = atof(argv[++i]);    // seconds between the programs of --program-test
         } else if (strcmp(argv[i], "--no-view") == 0) {
             noView = true;
         } else if ((strcmp(argv[i], "--patch") == 0) && ((i + 1) < argc)) {
@@ -701,6 +918,21 @@ int main(int argc, const char ** argv) {
             if (offsetTest >= 0) {
                 printf("instance %d: a note at sample %d is heard from frame %d\n",
                        n + 1, offsetTest, offset_probe(in.component, (int32)offsetTest));
+            }
+            if (programList != nullptr) {
+                program_test(in.component, in.controller, programList, programOut, offline, spacing);
+
+                MemStream after;    // and the project as it would be saved then, for --state-file
+                std::string at = std::string(programOut) + ".state";
+                FILE * f       = fopen(at.c_str(), "wb");
+
+                if ((f != nullptr) && (in.component->getState(&after) == kResultTrue)) {
+                    fwrite(after.buf.data(), 1, after.buf.size(), f);
+                }
+
+                if (f != nullptr) {
+                    fclose(f);
+                }
             }
             // Many instances without an editor each: the instance limit, not the drawing, is under test
             if (noView == true) {

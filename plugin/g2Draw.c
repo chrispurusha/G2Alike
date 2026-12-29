@@ -115,16 +115,13 @@ static void g2_on_file_chosen(const char * path) {
     // A patch goes into the selected slot; a performance fills all four. Either way the loader
     // records the path as Save's target and sets the names, as the application's own loader does.
     undo_begin_patch_edit(((path != NULL) && file_is_performance(path)) ? UNDO_SCOPE_PERF : (uint32_t)gSlot);
-    tG2FileKind kind = g2_plugin_open_file(path, gSlot);
+    tG2FileKind kind = g2_plugin_change_to_file(path, gSlot, false);
 
     undo_commit_patch_edit();
 
     if (kind == eG2FileFailed) {
         return;
     }
-    database_read_lock();   // g2Plugin.c notes §16
-    sound_engine_update_from_patch();
-    database_read_unlock();
 
     // The same event as in the application: the file just opened is what File > Open Recent lists.
     recent_files_add(path);

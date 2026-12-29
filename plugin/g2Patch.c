@@ -32,6 +32,7 @@
 #include "protocol.h"
 #include "utils.h"
 #include "soundEngine.h"
+#include "noteStack.h"
 #include "patchWrite.h"
 #include "slotSets.h"
 #include "g2Patch.h"
@@ -234,5 +235,36 @@ tG2FileKind g2_plugin_open_file(const char * filepath, uint32_t slot) {
         kind = eG2FilePerformance;
     }
     free(buff);
+    return kind;
+}
+
+// notes §4 - a file in place of what plays, which rings out: soundEngine notes §244
+tG2FileKind g2_plugin_change_to_file(const char * filepath, uint32_t slot, bool offline) {
+    int64_t     fileSize   = 0;
+    int64_t     byteOffset = 0;
+    uint8_t     type       = 0;
+    uint8_t *   buff       = read_whole_file(filepath, &fileSize);
+    tG2FileKind kind       = eG2FileFailed;
+    bool        changing   = false;
+    bool        good       = (buff != NULL) && file_image_body(buff, fileSize, &byteOffset, &type);
+
+    free(buff);
+
+    if (good == false) {
+        return eG2FileFailed;
+    }
+    changing = sound_engine_change_begin((type == 0) ? (int32_t)slot : -1, offline);
+
+    if (changing == true) {
+        note_stack_all_off();
+    }
+    kind     = g2_plugin_open_file(filepath, slot);
+    database_read_lock();   // g2Plugin.c notes §16
+    sound_engine_update_from_patch();
+    database_read_unlock();
+
+    if (changing == true) {
+        sound_engine_change_end();
+    }
     return kind;
 }

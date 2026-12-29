@@ -27,6 +27,7 @@
 #include <stdlib.h>
 
 #include "misc.h"
+#include "programBanks.h"
 #include "defs.h"
 #include "types.h"
 #include "globalVars.h"
@@ -236,6 +237,28 @@ void save_blocks_folder(const char * path) {
     prefs_set_string_in(G2ALIKE_PREFS_APP_NAME, PREF_BLOCKS_FOLDER, folder);
 }
 
+#define PREF_PROGRAM_BANKS_FOLDER    "programBanksFolder"
+
+// Kept for the MIDI thread, which must not read the prefs file
+static char sProgramBanksFolder[FILE_PATH_SIZE];
+
+const char * program_banks_folder(void) {
+    return sProgramBanksFolder;
+}
+
+void load_program_banks_folder(void) {
+    COPY_STRING(sProgramBanksFolder, prefs_get_string_from(G2ALIKE_PREFS_APP_NAME, PREF_PROGRAM_BANKS_FOLDER, ""));
+    program_banks_read();
+}
+
+void save_program_banks_folder(const char * path) {
+    char folder[FILE_PATH_SIZE] = {0};
+
+    COPY_STRING(folder, path);
+    COPY_STRING(sProgramBanksFolder, folder);
+    prefs_set_string_in(G2ALIKE_PREFS_APP_NAME, PREF_PROGRAM_BANKS_FOLDER, folder);
+}
+
 void blocks_folder_from_file(const char * path) {
     char   folder[FILE_PATH_SIZE] = {0};
     char * slash                  = NULL;
@@ -308,4 +331,5 @@ void load_saved_settings(void) {
     set_file_browser_start_directory_provider(shared_file_browser_directory);
     set_file_browser_directory_changed_callback(save_file_browser_directory);
     recent_files_load();
+    load_program_banks_folder();
 }

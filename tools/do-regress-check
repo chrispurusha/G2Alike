@@ -37,15 +37,19 @@ trap 'rm -rf "$WORK"' EXIT
 
 mkdir "$WORK/ref"
 git -C "$G2AM" archive "$REF" | tar -x -C "$WORK/ref"
+# The reference engine with the committed application beside it: the two share the document
+mkdir "$WORK/G2Alike"
+git -C "$HERE" archive HEAD | tar -x -C "$WORK/G2Alike"
+ln -s "$HERE/../SynthLib" "$WORK/SynthLib"
 
 for f in "${FOLDERS[@]}"; do
     find "$(cd "$f" && pwd)" -name '*.pch2'
 done | sort > "$WORK/list.txt"
 echo "$(wc -l < "$WORK/list.txt" | tr -d ' ') patches; G2AlikeMaths $REF against the working tree"
 
-G2AM_DIR="$WORK/ref" nice "$HERE/tools/do-regress" "$WORK/base"  >/dev/null
+G2AM_DIR="$WORK/ref" nice "$WORK/G2Alike/tools/do-regress" "$WORK/base"  >/dev/null
 nice "$HERE/tools/do-regress" "$WORK/new" >/dev/null
-G2AM_DIR="$WORK/ref" nice "$HERE/tools/do-regress" "$WORK/baseP" --plugin-build >/dev/null
+G2AM_DIR="$WORK/ref" nice "$WORK/G2Alike/tools/do-regress" "$WORK/baseP" --plugin-build >/dev/null
 nice "$HERE/tools/do-regress" "$WORK/newP" --plugin-build >/dev/null
 
 # one line per patch, "hash time<TAB>path", JOBS patches at a time

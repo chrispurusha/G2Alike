@@ -29,6 +29,7 @@
 
 #include "nordSample.h"
 #include "misc.h"
+#include "programBanks.h"
 #include "defs.h"
 #include "types.h"
 #include "utils.h"
@@ -116,6 +117,32 @@ static void on_everything_backup_folder_chosen(const char * path) {
     msg.cmd = eMsgCmdBackupEverything;
     strncpy(msg.settingsBackupData.destFolder, path, sizeof(msg.settingsBackupData.destFolder) - 1);
     msg_send(&gToUsbThread, &msg);
+}
+
+static void on_program_banks_folder_chosen(const char * path) {
+    char message[256] = {0};
+
+    if (path == NULL) {
+        return;
+    }
+    program_banks_choose(path);
+
+    if ((program_banks_files(false) + program_banks_files(true)) == 0u) {
+        snprintf(message, sizeof(message), "No .pch2 or .prf2 files were found in that folder or the folders in it.");
+    } else {
+        snprintf(message, sizeof(message),
+                 "Found %u patch%s in %u bank%s and %u performance%s in %u bank%s. A program change now loads one: a patch into the "
+                 "selected slot, or in performance mode a performance. Bank Select (controller 32) picks the bank.",
+                 program_banks_files(false), (program_banks_files(false) == 1u) ? "" : "es",
+                 program_banks_count(false), (program_banks_count(false) == 1u) ? "" : "s",
+                 program_banks_files(true), (program_banks_files(true) == 1u) ? "" : "s",
+                 program_banks_count(true), (program_banks_count(true) == 1u) ? "" : "s");
+    }
+    show_alert("Program Change Folder", message);
+}
+
+void file_menu_program_banks(void) {
+    open_file_browser_folder(on_program_banks_folder_chosen, "Choose the Folder Program Changes Load From");
 }
 
 static void on_everything_restore_folder_chosen(const char * path) {

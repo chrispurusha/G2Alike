@@ -301,3 +301,18 @@ rebuilds. Every other parameter settles at a block's last value, as before.
 
 Out 1/2, as handed to the host at the end of each block, go into the instance's SynthLib tap, which its editor's top
 bar draws as an oscilloscope and two meters (g2Draw notes §18, topbarRender notes §7).
+
+## 22. Program changes (2026-12-29)
+
+Program is a parameter flagged SYNTHLIB_PARAM_PROGRAM, which is how each wrapper hands over a MIDI program change; Bank is on
+controller 32, the G2's own bank select. The audio thread only asks, at the change's own frame; `rebuild_worker()` loads
+(programBanks.c finds the file, `g2_plugin_change_to_file()` changes to it), about 15 ms. Notes from the change's frame on are
+held until then and go to the new sound. Rendering offline the audio thread waits instead, so a bounce has them in place.
+
+**A host sends parameter values again whenever it likes**, and one of those must never put a bank's patch over a project's own:
+- a program equal to the last one asked for does nothing, edits and all, as in AllAlike's plug-ins. The last one is in the project
+  (`bank=`, `program=`);
+- until a program change comes, both parameters stand at G2_NO_PROGRAM, between two programs. No MIDI value can be that, so it is
+  ignored whenever a host sends it back.
+
+`tails=` is the instance's Patch Change Tails; the preference is what a new instance starts with.

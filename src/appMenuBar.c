@@ -187,11 +187,16 @@ static tMenuItem * recent_files_flyout(void) {
     return (recentCount > 0) ? recentItems : NULL;
 }
 
+static void action_program_banks(int index) {
+    (void)index;
+    file_menu_program_banks();
+}
+
 // §14 - ONE browser for both kinds, in both menus. The file dialogue does not filter by extension and
 // the loader decides patch or performance by reading the file, so two entries would be two names for
 // the same dialogue - and opening a .prf2 puts the G2 into Performance mode by itself.
 void open_patch_menu(tCoord anchor) {
-    static tMenuItem items[12];
+    static tMenuItem items[13];
     bool             online = device_ready();
     int              i      = 0;
     tMenuItem *      recent = recent_files_flyout();
@@ -273,6 +278,9 @@ void open_patch_menu(tCoord anchor) {
         "New Patch", (tRgb)RGB_GREY_3, action_new_patch, 0, NULL, 0, 0.0
     };
     items[i++] = (tMenuItem){
+        "Program Change Folder...", (tRgb)RGB_GREY_3, action_program_banks, 0, NULL, 0, 0.0
+    };
+    items[i++] = (tMenuItem){
         NULL, (tRgb)RGB_BLACK, NULL, 0, NULL, 0, 0.0
     };
 
@@ -306,7 +314,7 @@ void open_load_menu(tCoord anchor) {
 // is the whole reason this menu was split out of File: it existed before, but only ever in perf mode.
 // The FILE items carry no such condition: the editor holds four slots whatever mode the G2 is in.
 void open_performance_menu(tCoord anchor) {
-    static tMenuItem items[10];
+    static tMenuItem items[11];
     bool             online       = device_ready();
     bool             perfMode     = gGlobalSettings.perfMode == 1;
     int              i            = 0;
@@ -382,6 +390,9 @@ void open_performance_menu(tCoord anchor) {
             online ? action_delete_perf_location : NULL, 0, NULL, 0, 0.0
         };
     }
+    items[i++] = (tMenuItem){
+        "Program Change Folder...", (tRgb)RGB_GREY_3, action_program_banks, 0, NULL, 0, 0.0
+    };
     items[i++] = (tMenuItem){
         NULL, (tRgb)RGB_BLACK, NULL, 0, NULL, 0, 0.0
     };
@@ -471,6 +482,15 @@ static void action_toggle_plugin_dac(int index) {
 }
 #endif
 
+// soundEngine notes §244
+static void action_toggle_tails(int index) {
+    bool on = (sound_engine_tails() == false);
+
+    (void)index;
+    sound_engine_set_tails(on);
+    prefs_set_int(PREF_KEY_TAILS, on ? 1 : 0);    // in the plug-in the default for new instances; a project keeps its own
+}
+
 void open_settings_menu(tCoord anchor) {
     static tMenuItem items[] = {
         {"Synth",                (tRgb)RGB_GREY_3, action_open_synth,            0, NULL, 0, 0.0},
@@ -481,6 +501,7 @@ void open_settings_menu(tCoord anchor) {
         {"Parameter Overview",   (tRgb)RGB_GREY_3, action_open_param_overview,   0, NULL, 0, 0.0},
         // Menu-only, matching the standing decision for this family of panels.
         {"MIDI Controller List", (tRgb)RGB_GREY_3, action_open_midi_cc_list,     0, NULL, 0, 0.0},
+        {"Patch Change Tails",   (tRgb)RGB_GREY_3, action_toggle_tails,          0, NULL, 0, 0.0},
 #ifdef SYNTHLIB_PLUGIN_BUILD
         {"G2 Output Filter",     (tRgb)RGB_GREY_3, action_toggle_plugin_dac,     0, NULL, 0, 0.0},
         {"Half Rate (economy)",  (tRgb)RGB_GREY_3, action_toggle_plugin_economy, 0, NULL, 0, 0.0},
@@ -488,6 +509,13 @@ void open_settings_menu(tCoord anchor) {
 #endif
         {NULL,                   (tRgb)RGB_BLACK,  NULL,                         0, NULL, 0, 0.0},
     };
+
+    for (uint32_t row = 0; row < (sizeof(items) / sizeof(items[0])); row++) {
+        if (items[row].action == action_toggle_tails) {
+            items[row].label  = sound_engine_tails() ? "* Patch Change Tails" : "  Patch Change Tails";
+            items[row].colour = sound_engine_tails() ? (tRgb)RGB_CONTEXT_MENU_GREEN : (tRgb)RGB_GREY_3;
+        }
+    }
 
 #ifdef SYNTHLIB_PLUGIN_BUILD
     tMenuItem *      dac     = &items[(sizeof(items) / sizeof(items[0])) - 4];

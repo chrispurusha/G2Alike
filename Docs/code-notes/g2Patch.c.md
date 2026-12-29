@@ -27,3 +27,8 @@ A PERFORMANCE: all four slots at once. What the application does with one offlin
 (graphics.c), because the plug-in holds all four slots too now - which is what
 performance mode needs. The slot names come from the file; the performance's name from
 its file name.
+
+## 4. `g2_plugin_change_to_file()` (2026-12-29)
+
+The file is read and checked before anything changes, so one that will not load leaves the sound alone. The keys held are
+forgotten: their notes went with the old sound, and one coming back in Mono would play the new one.

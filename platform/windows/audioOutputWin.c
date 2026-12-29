@@ -379,6 +379,7 @@ void audio_output_load_settings(void) {
         snprintf(gSelectedUid, sizeof(gSelectedUid), "%s", uid);
     }
     sound_engine_set_dac_emulation(prefs_get_int(PREF_KEY_DAC_EMULATION, 0) != 0);
+    sound_engine_set_tails(prefs_get_int(PREF_KEY_TAILS, 1) != 0);
     gLevelDb      = (int32_t)prefs_get_int(PREF_KEY_LEVEL, 0);
 
     if (gLevelDb > 0) {

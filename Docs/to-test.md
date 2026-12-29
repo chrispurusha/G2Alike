@@ -1313,3 +1313,4 @@ from a capture, so they are the ones most likely to be right.
 - S4 pattern seq (2026-12-23, sound-engine-notes §238): with no key held, as loud against your other patches as on the G2; play and release keys over it, change patch and variation - no clicks
 - The Voices box (2026-12-23): turns red or back at once when a patch is changed on a connected G2, without reconnecting
 - For Ripley and night sky textur (2026-12-23, reference §36.3): the bells brighter and louder than before, as on the G2
+- ***PROGRAM CHANGES AND TAILS (2026-12-29)*** - programBanks notes, g2Plugin notes §22, sound-engine-notes §244. Checked with a test host, auval and a virtual MIDI port. Still to try: in Live with program changes in clips (Bank/Sub/Pgm), a set saved and reopened keeping an edited patch, a bounce with a change in it; the application from a real keyboard; an ear on a long pad left behind by a change, and on changes in quick succession

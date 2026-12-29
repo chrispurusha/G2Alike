@@ -39,6 +39,7 @@ typedef enum {
 } tG2FileKind;
 
 tG2FileKind g2_plugin_open_file(const char * filepath, uint32_t slot);
+tG2FileKind g2_plugin_change_to_file(const char * filepath, uint32_t slot, bool offline);   // notes §4
 
 // Parse a .pch2 image already in memory into `slot`.
 bool g2_plugin_parse_patch(const uint8_t * buff, int64_t fileSize, uint32_t slot);

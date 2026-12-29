@@ -49,6 +49,8 @@
 #include "prefs.h"
 #include "splitView.h"              // SPLIT_POS_MAX - the divider the record carries
 #include "g2Patch.h"
+#include "programBanks.h"
+#include "g2Menu.h"
 #include "patchWrite.h"             // the instance as a .prf2 image, for the host's project
 #include "g2Prefs.h"
 #include "appMenuBar.h"
@@ -97,7 +99,12 @@ static const uint8_t gControllerUid[16] = {
 #define G2_MORPH_COUNT        (8)              // NUM_MORPHS
 #define G2_PARAM_LEVEL        (8)
 #define G2_PARAM_BEND         (9)
-#define G2_NUM_PARAMS         (10)
+#define G2_PARAM_PROGRAM      (10)             // notes §22
+#define G2_PARAM_BANK         (11)
+#define G2_NUM_PARAMS         (12)
+
+#define G2_BANK_SELECT        (32)             // the controller, as on the G2
+#define G2_NO_PROGRAM         (0.5 / 127.0)    // notes §22: between two programs, which no program change can be
 
 // The output trim ATTENUATES ONLY - sound_engine_set_output_level_db() clamps anything at or above
 // 0 dB to unity, deliberately, so this is a fader and not a boost into the limiter.
@@ -127,7 +134,13 @@ static const tSynthLibParam gParams[G2_NUM_PARAMS] = {
     // it: a VST3 host converts the wheel into a parameter change and can only name a parameter that
     // exists. 0.5 is centre, which is why the default is normalized and not plain.
     { G2_PARAM_BEND, "Pitch Bend", "Bend", eSynthLibUnitGeneric,
-      -1.0, 1.0, 0.5, 0, SYNTHLIB_MIDI_PITCH_BEND, SYNTHLIB_PARAM_NO_SAVE }
+      -1.0, 1.0, 0.5, 0, SYNTHLIB_MIDI_PITCH_BEND, SYNTHLIB_PARAM_NO_SAVE },
+
+    // notes §22 - the project keeps the two in the instance's own record
+    { G2_PARAM_PROGRAM, "Program", "Program", eSynthLibUnitGeneric, 0.0, 127.0, G2_NO_PROGRAM, 127, SYNTHLIB_MIDI_NONE,
+      SYNTHLIB_PARAM_PROGRAM | SYNTHLIB_PARAM_HIDDEN | SYNTHLIB_PARAM_NO_SAVE },
+    { G2_PARAM_BANK, "Bank", "Bank", eSynthLibUnitGeneric, 0.0, 127.0, G2_NO_PROGRAM, 127, G2_BANK_SELECT,
+      SYNTHLIB_PARAM_HIDDEN | SYNTHLIB_PARAM_NO_SAVE }
 };
 
 // ------------------------------------------------------------------------------------------------
@@ -136,6 +149,8 @@ static const tSynthLibParam gParams[G2_NUM_PARAMS] = {
 
 #define G2_MAX_BLOCK     (4096)
 #define G2_MAX_EVENTS    (256)
+
+#define G2_MAX_HELD      (512)
 
 // A note waiting for its sample. Both wrappers hand a block's notes over BEFORE asking for the block,
 // each with its offset into it, so the note is held until the render reaches that offset.
@@ -166,6 +181,21 @@ typedef struct {
     // This block's notes, in arrival order - which both wrappers make offset order. Audio thread only.
     tG2NoteEvent     events[G2_MAX_EVENTS];
     uint32_t         eventCount;
+
+    // notes §22 - program changes. The audio thread's, but for the two atomics
+    int32_t          bank;               // last selected
+    int32_t          program;            // last asked for, bank << 8 | program, or -1
+    int32_t          bankPoint;          // this block's, -1 none
+    int32_t          programPoint;
+    uint32_t         bankOffset;
+    uint32_t         programOffset;
+    bool             holding;            // notes wait for the program to load
+    uint32_t         serial;
+    _Atomic uint64_t programAsked;       // serial << 32 | 1 << 16 | bank << 8 | program
+    _Atomic uint64_t programDone;
+    atomic_bool      offline;
+    tG2NoteEvent     held[G2_MAX_HELD];
+    uint32_t         heldCount;
     tSynthLibCtlPoints ctl;   // notes §20: this block's pitch bend, each value at its frame
 
     // sound_engine_render() writes INTERLEAVED frames and both plug-in formats hand over one buffer
@@ -205,6 +235,25 @@ static void update_from_patch_locked(void) {
 // this, which is already better than the standalone editor's frame rate.
 #define G2_REBUILD_POLL_US    (4000)
 
+// notes §22 - the worker's half of a program change
+static void load_program(tG2Plugin * g2, uint32_t bank, uint32_t program) {
+    char path[FILE_PATH_SIZE] = {0};
+    bool isPerf               = (gGlobalSettings.perfMode == 1);
+
+    if (program_banks_file(bank, program, &isPerf, path, sizeof(path)) == false) {
+        return;
+    }
+    undo_invalidate();
+
+    if (g2_plugin_change_to_file(path, gSlot, atomic_load(&g2->offline)) != eG2FileFailed) {
+        const char * leaf = strrchr(path, '/');
+
+        g2_menu_set_loaded_patch_name((leaf != NULL) ? (leaf + 1) : path);
+    }
+    synthlib_log_line("program %u:%u %s", bank + 1u, program + 1u, path);
+    g2_view_request_redraw();
+}
+
 static void * rebuild_worker(void * arg) {
     tG2Plugin * g2 = (tG2Plugin *)arg;
 
@@ -219,6 +268,14 @@ static void * rebuild_worker(void * arg) {
     uint32_t repairsSeen = 0;
 
     while (atomic_load(&g2->rebuildStop) == false) {
+        uint64_t asked = atomic_load(&g2->programAsked);
+
+        if (asked != atomic_load(&g2->programDone)) {
+            load_program(g2, (uint32_t)(asked >> 8) & 0xFFu, (uint32_t)asked & 0xFFu);
+            atomic_store(&g2->programDone, asked);
+        }
+        sound_engine_change_tidy();    // soundEngine notes §244
+
         // soundEngine notes §205 - a new Engine Rate leaves positions and words built at the old one
         bool    rateChanged = sound_engine_take_rate_changed();
         int32_t module      = -1;
@@ -319,6 +376,7 @@ static void * g2_create(const tSynthLibPluginDesc * desc) {
     sound_engine_set_dac_emulation(prefs_get_int(PREF_KEY_DAC_EMULATION, 0) != 0);    // as the dial mode: the prefs file
     sound_engine_set_economy(true);    // soundEngine notes §205 - a new instance runs at half rate; a project restores its own
     sound_engine_set_split_mode((prefs_get_int(PREF_KEY_VOICETHREAD, 0) != 0) ? eSplitThreaded : eSplitSerial);   // §202
+    sound_engine_set_tails(prefs_get_int(PREF_KEY_TAILS, 1) != 0);
     signal_meters_load_preference();
 
     // All four slots start as the application's new empty patch, so selecting B, C or D in the editor
@@ -331,7 +389,10 @@ static void * g2_create(const tSynthLibPluginDesc * desc) {
     for (uint32_t i = 0; i < G2_NUM_PARAMS; i++) {
         g2->params[i] = gParams[i].defaultNormalized;
     }
-    g2->sampleRate = 44100.0;
+    g2->program      = -1;
+    g2->programPoint = -1;
+    g2->bankPoint    = -1;
+    g2->sampleRate   = 44100.0;
     synthlib_tap_init(&g2->levels.tap, g2->sampleRate);
     g2_draw_set_levels(g2->doc, &g2->levels);   // notes §21
     return g2;
@@ -372,6 +433,12 @@ static void g2_set_sample_rate(void * inst, double sampleRate) {
     synthlib_tap_init(&g2->levels.tap, sampleRate);
 }
 
+static void g2_prepare(void * inst, const tSynthLibSetup * setup) {
+    tG2Plugin * g2 = enter(inst);
+
+    atomic_store(&g2->offline, setup->offline);    // notes §22
+}
+
 static void g2_set_active(void * inst, bool active) {
     tG2Plugin * g2 = enter(inst);
 
@@ -393,6 +460,7 @@ static void g2_reset(void * inst) {
     tG2Plugin * g2 = enter(inst);
 
     g2->eventCount = 0;
+    g2->heldCount  = 0;
     note_stack_all_off();
 }
 
@@ -436,6 +504,58 @@ static void apply_note(const tG2NoteEvent * e) {
     }
 }
 
+// notes §22 - what waited for the program, once it is in
+static void program_release_notes(tG2Plugin * g2) {
+    if ((g2->holding == false) || (atomic_load(&g2->programDone) != atomic_load(&g2->programAsked))) {
+        return;
+    }
+    g2->holding   = false;
+
+    for (uint32_t i = 0; i < g2->heldCount; i++) {
+        apply_note(&g2->held[i]);
+    }
+
+    g2->heldCount = 0;
+}
+
+static void play_note(tG2Plugin * g2, const tG2NoteEvent * e) {
+    if ((g2->holding == true) && (g2->heldCount < (uint32_t)G2_MAX_HELD)) {
+        g2->held[g2->heldCount++] = *e;
+    } else {
+        apply_note(e);
+    }
+}
+
+#define G2_OFFLINE_WAIT_MS    (10000)
+
+// The block has reached its program change. Rendering faster than real time, it waits for the sound here
+static void program_ask(tG2Plugin * g2) {
+    int32_t wanted = 0;
+
+    if ((g2->bankPoint >= 0) && (g2->bankOffset <= g2->programOffset)) {
+        g2->bank = g2->bankPoint;
+    }
+    wanted           = (g2->bank << 8) | g2->programPoint;
+    g2->programPoint = -1;
+
+    if ((wanted == g2->program) || (g2->rebuildRunning == false)) {    // already on it: nothing happens, edits and all
+        return;
+    }
+    g2->program      = wanted;
+    g2->holding      = true;
+    g2->serial++;
+    atomic_store(&g2->programAsked, ((uint64_t)g2->serial << 32) | (uint64_t)wanted);
+
+    for (uint32_t ms = 0; (atomic_load(&g2->offline) == true) && (ms < G2_OFFLINE_WAIT_MS); ms++) {
+        if (atomic_load(&g2->programDone) == atomic_load(&g2->programAsked)) {
+            break;
+        }
+        usleep(1000);
+    }
+
+    program_release_notes(g2);
+}
+
 // ------------------------------------------------------------------------------------------------
 // Audio
 // ------------------------------------------------------------------------------------------------
@@ -470,6 +590,8 @@ static void g2_process(void * inst,
     // notes §8
     uint32_t pos = 0;
 
+    program_release_notes(g2);
+
     for (uint32_t i = 0; i <= g2->eventCount; i++) {
         uint32_t          at = (i < g2->eventCount) ? ((g2->events[i].offset < frames) ? g2->events[i].offset : frames) : frames;
         tSynthLibCtlPoint c;
@@ -485,6 +607,16 @@ static void g2_process(void * inst,
             g2_set_param(inst, c.id, c.value);
         }
 
+        if ((g2->programPoint >= 0) && ((g2->programOffset <= at) || (i == g2->eventCount))) {    // notes §22
+            uint32_t w = (g2->programOffset < frames) ? g2->programOffset : frames;
+
+            if (w > pos) {
+                render_span(g2, in, numIn, out, numOut, pos, w - pos);
+                pos = w;
+            }
+            program_ask(g2);
+        }
+
         if (i == g2->eventCount) {
             break;
         }
@@ -493,9 +625,14 @@ static void g2_process(void * inst,
             render_span(g2, in, numIn, out, numOut, pos, at - pos);
             pos = at;
         }
-        apply_note(&g2->events[i]);
+        play_note(g2, &g2->events[i]);
     }
     g2->eventCount = 0;
+
+    if (g2->bankPoint >= 0) {
+        g2->bank = g2->bankPoint;
+    }
+    g2->bankPoint = -1;
     synthlib_ctl_points_clear(&g2->ctl);
 
     if (pos < frames) {
@@ -523,7 +660,7 @@ static void queue_note(tG2Plugin * g2, uint8_t note, float velocity, bool on, ui
     if (g2->eventCount < (uint32_t)G2_MAX_EVENTS) {
         g2->events[g2->eventCount++] = e;
     } else {
-        apply_note(&e);
+        play_note(g2, &e);
     }
 }
 
@@ -609,6 +746,24 @@ static void g2_param_points(void * inst, uint32_t id, const tSynthLibParamPoint 
 
     if (id == (uint32_t)G2_PARAM_BEND) {
         synthlib_ctl_points_add(&g2->ctl, id, points, count);
+    } else if ((id == (uint32_t)G2_PARAM_PROGRAM) || (id == (uint32_t)G2_PARAM_BANK)) {    // notes §22
+        const tSynthLibParamPoint * last  = &points[count - 1];
+        double                      exact = last->value * 127.0;
+        int32_t                     value = (int32_t)lround(exact);
+
+        g2->params[id] = last->value;
+
+        if (fabs(exact - (double)value) > 0.01) {
+            return;    // "none", sent back by the host
+        }
+
+        if (id == (uint32_t)G2_PARAM_PROGRAM) {
+            g2->programPoint  = value;
+            g2->programOffset = last->sampleOffset;
+        } else {
+            g2->bankPoint  = value;
+            g2->bankOffset = last->sampleOffset;
+        }
     } else {
         g2_set_param(inst, id, points[count - 1].value);
     }
@@ -642,6 +797,17 @@ static bool g2_param_text(const tSynthLibPluginDesc * desc, void * inst, uint32_
         snprintf(out, len, "%+.2f", (normalized * 2.0) - 1.0);
         return true;
     }
+
+    if ((id == (uint32_t)G2_PARAM_PROGRAM) || (id == (uint32_t)G2_PARAM_BANK)) {
+        double number = normalized * 127.0;
+
+        if (fabs(number - round(number)) > 0.01) {
+            snprintf(out, len, "-");
+        } else {
+            snprintf(out, len, "%d", (int)lround(number) + 1);
+        }
+        return true;
+    }
     return false;       // the morphs read fine as a percentage; SynthLib formats them
 }
 
@@ -658,7 +824,7 @@ static bool g2_param_text(const tSynthLibPluginDesc * desc, void * inst, uint32_
 static void build_state_record(tG2Plugin * g2) {
     // Settings as text, as before; no file names (notes §10). The instance itself follows as a
     // performance image - all four slots, their dividers, the performance settings and global knobs.
-    char      text[256 + CLAVIA_NAME_SIZE];
+    char      text[384 + (2 * CLAVIA_NAME_SIZE)];
     size_t    used      = 0;
     size_t    imageLen  = 0;
     uint8_t * image     = NULL;
@@ -673,6 +839,8 @@ static void build_state_record(tG2Plugin * g2) {
     used += (size_t)snprintf(text + used, sizeof(text) - used, "economy=%d\n", (sound_engine_economy() == true) ? 1 : 0);
     used += (size_t)snprintf(text + used, sizeof(text) - used, "threads=%d\n", (sound_engine_split_threaded() == true) ? 1 : 0);
     used += (size_t)snprintf(text + used, sizeof(text) - used, "panel=%d\n", front_panel_active() ? 1 : 0);
+    used += (size_t)snprintf(text + used, sizeof(text) - used, "tails=%d\nbank=%d\nprogram=%d\n", (sound_engine_tails() == true) ? 1 : 0,
+                             (int)g2->bank, (int)g2->program);
     // notes §10 - the performance's name, which its image does not carry
     used += (size_t)snprintf(text + used, sizeof(text) - used, "perfname=%s\n", gGlobalSettings.perfName);
 
@@ -746,6 +914,9 @@ typedef struct {
     int32_t dac;
     int32_t economy;     // soundEngine notes §205 - -1, absent, keeps the prefs file's setting
     int32_t threads;     // soundEngine notes §202 - likewise
+    int32_t tails;       // soundEngine notes §244 - likewise
+    int32_t bank;        // notes §22
+    int32_t program;
     int32_t panel;       // front panel mode; -1, absent, leaves the instance in editor mode
 
     // Per slot: each slot holds its own patch and so its own divider. -1 is "the record did not say".
@@ -783,6 +954,12 @@ static void parse_state_line(tG2State * state, char * line) {
         state->economy = atoi(value);
     } else if (strcmp(key, "threads") == 0) {
         state->threads = atoi(value);
+    } else if (strcmp(key, "tails") == 0) {
+        state->tails = atoi(value);
+    } else if (strcmp(key, "bank") == 0) {
+        state->bank = atoi(value);
+    } else if (strcmp(key, "program") == 0) {
+        state->program = atoi(value);
     } else if (strcmp(key, "panel") == 0) {
         state->panel = atoi(value);
     } else if (strcmp(key, "other") == 0) {
@@ -838,6 +1015,8 @@ static void g2_set_state(void * inst, const void * data, size_t len) {
     state->economy  = -1;
     state->threads  = -1;
     state->panel    = -1;
+    state->tails    = -1;
+    state->program  = -1;
 
     for (uint32_t slot = 0; slot < MAX_SLOTS; slot++) {
         state->split[slot] = -1;
@@ -936,6 +1115,12 @@ static void g2_set_state(void * inst, const void * data, size_t len) {
     if (state->threads >= 0) {
         sound_engine_set_split_mode((state->threads != 0) ? eSplitThreaded : eSplitSerial);
     }
+
+    if (state->tails >= 0) {
+        sound_engine_set_tails(state->tails != 0);
+    }
+    g2->bank    = ((state->bank >= 0) && (state->bank < PROGRAM_BANKS_MAX)) ? state->bank : 0;
+    g2->program = (state->program >= 0) ? state->program : -1;
 
     if (state->panel >= 0) {
         front_panel_set_active(state->panel != 0);
@@ -1058,6 +1243,7 @@ static const tSynthLibPluginDesc gDescriptor = {
         .initialize    = g2_initialize,
         .terminate     = g2_terminate,
         .setSampleRate = g2_set_sample_rate,
+        .prepare       = g2_prepare,
         .setActive     = g2_set_active,
         .reset         = g2_reset,
 

@@ -132,6 +132,7 @@ set(G2_SOURCES
     src/patchWrite.c
     src/perfSettingsResources.c
     src/persistence.c
+    src/programBanks.c
     src/protocol.c
     src/renderParams.c
     src/selection.c
