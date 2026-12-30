@@ -75,6 +75,7 @@ bool module_group_has_roles(tModuleGroup group);
 uint32_t array_size_module_role_list(void);
 
 uint32_t array_size_param_location_list(void);
+uint32_t module_param_values(tModuleType moduleType, uint32_t param);    // how many a parameter has, 0 for one that is not there
 uint32_t array_size_label_location_list(void);
 uint32_t array_size_connector_location_list(void);
 uint32_t array_size_mode_location_list(void);
@@ -107,6 +108,7 @@ uint32_t module_mode_count(tModuleType moduleType);
 uint32_t module_volume_count(tModuleType moduleType);
 uint32_t module_led_count(tModuleType moduleType);
 uint32_t module_multibit_led_count(tModuleType moduleType);
+bool group_lamp_lit(uint32_t value, uint32_t lamp);
 uint32_t module_led_row_count(tModuleType moduleType);
 bool default_mutation_lock(tModuleType moduleType);
 

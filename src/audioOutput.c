@@ -684,7 +684,7 @@ static OSStatus render_callback(void *                       inRefCon,
                             (uint32_t)ioData->mBuffers[0].mNumberChannels);
     }
     synthlib_tap_write_interleaved(&gLevels.tap, (const float *)ioData->mBuffers[0].mData, (uint32_t)inNumberFrames,
-                                   (uint32_t)ioData->mBuffers[0].mNumberChannels, gLeftChannel, gRightChannel);   // notes §8
+                                   (uint32_t)ioData->mBuffers[0].mNumberChannels, 0u, 1u);   // notes §8
     return noErr;
 }
 
@@ -699,17 +699,18 @@ static void stop_listening_for_rate_changes(void);
 // would tear down the very callback that may be running; rebuilding the decimators from there would
 // race the audio thread reading them. The render loop owns the restart - one owning thread, others
 // post.
-static _Atomic bool     gRateChanged   = false;
+static _Atomic bool     gRateChanged    = false;
+static _Atomic bool     gDevicesChanged = false;    // notes §9
+static bool             gLostDevice     = false;    // the engine is on with nowhere to play; render loop only
 // notes §5 - CoreAudio's OWN verdict on whether we missed the deadline. Nothing else here can tell
 // the engine being late apart from the device glitching for its own reasons, and every measurement
 // of the render time says it is not the engine.
-static _Atomic uint32_t gOverloadCount = 0;
+static _Atomic uint32_t gOverloadCount  = 0;
 
 static OSStatus device_listener(AudioObjectID                      device,
                                 UInt32                             count,
                                 const AudioObjectPropertyAddress * addresses,
                                 void *                             context) {
-    (void)device;
     (void)context;
 
     for (UInt32 i = 0; i < count; i++) {
@@ -725,8 +726,11 @@ static OSStatus device_listener(AudioObjectID                      device,
             case kAudioDevicePropertyNominalSampleRate:
             case kAudioDevicePropertyBufferFrameSize:
             case kAudioDevicePropertyStreamFormat:
+            case kAudioDevicePropertyDeviceIsAlive:         // unplugged - notes §9
+            case kAudioHardwarePropertyDevices:
+            case kAudioHardwarePropertyDefaultOutputDevice:
             {
-                atomic_store(&gRateChanged, true);
+                atomic_store((device == kAudioObjectSystemObject) ? &gDevicesChanged : &gRateChanged, true);
                 synthlib_request_redraw();   // the loop draws only when asked, and the loop acts
                 break;
             }
@@ -743,11 +747,31 @@ static OSStatus device_listener(AudioObjectID                      device,
 
 static AudioObjectID gRateListenerDevice = 0;
 
+// notes §9 - devices coming and going, once for the life of the application
+static void listen_for_devices(void) {
+    static const AudioObjectPropertySelector watched[] = {kAudioHardwarePropertyDevices, kAudioHardwarePropertyDefaultOutputDevice};
+    static bool                              listening = false;
+
+    if (listening == true) {
+        return;
+    }
+    listening = true;
+
+    for (uint32_t i = 0; i < 2u; i++) {
+        AudioObjectPropertyAddress address = {watched[i], kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
+
+        if (AudioObjectAddPropertyListener(kAudioObjectSystemObject, &address, device_listener, NULL) != noErr) {
+            LOG_ERROR("Sound engine: could not watch the list of audio devices\n");
+        }
+    }
+}
+
 // notes §4, §5
-static const UInt32  kWatchedSelectors[] = {
+static const UInt32 kWatchedSelectors[] = {
     kAudioDevicePropertyNominalSampleRate,
     kAudioDevicePropertyBufferFrameSize,
     kAudioDevicePropertyStreamFormat,
+    kAudioDevicePropertyDeviceIsAlive,
     kAudioDeviceProcessorOverload,
 };
 #define WATCHED_SELECTOR_COUNT    ((uint32_t)(sizeof(kWatchedSelectors) / sizeof(kWatchedSelectors[0])))
@@ -792,6 +816,9 @@ bool audio_output_start(void) {
     if (gRunning == true) {
         return true;
     }
+    rebuild_device_list();     // notes §9
+    listen_for_devices();
+
     // Buffer size first, before an AudioUnit instance exists at all. Once this process has a unit —
     // even an unbound one — the HAL appears to settle the device's buffer and later requests are
     // accepted but ignored.
@@ -981,6 +1008,7 @@ bool audio_output_start(void) {
 }
 
 void audio_output_stop(void) {
+    gLostDevice = false;
     platform_end_audio_activity();          // misc.mm notes §2a
     sound_engine_set_audio_workgroup(NULL); // soundEngine notes §208 - the threads leave it at their next block
 
@@ -1038,17 +1066,24 @@ uint32_t audio_output_overload_count(void) {
 // notes §4 - called from the render loop. Re-opening the unit is what re-reads the format and tells
 // the engine, so the restart does the whole job rather than patching the rate in behind it.
 bool audio_output_poll_rate_change(void) {
-    if (atomic_exchange(&gRateChanged, false) == false) {
-        return false;
+    bool reopen = atomic_exchange(&gRateChanged, false);
+
+    if (atomic_exchange(&gDevicesChanged, false) == true) {
+        rebuild_device_list();
+
+        int32_t wanted = selected_device_index();
+
+        reopen = reopen || ((wanted >= 0) && (gDevice[wanted].id != gRateListenerDevice));    // notes §9
     }
 
-    if (gRunning == false) {
+    if ((reopen == false) || ((gRunning == false) && (gLostDevice == false))) {
         return false;
     }
     audio_output_stop();
 
     if (audio_output_start() == false) {
-        LOG_ERROR("Sound engine: the device changed rate and would not re-open\n");
+        LOG_ERROR("Sound engine: the output changed and would not re-open\n");
+        gLostDevice = true;
         return false;
     }
     LOG_DEBUG("Sound engine: device changed rate, re-opened at %.0f Hz\n", gSampleRate);

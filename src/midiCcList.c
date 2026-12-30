@@ -268,9 +268,10 @@ bool handle_midi_cc_list_key(int key, int mods, int action) {
         return false;
     }
 
-    if (key == GLFW_KEY_ESCAPE) {
-        close_midi_cc_list_panel();
+    if (key != GLFW_KEY_ESCAPE) {
+        return false;
     }
+    close_midi_cc_list_panel();
     return true;
 }
 

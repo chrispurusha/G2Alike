@@ -84,3 +84,7 @@ of its own, because `gSource` belongs to the UI thread, whose menu holds pointer
 The prefs keep CoreMIDI's unique ID for the chosen source. ALSA has none that lasts (a client number changes with a
 replug), so the ID is a hash of the port's name and its occurrence among ports of that name: positive and never 0,
 as the prefs use 0 for None and -1 for All.
+
+## 10. Notes held when their source goes (2026-12-30)
+
+Unplugging a keyboard, choosing another input or another channel means the note-offs never come. Every held note is let go then. Another device arriving changes nothing.

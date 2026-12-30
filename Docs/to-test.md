@@ -3,6 +3,9 @@ G2Alike - TO TEST
 Built, not yet checked against real hardware or a real user session.
 Confirmed -> delete the line. Check failed -> move it to todo.md.
 
+- ***THE PLUG-IN: EFFECT, CONTROLLERS, RESTING (2026-12-30)*** - g2Plugin notes §23-§26, sound-engine-notes §246. Checked with a test host only. In Live: G2Alike Effect on a track (sound passes as it came; a
+  patch with a 2-In works on it), a knob on a controller moving a CtrlRcv and an assigned dial, the device's own on/off button, Keep Wheel with a saved set, and an idle track's CPU falling 3 s after the sound ends, with no click on the next note.
+- ***LFOS IN THE FX AREA (2026-12-30)*** - sound-engine-notes §175. They ran over three times too fast with no key held; a patch with one may sound slower between notes than you remember. Compare one with the G2.
 - ***SAMPLER GRAINS AND CLOUD (2026-12-26)*** - sound-engine notes §213h, §213i. On a Sampler with Stretch on Grain, LISTEN at Speed 80 and 72, in reverse and with
   Spray up: less flutter than before, most of all on chords, basses and pads. Click Stretch round to Cloud: many soft grains; Dens thickens it, Width spreads it, Speed on Stop holds it.
   Play a 16-note chord on Auto and on Pad at a small buffer: no break-up on Auto; Pad may want 128 samples or more.
@@ -1314,3 +1317,8 @@ from a capture, so they are the ones most likely to be right.
 - The Voices box (2026-12-23): turns red or back at once when a patch is changed on a connected G2, without reconnecting
 - For Ripley and night sky textur (2026-12-23, reference §36.3): the bells brighter and louder than before, as on the G2
 - ***PROGRAM CHANGES AND TAILS (2026-12-29)*** - programBanks notes, g2Plugin notes §22, sound-engine-notes §244. Checked with a test host, auval and a virtual MIDI port. Still to try: in Live with program changes in clips (Bank/Sub/Pgm), a set saved and reopened keeping an edited patch, a bounce with a change in it; the application from a real keyboard; an ear on a long pad left behind by a change, and on changes in quick succession
+- ***REVIEW FIXES (2026-12-30)*** - checked against a simulated G2 only. On a real G2: back up a bank and restore it into an empty one; unplug, edit, reconnect and send; turn the G2 off during a patch change
+- Patches sleeping when silent (2026-12-30, g2Plugin notes §24): in a host with real sets - pads with long tails, sequencers, free-running oscillators, delays and reverbs. Nothing cut short, nothing late to wake
+- Unplugging the audio interface, and the MIDI keyboard with a key held, while the engine plays (2026-12-30, audioOutput notes §9, midiInput notes §10)
+- Two editors of the plug-in open at once in a host: menus, dragging modules with undo, right-clicks on panels (2026-12-30, g2Plugin notes §28)
+- Chords on a full patch and in Mono with Auto glide (2026-12-30, sound-engine-notes §250): against the G2

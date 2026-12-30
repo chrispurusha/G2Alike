@@ -47,11 +47,14 @@ extern "C" {
 #include "nameCache.h"
 #include "graphics.h"      // set_patch_name_from_filename / write_database_to_file (extern "C")
 #include "patchWrite.h"
+#include "slotSets.h"
+#include <stdarg.h>
 #include "soundEngine.h"
 #include "mouseHandle.h"   // init_patch (extern "C")
 #include <stdatomic.h>
 #include <pthread.h>
 
+#define QUIT_STOP_ACK_MS     (300)     // within what usb_thread_wait() is given
 #define VENDOR_ID            (0xffc)
 #define PRODUCT_ID           (2)
 
@@ -132,6 +135,10 @@ static uint8_t *              sBankUploadContent                    = NULL;
 static uint32_t               sBankUploadContentLen                 = 0;
 static char                   sBankUploadName[CLAVIA_NAME_SIZE + 1] = {0};
 static bool                   sBankUploadGotData                    = false;
+static bool                   sClearSlotOnArrival[MAX_SLOTS]        = {false}; // notes §91
+static void clear_slot_data_usb(uint32_t slot);
+static bool                   sBankUploadAnswered                   = false;   // notes §27 - the location asked for was answered for, patch or empty
+static uint32_t               sBankUploadLocation                   = 0;
 
 // Bank Restore file-read scratch buffer — read_bank_upload_file() fills this from disk immediately
 // before each send_bank_download_push() call in restore_bank() below (single-threaded, no locking
@@ -767,11 +774,16 @@ static bool parse_volume_indicator(uint32_t slot, uint8_t * buff, uint32_t * bit
                         volumesToRead = 0;
                         break;
                 }
+                bool     lamps        = (gModuleProperties[module->type].volumeType == volumeTypeCompress)
+                                        || (gModuleProperties[module->type].volumeType == volumeTypeSequencer);
 
                 for (int i = 0; i < volumesToRead; i++) {
                     uint32_t value = read_bits(buff, bitPos, 8);
+                    uint32_t high  = read_bits(buff, bitPos, 8);
 
-                    read_bits(buff, bitPos, 8);  // hi byte: unused
+                    if (lamps == true) {   // notes §12 - lamps use both bytes, a level only the first
+                        value |= high << 8;
+                    }
 
                     if (module->volume.value[i] != value) {
                         module->volume.value[i] = value;
@@ -789,7 +801,7 @@ static bool parse_volume_indicator(uint32_t slot, uint8_t * buff, uint32_t * bit
 
                     // notes §12
                     for (uint32_t l = 0; (l < multiBitLeds) && (l < MAX_LEDS_PER_MODULE); l++) {
-                        uint32_t ledValue = ((value & 0x3000) == 0x3000) ? ((value >> l) & 1) : ((value == l) ? 1u : 0u);
+                        uint32_t ledValue = group_lamp_lit(value, l) ? 1u : 0u;
 
                         if (module->led.value[l] != ledValue) {
                             module->led.value[l] = ledValue;
@@ -1206,7 +1218,8 @@ static void parse_bank_upload_data(uint8_t * buff, uint32_t * bitPos, int length
 
     read_bits(buff, bitPos, 8);                              // domain echo — caller already knows which domain it asked for
     read_bits(buff, bitPos, 8);                              // reserved, always 0x00
-    read_bits(buff, bitPos, 8);                              // location echo — caller already knows which location it asked for
+    uint32_t location      = read_bits(buff, bitPos, 8);     // echoed
+
     read_clavia_string(buff, bitPos, sBankUploadName, sizeof(sBankUploadName));
     contentLength         = read_bits(buff, bitPos, 16);
     contentLength        -= (contentLength > 0u) ? 1u : 0u;  // confirmed empirically against known-good .pch2/.prf2 files
@@ -1214,24 +1227,29 @@ static void parse_bank_upload_data(uint8_t * buff, uint32_t * bitPos, int length
     contentStart          = BIT_TO_BYTE(*bitPos);
 
     if (contentLength > PATCH_FILE_SIZE) {
-        LOG_ERROR("Bank upload content length %u exceeds buffer %d, truncating\n", contentLength, PATCH_FILE_SIZE);
-        contentLength = PATCH_FILE_SIZE;
+        LOG_ERROR("Bank upload content length %u exceeds buffer %d\n", contentLength, PATCH_FILE_SIZE);
+        return;
     }
 
     if (ensure_bank_scratch_buffer(&sBankUploadContent) == NULL) {
         return;
     }
     received              = ((uint32_t)length > contentStart) ? ((uint32_t)length - contentStart) : 0u;
-    received              = (received < contentLength) ? received : contentLength;
-    memcpy(sBankUploadContent, &buff[contentStart], received);
-    memset(sBankUploadContent + received, 0, contentLength - received);
+
+    if ((location != sBankUploadLocation) || (contentLength == 0u) || (received < contentLength)) {
+        LOG_ERROR("Bank upload: location %u, %u of %u bytes - not taken\n", location, received, contentLength);
+        return;
+    }
+    memcpy(sBankUploadContent, &buff[contentStart], contentLength);
     sBankUploadContentLen = contentLength;
     sBankUploadGotData    = true;
+    sBankUploadAnswered   = true;
     LOG_DEBUG("Bank upload: got '%s' (%u bytes)\n", sBankUploadName, contentLength);
 }
 
 static void parse_bank_upload_empty(void) {
-    sBankUploadGotData = false;
+    sBankUploadGotData  = false;
+    sBankUploadAnswered = true;
     LOG_DEBUG("Bank upload: location empty\n");
 }
 
@@ -1395,6 +1413,11 @@ static int parse_command_response(uint8_t * buff, uint32_t * bitPos,
 
         case SUB_RESPONSE_PATCH_DESCRIPTION:
             LOG_DEBUG("Got patch description\n");
+
+            if ((slot < MAX_SLOTS) && sClearSlotOnArrival[slot]) {   // notes §91
+                sClearSlotOnArrival[slot] = false;
+                clear_slot_data_usb(slot);
+            }
             parse_patch(slot, &buff[BIT_TO_BYTE(*bitPos) - 1],
                         (length - BIT_TO_BYTE(*bitPos) - CRC_BYTES) + 1);
             return EXIT_SUCCESS;
@@ -1643,8 +1666,10 @@ static int int_rec(tPoll poll, int expectedResponse, unsigned int timeout_ms) {
     double                 timeDelta                    = 0.0f;
     static double          largestDelta                 = 0.0f;
     int                    try                          = 0;
+    double                 giveUp                       = get_time_ms() + (double)timeout_ms;
 
-    for (try = 1; try <= 5 && doLoop == true; try++) {
+    // notes §92 - meters, lamps and knob moves arrive between a command and its answer, any number of them
+    for (try = 1; ((try <= 5) || (get_time_ms() < giveUp)) && (doLoop == true); try++) {
         pthread_mutex_lock(&usbStaticMutex);
         devHandle_local = devHandle;
         pthread_mutex_unlock(&usbStaticMutex);
@@ -1746,6 +1771,10 @@ static int int_rec(tPoll poll, int expectedResponse, unsigned int timeout_ms) {
         }
     }
 
+    if ((poll == ePollNo) && (doLoop == true)) {
+        LOG_ERROR("The G2 sent %d other messages and no 0x%02x\n", try - 1, expectedResponse);
+        return EXIT_FAILURE;    // notes §92
+    }
     return retVal;
 }
 
@@ -1931,6 +1960,22 @@ static int send_start(void) {
     return retVal;
 }
 
+// notes §89 - at quit
+static void stop_stream_for_good(void) {
+    uint8_t  buff[SEND_MESSAGE_SIZE] = {0};
+    uint32_t bitPos                  = BYTE_TO_BIT(COMMAND_OFFSET);
+
+    if ((devHandle == NULL) || gotBadConnectionIndication || (gCommsState != eCommsOnLine)) {
+        return;
+    }
+    usb_cmd_sys(buff, &bitPos, 0x41, SUB_COMMAND_START_STOP);
+    write_bit_stream(buff, &bitPos, 8, 0x01);
+
+    if (send_and_receive_once(buff, BIT_TO_BYTE(bitPos), SUB_RESPONSE_OK, QUIT_STOP_ACK_MS) != EXIT_SUCCESS) {
+        LOG_ERROR("The G2 did not confirm the stop at quit\n");
+    }
+}
+
 static int send_select_slot(uint32_t slot) {
     uint8_t  buff[SEND_MESSAGE_SIZE] = {0};
     uint32_t bitPos                  = BYTE_TO_BIT(COMMAND_OFFSET);
@@ -2068,7 +2113,14 @@ static int send_bank_upload_request(uint8_t domain, uint32_t bank, uint32_t loca
     write_bit_stream(buff, &bitPos, 8, domain);
     write_bit_stream(buff, &bitPos, 8, (uint8_t)bank);
     write_bit_stream(buff, &bitPos, 8, (uint8_t)location);
-    return send_and_receive(buff, BIT_TO_BYTE(bitPos), SUB_COMMAND_PATCH_BANK_DATA, USB_RECV_DATA_MS);
+
+    sBankUploadGotData  = false;
+    sBankUploadAnswered = false;
+    sBankUploadLocation = location;
+
+    int      result                  = send_and_receive(buff, BIT_TO_BYTE(bitPos), SUB_COMMAND_PATCH_BANK_DATA, USB_RECV_DATA_MS);
+
+    return ((result == EXIT_SUCCESS) && sBankUploadAnswered) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 
 // notes §28
@@ -2164,12 +2216,10 @@ static int send_retrieve_patch(uint8_t domain, uint32_t bank, uint32_t location)
 // notes §34
 static int peek_bank_location(uint8_t domain, uint32_t bank, uint32_t location,
                               char * outName, size_t outNameSize, bool * outPopulated) {
-    sBankUploadGotData = false;
-
     if (send_bank_upload_request(domain, bank, location) != EXIT_SUCCESS) {
         return EXIT_FAILURE;
     }
-    *outPopulated      = sBankUploadGotData;
+    *outPopulated = sBankUploadGotData;
 
     if (sBankUploadGotData) {
         strncpy(outName, sBankUploadName, outNameSize - 1);
@@ -2194,17 +2244,65 @@ static void build_unique_backup_filename(char * outName, size_t outNameSize, con
     }
 }
 
+#define BANK_LIST_SIZE     (16384u)   // a bank's .pchList
+#define BANK_READ_TRIES    (3)
+static uint32_t sBackupUnread;       // locations a Backup Everything could not read; USB thread only
+
+__attribute__((format(printf, 3, 4)))
+
+static void append_text(char * text, size_t size, const char * format, ...) {
+    size_t  used = strlen(text);
+    va_list args;
+
+    if (used < size) {
+        va_start(args, format);
+        (void)vsnprintf(text + used, size - used, format, args);
+        va_end(args);
+    }
+}
+
+// slotSets.c notes §4 - as it would be read back out of a file, whose text header ends in the zero put before it
+static bool bank_content_is_whole(const uint8_t * content, uint32_t length, bool isPerf) {
+    uint8_t * image = (uint8_t *)malloc((size_t)length + 1u);
+    int64_t   body  = 0;
+    uint8_t   type  = 0;
+    bool      whole = false;
+
+    if (image != NULL) {
+        image[0] = 0;
+        memcpy(image + 1, content, length);
+        whole    = file_image_body(image, (int64_t)length + 1, &body, &type) && (type == (isPerf ? 1u : 0u));
+        free(image);
+    }
+    return whole;
+}
+
+// notes §36 - true once the G2 has said what is there: a whole patch (sBankUploadGotData), or nothing
+static bool read_bank_location(uint8_t domain, uint32_t bank, uint32_t location) {
+    for (int attempt = 0; (attempt < BANK_READ_TRIES) && !gotBadConnectionIndication; attempt++) {
+        if (  (send_bank_upload_request(domain, bank, location) == EXIT_SUCCESS)
+           && (!sBankUploadGotData || bank_content_is_whole(sBankUploadContent, sBankUploadContentLen, domain == BANK_UPLOAD_DOMAIN_PERFORMANCE))) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 // notes §36
 static int backup_bank(uint32_t bank, const char * destFolder, bool isPerf, bool silent) {
-    char         manifestPath[1280] = {0};
-    FILE *       manifest           = NULL;
-    uint32_t     written            = 0;
-    uint8_t      domain             = isPerf ? BANK_UPLOAD_DOMAIN_PERFORMANCE : BANK_UPLOAD_DOMAIN_PATCH;
-    const char * ext                = isPerf ? "prf2" : "pch2";
-    const char * typeLabel          = isPerf ? "Performance" : "Patch";
-    const char * manifestPrefix     = isPerf ? "PerfBank" : "PatchBank";
-    const char * alertTitle         = isPerf ? "Performance Bank Backup" : "Patch Bank Backup";
-    char         msg[256]           = {0};
+    char         manifestPath[1280]   = {0};
+    char         partialPath[1280]    = {0};
+    char         unread[160]          = {0};
+    uint32_t     unreadCount          = 0;
+    const char * stopped              = NULL;  // why it could not go on
+    uint32_t     written              = 0;
+    uint8_t      domain               = isPerf ? BANK_UPLOAD_DOMAIN_PERFORMANCE : BANK_UPLOAD_DOMAIN_PATCH;
+    const char * ext                  = isPerf ? "prf2" : "pch2";
+    const char * typeLabel            = isPerf ? "Performance" : "Patch";
+    const char * manifestPrefix       = isPerf ? "PerfBank" : "PatchBank";
+    const char * alertTitle           = isPerf ? "Performance Bank Backup" : "Patch Bank Backup";
+    char         msg[ALERT_TEXT_SIZE] = {0};
 
     if (!device_ready()) {
         // Fail fast rather than looping NUM_LOCATIONS_PER_BANK times at USB_RECV_DATA_MS each
@@ -2217,6 +2315,11 @@ static int backup_bank(uint32_t bank, const char * destFolder, bool isPerf, bool
         }
         return EXIT_FAILURE;
     }
+    char *       list                 = (char *)calloc(1, BANK_LIST_SIZE);
+
+    if (list == NULL) {
+        return EXIT_FAILURE;
+    }
     gBankBackupActive   = true;
     gBankBackupIsPerf   = isPerf;
     gBankBackupBank     = bank;
@@ -2224,27 +2327,24 @@ static int backup_bank(uint32_t bank, const char * destFolder, bool isPerf, bool
     gBankBackupWritten  = 0;
     call_wake_glfw();
 
-    snprintf(manifestPath, sizeof(manifestPath), "%s/%s%u.pchList", destFolder, manifestPrefix, bank + 1);
-    manifest            = fopen(manifestPath, "wb");
-
-    if (manifest != NULL) {
-        fprintf(manifest, "Version=Nord Modular G2 Bank Dump\r\n");
-    } else {
-        LOG_ERROR("backup_bank: could not create manifest %s\n", manifestPath);
-    }
+    append_text(list, BANK_LIST_SIZE, "Version=Nord Modular G2 Bank Dump\r\n");
 
     for (uint32_t location = 0; location < NUM_LOCATIONS_PER_BANK; location++) {
-        if (gotBadConnectionIndication) {
-            LOG_ERROR("backup_bank: aborting early — lost connection to device\n");
-            break;
-        }
         gBankBackupLocation = location;
         call_wake_glfw();
 
-        sBankUploadGotData  = false;
+        bool read = read_bank_location(domain, bank, location);
 
-        if (send_bank_upload_request(domain, bank, location) != EXIT_SUCCESS) {
-            LOG_ERROR("Bank upload request failed for bank %u location %u\n", bank, location);
+        if (gotBadConnectionIndication) {
+            LOG_ERROR("backup_bank: stopping at location %u - lost connection to device\n", location);
+            stopped = "the connection to the G2 was lost";
+            break;
+        }
+
+        if (!read) {
+            LOG_ERROR("backup_bank: bank %u location %u could not be read\n", bank, location);
+            append_text(unread, sizeof(unread), "%s%u", (unreadCount > 0) ? ", " : "", location + 1);
+            unreadCount++;
             continue;
         }
 
@@ -2263,29 +2363,54 @@ static int backup_bank(uint32_t bank, const char * destFolder, bool isPerf, bool
 
             build_unique_backup_filename(fileName, sizeof(fileName), destFolder, sanitizedName, ext);
             snprintf(filePath, sizeof(filePath), "%s/%s", destFolder, fileName);
-            write_bank_upload_file(filePath, typeLabel, sBankUploadContent, sBankUploadContentLen);
 
-            if (manifest != NULL) {
-                fprintf(manifest, "%u:%u: %s\r\n", bank + 1, location + 1, fileName);
+            if (!write_bank_upload_file(filePath, typeLabel, sBankUploadContent, sBankUploadContentLen)) {
+                stopped = "a file could not be written - check the folder and its free space";
+                break;
             }
+            append_text(list, BANK_LIST_SIZE, "%u:%u: %s\r\n", bank + 1, location + 1, fileName);
             written++;
             gBankBackupWritten = written;
             call_wake_glfw();
         }
     }
 
-    if (manifest != NULL) {
-        fclose(manifest);
+    // notes §36 - only a whole backup gets the list a restore goes by, as a restore erases what the list leaves out
+    snprintf(manifestPath, sizeof(manifestPath), "%s/%s%u.pchList", destFolder, manifestPrefix, bank + 1);
+    snprintf(partialPath, sizeof(partialPath), "%s/%s%u-incomplete.txt", destFolder, manifestPrefix, bank + 1);
+
+    if ((stopped == NULL) && (unreadCount == 0)) {
+        if (file_write_whole(manifestPath, list, strlen(list))) {
+            (void)remove(partialPath);
+        } else {
+            stopped = "its list could not be written - check the folder and its free space";
+        }
+    } else {
+        append_text(list, BANK_LIST_SIZE, "\r\nINCOMPLETE: %s%s%s. This cannot be restored as a bank.\r\n",
+                    (stopped != NULL) ? stopped : "locations not read: ", (stopped != NULL) ? "" : unread, "");
+        (void)file_write_whole(partialPath, list, strlen(list));
     }
+    free(list);
+    sBackupUnread += unreadCount;
 
     if (!silent) {
-        snprintf(msg, sizeof(msg),
-                 "Backup of %s Bank %u complete: %u %s%s written to %s",
-                 typeLabel, bank + 1, written, typeLabel, written == 1 ? "" : (isPerf ? "s" : "es"), destFolder);
+        snprintf(msg, sizeof(msg), "Backup of %s Bank %u %s: %u %s%s written to %s",
+                 typeLabel, bank + 1, ((stopped == NULL) && (unreadCount == 0)) ? "complete" : "is NOT complete",
+                 written, typeLabel, written == 1 ? "" : (isPerf ? "s" : "es"), destFolder);
+
+        if (stopped != NULL) {
+            append_text(msg, sizeof(msg), ". It stopped at location %u: %s", gBankBackupLocation + 1, stopped);
+        } else if (unreadCount > 0) {
+            append_text(msg, sizeof(msg), ". %u could not be read: location %s", unreadCount, unread);
+        }
+
+        if ((stopped != NULL) || (unreadCount > 0)) {
+            append_text(msg, sizeof(msg), ". The files are good, but it cannot be restored as a bank. Please run it again.");
+        }
         gBankBackupActive = false;
         post_alert_response(alertTitle, msg);
     }
-    return EXIT_SUCCESS;
+    return (stopped == NULL) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 
 // notes §37
@@ -2320,13 +2445,89 @@ static bool parse_bank_manifest(const char * manifestPath, uint32_t sourceBank1I
     return true;
 }
 
+// How a bank's backup in a folder would leave the bank: how many locations are written, the rest being erased. -1: no list
+int bank_backup_count(const char * folder, bool isPerf, uint32_t bank) {
+    char fileNames[NUM_LOCATIONS_PER_BANK][CLAVIA_NAME_SIZE + 16];
+    char path[1280] = {0};
+    int  count      = 0;
+
+    memset(fileNames, 0, sizeof(fileNames));
+    snprintf(path, sizeof(path), "%s/%s%u.pchList", folder, isPerf ? "PerfBank" : "PatchBank", bank + 1);
+
+    if ((access(path, F_OK) != 0) || !parse_bank_manifest(path, bank + 1, fileNames)) {
+        return -1;
+    }
+
+    for (uint32_t location = 0; location < NUM_LOCATIONS_PER_BANK; location++) {
+        count += (fileNames[location][0] != '\0') ? 1 : 0;
+    }
+
+    return count;
+}
+
+// notes §38 - every file the list names is there and whole, before anything on the G2 is touched
+static bool bank_backup_is_whole(const char * folder, bool isPerf, uint32_t bank, char fileNames[NUM_LOCATIONS_PER_BANK][CLAVIA_NAME_SIZE + 16],
+                                 char * problem, size_t problemSize) {
+    char path[1280] = {0};
+
+    if (ensure_bank_scratch_buffer(&sBankRestoreContent) == NULL) {
+        snprintf(problem, problemSize, "there is not enough memory");
+        return false;
+    }
+    snprintf(path, sizeof(path), "%s/%s%u.pchList", folder, isPerf ? "PerfBank" : "PatchBank", bank + 1);
+
+    if (!parse_bank_manifest(path, bank + 1, fileNames)) {
+        snprintf(problem, problemSize, "no %s found in the chosen folder", path + strlen(folder) + 1);
+        return false;
+    }
+
+    for (uint32_t location = 0; location < NUM_LOCATIONS_PER_BANK; location++) {
+        if (fileNames[location][0] == '\0') {
+            continue;
+        }
+        snprintf(path, sizeof(path), "%s/%s", folder, fileNames[location]);
+
+        if (  !read_bank_upload_file(path, sBankRestoreContent, PATCH_FILE_SIZE, &sBankRestoreContentLen)
+           || !bank_content_is_whole(sBankRestoreContent, sBankRestoreContentLen, isPerf)) {
+            LOG_ERROR("restore: %s is missing or damaged\n", path);
+            snprintf(problem, problemSize, "\"%s\" (location %u) is missing or damaged", fileNames[location], location + 1);
+            return false;
+        }
+    }
+
+    return true;
+}
+
+// "Name(2)" -> "Name": the number build_unique_backup_filename() adds, which it does only beside a "Name" already there
+static void strip_backup_number(char * name, const char * folder, const char * ext) {
+    char * open       = strrchr(name, '(');
+    size_t digits     = (open != NULL) ? strspn(open + 1, "0123456789") : 0u;
+    char   path[1280] = {0};
+
+    if ((open == NULL) || (open == name) || (digits == 0u) || (strcmp(open + 1 + digits, ")") != 0)) {
+        return;
+    }
+    snprintf(path, sizeof(path), "%s/%.*s.%s", folder, (int)(open - name), name, ext);
+
+    if (access(path, F_OK) == 0) {
+        *open = '\0';
+    }
+}
+
+// The category in a bank file: a patch's is in its description, a performance's in its header (protocol.c notes §26)
+static uint8_t bank_content_category(const uint8_t * content, uint32_t length, bool isPerf) {
+    if (length < 8u) {
+        return 0;
+    }
+    return isPerf ? content[5] : peek_patch_category(content + 2, length - 4u);   // past the version and type, without the CRC
+}
+
 // notes §38
 static int restore_bank(uint32_t sourceBank, uint32_t destBank, const char * srcFolder, bool isPerf, bool silent) {
-    char         manifestPath[1280] = {0};
+    char         problem[128]       = {0};
     char         fileNames[NUM_LOCATIONS_PER_BANK][CLAVIA_NAME_SIZE + 16];
     uint8_t      domain             = isPerf ? BANK_UPLOAD_DOMAIN_PERFORMANCE : BANK_UPLOAD_DOMAIN_PATCH;
     const char * typeLabel          = isPerf ? "Performance" : "Patch";
-    const char * manifestPrefix     = isPerf ? "PerfBank" : "PatchBank";
     uint32_t     written            = 0;
     uint32_t     cleared            = 0;
     uint32_t     tooLarge           = 0;
@@ -2346,15 +2547,12 @@ static int restore_bank(uint32_t sourceBank, uint32_t destBank, const char * src
         }
         return EXIT_FAILURE;
     }
-    snprintf(manifestPath, sizeof(manifestPath), "%s/%s%u.pchList", srcFolder, manifestPrefix, sourceBank + 1);
 
-    if (!parse_bank_manifest(manifestPath, sourceBank + 1, fileNames)) {
-        LOG_ERROR("restore_bank: no manifest at %s — refusing to touch destination bank %u\n", manifestPath, destBank + 1);
+    if (!bank_backup_is_whole(srcFolder, isPerf, sourceBank, fileNames, problem, sizeof(problem))) {
+        LOG_ERROR("restore_bank: %s - bank %u left alone\n", problem, destBank + 1);
 
         if (!silent) {
-            snprintf(msg, sizeof(msg),
-                     "Restore of %s Bank %u failed: no %s found in the chosen folder — nothing was written or cleared",
-                     typeLabel, destBank + 1, manifestPath + strlen(srcFolder) + 1);
+            snprintf(msg, sizeof(msg), "Restore of %s Bank %u failed: %s. Nothing was written or erased.", typeLabel, destBank + 1, problem);
             post_alert_response(alertTitle, msg);
         }
         return EXIT_FAILURE;
@@ -2376,10 +2574,9 @@ static int restore_bank(uint32_t sourceBank, uint32_t destBank, const char * src
         call_wake_glfw();
 
         if (fileNames[location][0] != '\0') {
-            char   filePath[1280]                 = {0};
-            char   pushName[CLAVIA_NAME_SIZE + 1] = {0};
-            char * ext                            = NULL;
-            char * suffix                         = NULL;
+            char   filePath[1280]                  = {0};
+            char   pushName[CLAVIA_NAME_SIZE + 16] = {0};   // with its number and extension, until they come off
+            char * ext                             = NULL;
 
             snprintf(filePath, sizeof(filePath), "%s/%s", srcFolder, fileNames[location]);
 
@@ -2396,17 +2593,15 @@ static int restore_bank(uint32_t sourceBank, uint32_t destBank, const char * src
             // Best-effort name for the outer wire field (strip extension and any "(2)"-style
             // backup-collision suffix) — the name that actually sticks on the device is the one
             // embedded in the content itself, per send_bank_download_push above.
-            strncpy(pushName, fileNames[location], CLAVIA_NAME_SIZE);
-            ext    = strrchr(pushName, '.');
+            COPY_STRING(pushName, fileNames[location]);
+            ext                        = strrchr(pushName, '.');
 
             if (ext != NULL) {
                 *ext = '\0';
             }
-            suffix = strrchr(pushName, '(');
+            strip_backup_number(pushName, srcFolder, isPerf ? "prf2" : "pch2");
+            pushName[CLAVIA_NAME_SIZE] = '\0';
 
-            if ((suffix != NULL) && (suffix != pushName)) {
-                *suffix = '\0';
-            }
             int pushed = send_bank_download_push(domain, destBank, location, pushName, sBankRestoreContent, sBankRestoreContentLen);
 
             // notes §80 - too large for the G2: skipped, the location left as it was, and named in the report
@@ -2433,11 +2628,11 @@ static int restore_bank(uint32_t sourceBank, uint32_t destBank, const char * src
             if (isPerf && (destBank < NUM_PERF_BANKS)) {
                 gPerfNameTable[destBank][location].populated = true;
                 COPY_STRING(gPerfNameTable[destBank][location].name, pushName);
-                gPerfNameTable[destBank][location].category  = peek_patch_category(sBankRestoreContent, sBankRestoreContentLen);
+                gPerfNameTable[destBank][location].category  = bank_content_category(sBankRestoreContent, sBankRestoreContentLen, isPerf);
             } else if (!isPerf && (destBank < NUM_PATCH_BANKS)) {
                 gPatchNameTable[destBank][location].populated = true;
                 COPY_STRING(gPatchNameTable[destBank][location].name, pushName);
-                gPatchNameTable[destBank][location].category  = peek_patch_category(sBankRestoreContent, sBankRestoreContentLen);
+                gPatchNameTable[destBank][location].category  = bank_content_category(sBankRestoreContent, sBankRestoreContentLen, isPerf);
             }
         } else {
             if (send_bank_clear(domain, destBank, location) != EXIT_SUCCESS) {
@@ -2783,7 +2978,19 @@ static int backup_synth_settings(const char * destFolder, bool silent) {
     fprintf(file, "Perf Sort Mode: %u\r\n", gSynthSettings.perfSortMode);
     fprintf(file, "Current Perf Bank: %u\r\n", gSynthSettings.perfBank + 1);
     fprintf(file, "Current Perf Location: %u\r\n", gSynthSettings.perfLocation + 1);
-    fclose(file);
+
+    bool good = (ferror(file) == 0);
+
+    if ((fclose(file) != 0) || !good) {
+        LOG_ERROR("backup_synth_settings: could not write %s\n", filePath);
+        (void)remove(filePath);
+
+        if (!silent) {
+            snprintf(msg, sizeof(msg), "Synth Settings Backup failed: could not write to %s", destFolder);
+            post_alert_response("Synth Settings Backup", msg);
+        }
+        return EXIT_FAILURE;
+    }
 
     if (!silent) {
         snprintf(msg, sizeof(msg), "Synth Settings Backup complete: %s written to %s", fileName, destFolder);
@@ -2987,11 +3194,11 @@ static int peek_synth_settings_restore(const char * folder) {
 
 // notes §54
 static int backup_everything(const char * destFolder) {
-    uint32_t totalPatches = 0;
-    uint32_t totalPerfs   = 0;
-    bool     settingsOk   = false;
-    bool     aborted      = false;
-    char     msg[256]     = {0};
+    uint32_t totalPatches         = 0;
+    uint32_t totalPerfs           = 0;
+    bool     settingsOk           = false;
+    bool     aborted              = false;
+    char     msg[ALERT_TEXT_SIZE] = {0};
 
     if (!device_ready()) {
         LOG_ERROR("backup_everything: G2 is not connected\n");
@@ -3000,6 +3207,7 @@ static int backup_everything(const char * destFolder) {
     }
     gBankBackupIsEverything = true;
     gBankBackupActive       = true;
+    sBackupUnread           = 0;
     call_wake_glfw();
 
     for (uint32_t bank = 0; bank < NUM_PATCH_BANKS; bank++) {
@@ -3040,14 +3248,21 @@ static int backup_everything(const char * destFolder) {
 
     if (aborted) {
         snprintf(msg, sizeof(msg),
-                 "Backup Everything aborted: lost connection to the G2 after %u patch%s and %u performance%s written to %s",
+                 "Backup Everything is NOT complete: it stopped (the G2 was lost, or a file could not be written) after %u patch%s and %u performance%s written to %s. "
+                 "Banks it did not finish cannot be restored from it.",
                  totalPatches, totalPatches == 1 ? "" : "es", totalPerfs, totalPerfs == 1 ? "" : "s", destFolder);
     } else {
         snprintf(msg, sizeof(msg),
-                 "Backup Everything complete: %u patch%s across %u bank%s, %u performance%s across %u bank%s, and synth settings%s written to %s",
+                 "Backup Everything %s: %u patch%s across %u bank%s, %u performance%s across %u bank%s, and synth settings%s written to %s",
+                 (sBackupUnread == 0) ? "complete" : "is NOT complete",
                  totalPatches, totalPatches == 1 ? "" : "es", NUM_PATCH_BANKS, NUM_PATCH_BANKS == 1 ? "" : "s",
                  totalPerfs, totalPerfs == 1 ? "" : "s", NUM_PERF_BANKS, NUM_PERF_BANKS == 1 ? "" : "s",
                  settingsOk ? "" : " (settings failed)", destFolder);
+    }
+
+    if (!aborted && (sBackupUnread > 0)) {
+        append_text(msg, sizeof(msg), ". %u location%s could not be read (named in the -incomplete.txt files), and those banks cannot be restored from it. Please run it again.",
+                    sBackupUnread, (sBackupUnread == 1) ? "" : "s");
     }
     post_alert_response("Backup Everything", msg);
     return aborted ? EXIT_FAILURE : EXIT_SUCCESS;
@@ -3423,29 +3638,47 @@ static int send_set_seq_note_custom_data(uint32_t slot, tModuleKey key, uint32_t
 }
 
 // Fetch patch data for a single slot. Synth must be stopped before calling.
+// notes §91 - what the slot holds goes only as the G2's patch arrives, so a read that fails leaves it
 static int send_get_patch_data(uint32_t slot) {
     int retVal = EXIT_SUCCESS;
 
-    clear_slot_data_usb(slot);
+    sClearSlotOnArrival[slot] = true;
 
-    retVal |= send_get_patch_version(slot);
-    retVal |= send_get_patch(slot);
-    retVal |= send_get_patch_name(slot);
-    retVal |= send_get_current_note(slot);
-    retVal |= send_get_patch_notes(slot);
-    retVal |= send_get_resources_used(slot, locationVa);
-    retVal |= send_get_resources_used(slot, locationFx);
+    retVal                   |= send_get_patch_version(slot);
+
+    if (send_get_patch(slot) != EXIT_SUCCESS) {    // its name and notes belong to a patch we do not have
+        sClearSlotOnArrival[slot] = false;
+        return EXIT_FAILURE;
+    }
+    retVal                   |= send_get_patch_name(slot);
+    retVal                   |= send_get_current_note(slot);
+    retVal                   |= send_get_patch_notes(slot);
+    retVal                   |= send_get_resources_used(slot, locationVa);
+    retVal                   |= send_get_resources_used(slot, locationFx);
     (void)send_get_assigned_voices();   // a new patch is given its own count
 
     if (send_get_knob_snapshot(slot) != EXIT_SUCCESS) {
         LOG_DEBUG("send_get_knob_snapshot slot %u failed — skipping\n", slot);
     }
-    retVal |= send_get_selected_param(slot);
+    retVal                   |= send_get_selected_param(slot);
+    sClearSlotOnArrival[slot] = false;
 
     return retVal;
 }
 
 // notes §58
+
+// notes §93 - what a slot can come to at its very largest, far past what the G2 takes: only a made-up file gets there
+#define SLOT_BUILD_SIZE    (16u * 1024u * 1024u)
+
+static uint8_t * slot_build_buffer(void) {
+    static uint8_t * buff = NULL;    // USB thread only
+
+    if (buff == NULL) {
+        buff = (uint8_t *)calloc(1, SLOT_BUILD_SIZE);
+    }
+    return buff;
+}
 
 // The whole slot as SET_PATCH carries it. *contentFrom is where the patch itself begins, after the
 // header - which names the slot and its version, and so differs between two copies of one patch.
@@ -3482,26 +3715,34 @@ static void build_slot_patch(uint32_t slot, uint8_t * buff, uint32_t * bitPosOut
 }
 
 static int push_slot_to_device(uint32_t slot) {
-    uint8_t  buff[SEND_MESSAGE_SIZE] = {0};
-    uint32_t bitPos                  = 0;
-    uint32_t contentFrom             = 0;
+    uint8_t * buff        = slot_build_buffer();
+    uint32_t  bitPos      = 0;
+    uint32_t  contentFrom = 0;
 
+    if (buff == NULL) {
+        return EXIT_FAILURE;
+    }
     LOG_DEBUG("Pushing slot %u to device\n", slot);
     build_slot_patch(slot, buff, &bitPos, &contentFrom);
 
-    int      expectedResp            = SUB_RESPONSE_PATCH_VERSION;
-    return send_and_receive(buff, BIT_TO_BYTE(bitPos), expectedResp, USB_RECV_DATA_MS);
+    if ((BIT_TO_BYTE(bitPos) + 4u) > G2_MAX_SEND_BYTES) {    // notes §80, §93
+        LOG_ERROR("Slot %u comes to %u bytes, more than the G2 takes\n", slot, (unsigned)BIT_TO_BYTE(bitPos));
+        return EXIT_FAILURE;
+    }
+    return send_and_receive(buff, BIT_TO_BYTE(bitPos), SUB_RESPONSE_PATCH_VERSION, USB_RECV_DATA_MS);
 }
 
 // What the slot holds, as a hash of the patch SET_PATCH would carry - so a re-download that only
 // brings back what the editor itself wrote can be told from the G2 putting a different patch there.
 static uint64_t slot_content_hash(uint32_t slot) {
-    static uint8_t buff[SEND_MESSAGE_SIZE];    // USB thread only
-    uint32_t       bitPos      = 0;
-    uint32_t       contentFrom = 0;
-    uint64_t       hash        = 1469598103934665603ull;
+    uint8_t * buff        = slot_build_buffer();
+    uint32_t  bitPos      = 0;
+    uint32_t  contentFrom = 0;
+    uint64_t  hash        = 1469598103934665603ull;
 
-    memset(buff, 0, sizeof(buff));
+    if (buff == NULL) {
+        return 0u;
+    }
     build_slot_patch(slot, buff, &bitPos, &contentFrom);
 
     for (uint32_t i = BIT_TO_BYTE(contentFrom); i < BIT_TO_BYTE(bitPos); i++) {
@@ -3754,6 +3995,25 @@ static int restore_everything(const char * srcFolder) {
         post_alert_response("Restore Everything", "Restore Everything failed: the G2 is not connected");
         return EXIT_FAILURE;
     }
+
+    // notes §38 - all of it is looked at before any of it is written
+    for (uint32_t i = 0; i < (NUM_PATCH_BANKS + NUM_PERF_BANKS); i++) {
+        char     fileNames[NUM_LOCATIONS_PER_BANK][CLAVIA_NAME_SIZE + 16];
+        char     problem[128] = {0};
+        bool     isPerf       = (i >= NUM_PATCH_BANKS);
+        uint32_t bank         = isPerf ? (i - NUM_PATCH_BANKS) : i;
+
+        memset(fileNames, 0, sizeof(fileNames));
+        snprintf(manifestPath, sizeof(manifestPath), "%s/%s%u.pchList", srcFolder, isPerf ? "PerfBank" : "PatchBank", bank + 1);
+
+        if ((access(manifestPath, F_OK) == 0) && !bank_backup_is_whole(srcFolder, isPerf, bank, fileNames, problem, sizeof(problem))) {
+            snprintf(msg, sizeof(msg), "Restore Everything did not start: in %s Bank %u, %s. Nothing was written or erased.",
+                     isPerf ? "Performance" : "Patch", bank + 1, problem);
+            post_alert_response("Restore Everything", msg);
+            return EXIT_FAILURE;
+        }
+    }
+
     gBankRestoreIsEverything = true;
     gBankRestoreActive       = true;
     sRestoreTooLarge         = 0;
@@ -4007,6 +4267,7 @@ static bool name_sweep_step(void) {
 // First connection: G2 is authoritative — pull all patch data from hardware.
 static int send_init_sequence_pull(void) {
     LOG_DEBUG("Init sequence: pulling from G2\n");
+    stopCount = 0;    // a load that gave up half way left it counted, and the stream then never started
 
     // Clear any stale data before pulling fresh state
     database_clear_cables();
@@ -4068,6 +4329,7 @@ __attribute__((unused))
 
 static int send_init_sequence_push(void) {
     LOG_DEBUG("Init sequence: pushing editor data to G2\n");
+    stopCount = 0;
 
     send_init();
     send_stop();
@@ -4110,6 +4372,11 @@ static int push_perf_to_device(void) {
 
     for (uint32_t s = 0; s < MAX_SLOTS; s++) {
         retVal = push_slot_to_device(s);
+
+        if (retVal != EXIT_SUCCESS) {
+            LOG_ERROR("push_perf_to_device: slot %u was not taken\n", s);
+            return retVal;
+        }
     }
 
     if (retVal == EXIT_SUCCESS) {
@@ -4136,6 +4403,45 @@ static int push_perf_to_device(void) {
         call_full_patch_change_notify();
         call_wake_glfw();
     }
+    return retVal;
+}
+
+// deviceSync.h notes §3 - the edited slots, and with DEVICE_SYNC_PERF what belongs to the performance itself.
+// The versions first, as a pull reads them: each command names the one it is for
+static int push_offline_edits(uint32_t mask) {
+    bool perf   = ((mask & DEVICE_SYNC_PERF) != 0u) && (gGlobalSettings.perfMode == 1);
+    int  retVal = EXIT_SUCCESS;
+
+    if (perf) {
+        (void)send_perf_mode_change(1);    // it may be in it already, and then need not answer
+    }
+
+    for (uint32_t slot = 0; (slot <= MAX_SLOTS) && (retVal == EXIT_SUCCESS); slot++) {
+        retVal = send_get_patch_version(slot);
+    }
+
+    for (uint32_t slot = 0; (slot < MAX_SLOTS) && (retVal == EXIT_SUCCESS); slot++) {
+        if ((mask & (1u << slot)) != 0u) {
+            LOG_DEBUG("Pushing editor's slot %u to the G2 after offline edits\n", slot);
+            retVal = push_slot_to_device(slot);
+        }
+    }
+
+    if (!perf || (retVal != EXIT_SUCCESS)) {
+        return retVal;
+    }
+    retVal = send_perf_name();
+    retVal = (retVal == EXIT_SUCCESS) ? send_perf_header() : retVal;
+    retVal = (retVal == EXIT_SUCCESS) ? send_set_master_clock_bpm(gGlobalSettings.masterClock) : retVal;
+    retVal = (retVal == EXIT_SUCCESS) ? send_set_master_clock_run(gGlobalSettings.masterClockRunning) : retVal;
+
+    for (uint32_t k = 0; (k < MAX_NUM_KNOBS) && (retVal == EXIT_SUCCESS); k++) {
+        const tGlobalKnob * knob = &gGlobalKnobArray[k];
+
+        retVal = knob->assigned ? send_assign_global_knob(knob->slotIndex, knob->location, knob->moduleIndex, knob->paramIndex, k)
+                 : send_deassign_global_knob(k);
+    }
+
     return retVal;
 }
 
@@ -4172,31 +4478,20 @@ static int read_g2_file_payload(const char * filePath, uint8_t ** outBuf, int64_
         return EXIT_FAILURE;
     }
     int64_t   byteOffset = 0;
+    uint8_t   type       = 0;
 
-    for (int64_t i = 0; i < fileSize; i++) {
-        if (buff[i] == 0x00) {
-            byteOffset = i + 1;
-            break;
-        }
-    }
-
-    uint16_t  readCrc    = (uint16_t)((buff[fileSize - 2] << 8) | buff[fileSize - 1]);
-    uint16_t  calcCrc    = calc_crc16(buff + byteOffset, (int)((fileSize - byteOffset) - 2));
-
-    if (readCrc != calcCrc) {
-        LOG_WARNING("read_g2_file_payload: CRC check failed for %s\n", filePath);
+    if (!file_image_body(buff, fileSize, &byteOffset, &type)) {   // slotSets.c notes §2, §4
+        LOG_WARNING("read_g2_file_payload: %s is not a whole patch or performance\n", filePath);
         free(buff);
         return EXIT_FAILURE;
     }
 
     if (outType != NULL) {
-        *outType = buff[byteOffset + 1]; // type byte follows the version byte (0 = patch, 1 = perf)
+        *outType = type;    // 0 = patch, 1 = perf
     }
-    byteOffset += 2; // skip version + type bytes
-
-    *outBuf     = buff;
-    *outOffset  = byteOffset;
-    *outLen     = (fileSize - byteOffset) - 2; // minus the trailing 2-byte CRC
+    *outBuf    = buff;
+    *outOffset = byteOffset;
+    *outLen    = (fileSize - byteOffset) - 2;  // minus the trailing 2-byte CRC
     return EXIT_SUCCESS;
 }
 
@@ -4810,10 +5105,14 @@ static int send_write_data(tMessageContent * messageContent) {
 // Main state handler — called in a tight loop from usb_thread_loop
 // ---------------------------------------------------------------------------
 
+#define SLOT_READ_TRIES    (3u)
+static uint32_t sSlotReadFailures[MAX_SLOTS];
+
 static void state_handler(void) {
-    tMessageContent messageContent = {0};
-    bool            foundOneChange = false;
-    bool            newContent     = false;
+    char            messageText[256] = {0};
+    tMessageContent messageContent   = {0};
+    bool            foundOneChange   = false;
+    bool            newContent       = false;
 
     //TODO - Don't like early returns. Use retVal
 
@@ -4874,13 +5173,10 @@ static void state_handler(void) {
         // Push BEFORE the pull, then pull as usual: the device ends up holding the editor's
         // patches and the editor re-reads them, so both sides finish provably identical and the
         // normal init sequence still runs exactly once.
-        if (decision.offlineEditData.pushToDevice) {
-            for (uint32_t slot = 0; slot < MAX_SLOTS; slot++) {
-                if ((decision.offlineEditData.slotMask & (1u << slot)) != 0) {
-                    LOG_DEBUG("Pushing editor's slot %u to the G2 after offline edits\n", slot);
-                    push_slot_to_device(slot);
-                }
-            }
+        if (decision.offlineEditData.pushToDevice && (push_offline_edits(decision.offlineEditData.slotMask) != EXIT_SUCCESS)) {
+            // deviceSync.h notes §3 - not taken, so the pull must wait: asked again once the G2 answers
+            LOG_ERROR("The offline edits did not all reach the G2 - asking again\n");
+            device_sync_keep_edits(decision.offlineEditData.slotMask, true);
         }
         gCommsState = eCommsWaitingReady;  // Fall through to the normal ready/init path next pass
         return;
@@ -4901,12 +5197,13 @@ static void state_handler(void) {
             if (dirtySlots != 0) {
                 tMessageContent conflict = {0};
 
-                conflict.cmd                      = eRspOfflineConflict;
-                conflict.offlineEditData.slotMask = dirtySlots;
+                conflict.cmd                        = eRspOfflineConflict;
+                conflict.offlineEditData.slotMask   = dirtySlots;
+                conflict.offlineEditData.sendFailed = device_sync_take_send_failed();
                 msg_send(&gToGuiThread, &conflict);
                 call_wake_glfw();
 
-                gCommsState                       = eCommsAwaitingSyncDecision;
+                gCommsState                         = eCommsAwaitingSyncDecision;
                 return;
             }
             LOG_DEBUG("G2 ready — starting init sequence\n");
@@ -4962,8 +5259,22 @@ static void state_handler(void) {
             uint64_t before = slot_content_hash((uint32_t)i);
 
             send_stop();
-            send_get_patch_data(i);
+            int      read   = send_get_patch_data(i);
             send_start();
+
+            // notes §91 - asked for again rather than left showing a patch the G2 no longer holds
+            if ((read != EXIT_SUCCESS) && !gotBadConnectionIndication) {
+                sSlotReadFailures[i]++;
+
+                if (sSlotReadFailures[i] < SLOT_READ_TRIES) {
+                    gotPatchChangeIndication[i] = true;
+                    return;
+                }
+                snprintf(messageText, sizeof(messageText), "The patch in slot %c could not be read from the G2, so what is shown there may "
+                         "not be what the G2 holds. Load it again before editing it.", 'A' + i);
+                post_alert_response("Slot Not Read", messageText);
+            }
+            sSlotReadFailures[i]  = 0;
 
             if (slot_content_hash((uint32_t)i) != before) {
                 newContent = true;
@@ -5004,6 +5315,9 @@ static void state_handler(void) {
     if (msg_receive(&gToUsbThread, eRcvPoll, &messageContent) == EXIT_SUCCESS) {
         send_write_data(&messageContent);
 
+        if (gotBadConnectionIndication) {   // deviceSync.h notes §3 - the edit that found the G2 gone
+            device_sync_keep_edits(device_sync_edited_by(&messageContent), false);
+        }
         return;
     }
 
@@ -5065,6 +5379,7 @@ static void * usb_thread_loop(void * arg) {
     while (!synthlib_quit_requested()) {
         state_handler();
     }
+    stop_stream_for_good();
     pthread_mutex_lock(&usbStaticMutex);
     close_device();
     pthread_mutex_unlock(&usbStaticMutex);

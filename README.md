@@ -114,7 +114,7 @@ the VST3 for Windows - cross-built on the Mac or built on Windows itself. For Li
 ### Which patch it plays
 
 The plug-in has a **File** menu of its own, which opens a `.pch2` through the same code the
-application uses. It starts **empty **in all four slots, and loads nothing by itself.
+application uses. It starts **empty** in all four slots, and loads nothing by itself.
 
 Watch for the sandbox trap: a host may deny the plug-in access to `~/Documents`, in which case a
 perfectly correct path still produces silence — and silence looks the same whatever caused it.
@@ -145,10 +145,20 @@ bar and modules - and taller shows more of the patch. The application's window d
 the host's tempo, stop when the host stops, and stay on its beat while it plays. A host sends a plug-in no
 MIDI clock, so receiving MIDI clock in Synth Settings has no effect there.
 
-Ten parameters are exposed to the host and are all automatable: **Morph 1-8**, the G2's own
-performance controls, an **Output Level** trim and **Pitch Bend**. Pitch bend, the mod wheel,
+The parameters a host shows are all automatable: **Morph 1-8**, the G2's own
+performance controls, an **Output Level** trim, **Pitch Bend**, **Bank** and **Program**, and **Keep Wheel**, which opens a project with the mod wheel where you left it. Pitch bend, the mod wheel,
 aftertouch, sustain and the control pedal (CC 11) all work, routed onto the morph groups the G2 itself wires
-them to.
+them to. Every other controller reaches the patch: a CtrlRcv module, or the dial it is assigned to. Hosts do not pass on the MIDI
+channel, so a CtrlRcv set to a channel other than 1, This or Keyb hears nothing in the plug-in.
+
+**A silent patch rests.** Three seconds after the last sound the plug-in all but stops using the processor, and wakes with the next note. A
+patch that can sound by itself keeps running.
+
+### G2Alike Effect
+
+A second plug-in, installed with the first, for putting a track's sound through a patch. The track arrives at **In 1/2**; it opens on a patch that
+passes it straight through. Notes and controllers work as in the instrument
+where the host sends them to an effect: many send none to an Audio Unit effect, so use the VST3 for those.
 
 ### What to expect
 

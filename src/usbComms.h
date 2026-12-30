@@ -30,7 +30,8 @@ void start_usb_thread(void);
 bool usb_thread_wait(uint32_t timeoutMs);
 void register_glfw_wake_cb(void ( *func_ptr )(void));
 void register_full_patch_change_notify_cb(void ( *func_ptr )(void));
-void usb_signal_reconnect(void);                             // Call on system wake to force USB re-init
+int bank_backup_count(const char * folder, bool isPerf, uint32_t bank); // how many a bank backup holds; -1 without a list
+void usb_signal_reconnect(void);                                        // Call on system wake to force USB re-init
 
 #ifdef __cplusplus
 }

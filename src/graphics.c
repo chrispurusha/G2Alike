@@ -259,7 +259,8 @@ void init_graphics(void) {
     }
 }
 
-void read_file_into_memory_and_process(const char * filepath) {
+// False if it could not be read, with nothing changed; online the answer comes later, as eRspFileLoad
+bool read_file_into_memory_and_process(const char * filepath) {
     int64_t   byteOffset = 0;
     int64_t   fileSize   = 0;
     FILE *    file       = NULL;
@@ -267,8 +268,7 @@ void read_file_into_memory_and_process(const char * filepath) {
     size_t    readSize   = 0;
     uint8_t   version    = 23;
     uint8_t   type       = 0;
-    uint32_t  readCrc    = 0;
-    uint32_t  calcCrc    = 0;
+    bool      whole      = false;
     uint32_t  slot       = gSlot;
     bool      changing   = false;
 
@@ -284,13 +284,13 @@ void read_file_into_memory_and_process(const char * filepath) {
         COPY_STRING(msg.patchFileData.filePath, filepath);
         msg_send(&gToUsbThread, &msg);
         device_op_begin("Loading...");
-        return;
+        return true;
     }
     file     = fopen(filepath, "rb");
 
     if (!file) {
         LOG_ERROR("Error opening file\n");
-        return;
+        return false;
     }
     fseek(file, 0, SEEK_END);
     fileSize = ftell(file);
@@ -302,7 +302,7 @@ void read_file_into_memory_and_process(const char * filepath) {
     if (buff == NULL) {
         LOG_ERROR("Memory allocation failed\n");
         fclose(file);
-        return;
+        return false;
     }
     readSize = fread(buff, 1, fileSize, file);
 
@@ -310,22 +310,12 @@ void read_file_into_memory_and_process(const char * filepath) {
         LOG_ERROR("Failed to read entire file\n");
         free(buff);
         fclose(file);
-        return;
+        return false;
     }
+    whole    = file_image_body(buff, fileSize, &byteOffset, &type);   // slotSets.c notes §2, §4
 
-    for (int64_t i = 0; i < fileSize; i++) {
-        if (buff[i] == 0x00) {
-            byteOffset = i + 1;
-            break;
-        }
-    }
-
-    readCrc  = buff[fileSize - 2] << 8 | buff[fileSize - 1];
-    calcCrc  = calc_crc16(buff + byteOffset, (uint32_t)((fileSize - byteOffset) - 2));
-
-    if (readCrc == calcCrc) {
-        version  = buff[byteOffset++];
-        type     = buff[byteOffset++];
+    if (whole == true) {
+        version  = buff[byteOffset - 2];
         changing = sound_engine_change_begin((type == 0) ? (int32_t)slot : -1, false);   // soundEngine notes §244
 
         if (changing == true) {
@@ -377,10 +367,23 @@ void read_file_into_memory_and_process(const char * filepath) {
             sound_engine_change_end();
         }
     } else {
-        LOG_WARNING("CRC check failed\n");
+        LOG_WARNING("Not a whole patch or performance\n");
     }
     free(buff);
     fclose(file);
+    return whole;
+}
+
+static void forget_file_path(const char * path) {
+    if (strcmp(gSavedPerfPath, path) == 0) {
+        gSavedPerfPath[0] = '\0';
+    }
+
+    for (uint32_t slot = 0; slot < MAX_SLOTS; slot++) {
+        if (strcmp(gSavedPatchPath[slot], path) == 0) {
+            gSavedPatchPath[slot][0] = '\0';
+        }
+    }
 }
 
 // notes §7
@@ -419,8 +422,10 @@ static void on_program_change(const char * path) {
     if ((isPerf == (gGlobalSettings.perfMode == 1)) && (strcmp(path, isPerf ? gSavedPerfPath : gSavedPatchPath[gSlot]) == 0)) {
         return;
     }
-    read_file_into_memory_and_process(path);
-    remember_file_path(path, isPerf);
+
+    if (read_file_into_memory_and_process(path)) {
+        remember_file_path(path, isPerf);
+    }
     undo_commit_patch_edit();
     synthlib_request_redraw();
 }
@@ -428,10 +433,16 @@ static void on_program_change(const char * path) {
 static void on_file_opened(const char * path) {
     if (path) {
         LOG_INFO("Selected file: %s", path);
-        read_file_into_memory_and_process(path);
-        recent_files_add(path);    // File > Open Recent — same event that settles File > Save's target
-        // Read AFTER the load: it is the load that settles perf vs patch
-        remember_file_path(path, gGlobalSettings.perfMode == 1);
+
+        if (read_file_into_memory_and_process(path)) {
+            recent_files_add(path);    // File > Open Recent — same event that settles File > Save's target
+            remember_file_path(path, file_is_performance(path));
+        } else {
+            char alertMsg[FILE_PATH_SIZE + 128] = {0};
+
+            snprintf(alertMsg, sizeof(alertMsg), "Could not load \"%s\".\nThe file may be corrupt or not a valid G2 patch/performance.", path);
+            show_alert("Load Failed", alertMsg);
+        }
 
         if (gDeviceOpInProgress == 0) {
             undo_commit_patch_edit();
@@ -444,6 +455,7 @@ static void on_file_opened(const char * path) {
 
 // notes §10
 static uint32_t sConflictMaskPendingSave = 0;
+static uint32_t sConflictToSave          = 0;   // what a "Save As..." has still to save, one browser at a time
 
 // Tells the USB thread to resume: push the editor's slots to the G2, or take the G2's patches.
 // Either way the undo history goes, because after a wholesale resend (or a wholesale replacement)
@@ -460,6 +472,21 @@ static void resolve_offline_conflict(uint32_t slotMask, bool pushToDevice) {
     wake_glfw();
 }
 
+// notes §10 - a performance is one file; otherwise the edited slots, one after another
+static void save_next_conflicting(void) {
+    bool perf = (gGlobalSettings.perfMode == 1) || ((sConflictToSave & DEVICE_SYNC_PERF) != 0u);
+
+    for (uint32_t slot = 0; !perf && (slot < MAX_SLOTS); slot++) {
+        if ((sConflictToSave & (1u << slot)) != 0u) {
+            gSlot = slot;
+            break;
+        }
+    }
+
+    synthlib_request_redraw();
+    file_menu_save_patch(perf);
+}
+
 static void on_offline_conflict_choice(int choice) {
     uint32_t slotMask = sConflictMaskPendingSave;
 
@@ -470,9 +497,10 @@ static void on_offline_conflict_choice(int choice) {
             resolve_offline_conflict(slotMask, true);
             break;
 
-        case 1:  // Save As... — park the resolve until the save has been through the browser
+        case 1:  // Save As... — park the resolve until every edited slot has been through the browser
             sConflictMaskPendingSave = slotMask;
-            file_menu_save_patch(gGlobalSettings.perfMode == 1);
+            sConflictToSave          = slotMask;
+            save_next_conflicting();
             break;
 
         default:  // Pull from Synth, and what Escape means: the G2's patches win
@@ -481,10 +509,20 @@ static void on_offline_conflict_choice(int choice) {
     }
 }
 
-void show_offline_conflict_dialog(uint32_t slotMask) {
+static uint32_t conflict_parts(uint32_t slotMask) {
+    uint32_t parts = 0;
+
+    for (uint32_t slot = 0; slot <= MAX_SLOTS; slot++) {
+        parts += (slotMask >> slot) & 1u;
+    }
+
+    return parts;
+}
+
+static void ask_about_conflict(uint32_t slotMask, const char * why) {
     char     location[FILE_PATH_SIZE] = {0};
-    char     slots[32]                = {0};
-    char     message[512]             = {0};
+    char     slots[48]                = {0};
+    char     message[1900]            = {0};
     uint32_t recovered                = device_sync_write_recovery_files(slotMask, location, sizeof(location));
     size_t   used                     = 0;
 
@@ -495,16 +533,19 @@ void show_offline_conflict_dialog(uint32_t slotMask) {
         }
     }
 
+    if ((slotMask & DEVICE_SYNC_PERF) != 0u) {
+        snprintf(slots + used, sizeof(slots) - used, "%sthe performance", (used > 0) ? " and " : "");
+    }
     snprintf(message, sizeof(message),
-             "You edited slot %s while the G2 was disconnected, so the editor and the synth now "
+             "%sYou edited %s%s while the G2 was disconnected, so the editor and the synth now "
              "disagree.\n\n"
              "%s\n\n"
              "Send to Synth writes the editor's patches over the synth's. Pull from Synth replaces "
              "the editor's with the synth's. Either way the undo history is cleared.",
-             slots,
-             (recovered > 0)
+             why, ((slotMask & ~DEVICE_SYNC_PERF) != 0u) ? "slot " : "", slots,
+             (recovered == conflict_parts(slotMask))
              ? "Your edits have already been saved to a recovery file, so nothing here can lose them:"
-             : "WARNING: a recovery file could not be written, so choosing Pull WILL discard your edits.");
+             : "WARNING: a recovery file could not be written for all of them, so choosing Pull WILL discard edits.");
 
     if ((recovered > 0) && (location[0] != '\0')) {
         used = strlen(message);
@@ -515,10 +556,15 @@ void show_offline_conflict_dialog(uint32_t slotMask) {
                 on_offline_conflict_choice);
 }
 
+void show_offline_conflict_dialog(uint32_t slotMask, bool sendFailed) {
+    ask_about_conflict(slotMask, sendFailed ? "The G2 did not take everything that was sent, so nothing has been replaced.\n\n" : "");
+}
+
 static void on_file_saved(const char * chosen) {
     uint32_t     slot           = gSlot;
     char         extended[1024] = {0};
     const char * path           = chosen;
+    bool         failed         = false;
 
     // patchWrite.c notes §2, §3 - a patch or performance holding what only the engine has is written as .pchx/.prfx
     if ((chosen != NULL) && !file_menu_save_is_perf()) {
@@ -542,7 +588,7 @@ static void on_file_saved(const char * chosen) {
                 msg_send(&gToUsbThread, &msg);
                 device_op_begin("Saving...");
             } else {
-                write_perf_to_file(path);
+                failed = (write_perf_to_file(path) != EXIT_SUCCESS);
             }
         } else if (device_ready()) {
             // Online: serialise the slot on the USB thread so the DB read can't tear against the USB
@@ -556,29 +602,50 @@ static void on_file_saved(const char * chosen) {
             device_op_begin("Saving...");
             set_patch_name_from_filename(slot, path);
         } else {
-            write_database_to_file(path, slot);
-            set_patch_name_from_filename(slot, path);
-        }
-        remember_file_path(path, file_menu_save_is_perf());
+            failed = (write_database_to_file(path, slot) != EXIT_SUCCESS);
 
-        // notes §11
-        recent_files_add(path);
+            if (!failed) {
+                set_patch_name_from_filename(slot, path);
+            }
+        }
+
+        if (failed) {
+            char alertMsg[FILE_PATH_SIZE + 128] = {0};
+
+            snprintf(alertMsg, sizeof(alertMsg), "Could not save \"%s\".\nCheck the location is writable and has free space.", path);
+
+            if (sConflictMaskPendingSave == 0) {
+                show_alert("Save Failed", alertMsg);
+            }
+        } else {
+            remember_file_path(path, file_menu_save_is_perf());
+
+            // notes §11
+            recent_files_add(path);
+        }
     }
 
-    // The save that a conflict's "Save As..." branch was waiting on. Resolve either way: a
-    // cancelled save (path == NULL) still has to release the parked USB thread, and the recovery
-    // file written before the dialog means taking the synth's copy is not a loss even then.
+    // notes §10 - the save a conflict's "Save As..." was waiting on
     if (sConflictMaskPendingSave != 0) {
-        uint32_t slotMask = sConflictMaskPendingSave;
+        uint32_t mask  = sConflictMaskPendingSave;
+        uint32_t saved = file_menu_save_is_perf() ? mask : (1u << slot);
 
-        sConflictMaskPendingSave = 0;
+        if ((path == NULL) || failed) {
+            // Not saved, so nothing is decided: the G2's copy is not taken on the strength of it
+            sConflictMaskPendingSave = 0;
+            sConflictToSave          = 0;
+            ask_about_conflict(mask, failed ? "That file could not be written.\n\n" : "");
+        } else {
+            device_sync_discard_recovery_files(saved);    // it is where they chose, so the automatic copy is redundant
+            sConflictToSave &= ~saved;
 
-        if (path != NULL) {
-            // Saved where they chose, so the automatic copy is redundant. Only here — on the Pull
-            // branch that file is the only copy of the work that exists.
-            device_sync_discard_recovery_files();
+            if (sConflictToSave != 0u) {
+                save_next_conflicting();
+            } else {
+                sConflictMaskPendingSave = 0;
+                resolve_offline_conflict(mask, false);
+            }
         }
-        resolve_offline_conflict(slotMask, false);
     }
     gNeedFocus = true;
     wake_glfw();
@@ -704,6 +771,7 @@ static void check_action_flags(void) {
                     undo_commit_patch_edit();
 
                     if (resp.fileResultData.result != EXIT_SUCCESS) {
+                        forget_file_path(resp.fileResultData.path);    // File > Save must not write over it
                         snprintf(alertMsg, sizeof(alertMsg),
                                  "Could not load \"%s\".\nThe file may be corrupt or not a valid G2 patch/performance.",
                                  baseName);
@@ -741,7 +809,7 @@ static void check_action_flags(void) {
                     break;
 
                 case eRspOfflineConflict:
-                    show_offline_conflict_dialog(resp.offlineEditData.slotMask);
+                    show_offline_conflict_dialog(resp.offlineEditData.slotMask, resp.offlineEditData.sendFailed);
                     break;
 
                 case eRspAlert:

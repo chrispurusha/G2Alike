@@ -105,3 +105,8 @@ came from (protocol notes §31). An edit made while a box plays lands in 9 and i
 focus moves on or the panel closes (`sync_focused()`), as edits to a focused box should. Picking a variation on the
 topbar ends the audition: from then on that variation plays, and closing the panel leaves it. Commit to a variation
 goes as one edit too (`mutator_apply_genome()`), and its undo as before.
+
+## 14. Modules changed while the Mutator is open (2026-12-30)
+
+The genomes are lists in the order of the patch's parameters, so adding or deleting a module put every value after it on the wrong dial. `follow_modules()` compares a hash of the modules and, when it
+differs, moves each value to where its parameter now is. If more than half of the parameters are new it is another patch, and the boxes start again.

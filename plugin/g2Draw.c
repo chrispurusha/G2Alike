@@ -75,6 +75,8 @@
 #include "alertDialog.h"       // show_alert() on a failed write
 #include "synthlibPopups.h"    // synthlib_popups_render() — draws the alert dialog and the browsers
 #include "synthlibUpdate.h"
+#include "selection.h"
+#include "g2Input.h"
 #include "floatingPanels.h"    // the panel coordinator this build registers, moved out of graphics.c
 #include "g2AppStubs.h"
 #include "g2Patch.h"
@@ -309,6 +311,7 @@ void g2_draw_frame(int pixelWidth, int pixelHeight, double backingScale) {
     (void)backingScale;
 
     undo_reconcile();   // before anything holds the database lock
+    selection_validate();
 
     // notes §9
     render_backend_set_surface(pixelWidth, pixelHeight);
@@ -485,7 +488,13 @@ void g2_draw_frame(int pixelWidth, int pixelHeight, double backingScale) {
     SYNTHLIB_UPDATE_TICK("G2Alike", "chrispurusha/G2Alike");   // SynthLib synthlibUpdate notes §1
 
     // notes §16
-    synthlib_popups_render();
+    {
+        bool open = gContextMenu.active;    // g2Input.c's menu owner: another editor's menu is not drawn in this one
+
+        gContextMenu.active = open && g2_input_menu_is_ours();
+        synthlib_popups_render();
+        gContextMenu.active = open;
+    }
 
     if (gFontReady == false) {
         // A patch of unreadable modules and a patch of missing font look far too similar to leave

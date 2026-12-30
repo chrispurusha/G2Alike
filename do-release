@@ -31,6 +31,7 @@ if [[ -z $G2_RELEASE_SKIP_PLUGINS ]]; then
   G2Alike.vst3      the same instrument in both plug-in formats. It PLAYS
   G2Alike.component patches and performances rather than editing them, which is
                      why it has its own name. Install whichever your host uses -
+                     each also holds G2Alike Effect, for a track's own sound;
                      see "THE PLUG-INS" below, and install neither if you only
                      want the editor.
 CONTENTS
@@ -98,7 +99,7 @@ in both means your host may list the plug-in twice and load whichever it finds
 first.
 
 Then rescan plug-ins in your host - most do it at startup. It appears as
-"G2Alike" by Chris Purusha, as an instrument. An Audio Unit host may need a
+"G2Alike" by Chris Purusha, as an instrument, and "G2Alike Effect", as an effect. An Audio Unit host may need a
 moment the first time while macOS registers the new component; if it does not
 appear at all, quit the host and open it again.
 SECTION

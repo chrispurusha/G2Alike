@@ -107,6 +107,13 @@ state (2026-10-10). Until then an unflagged value showed every LED dark, so 8Cou
 and Mux8-1 never lit in the editor however they were clocked, checked against the G2
 with an LFO clocking both.
 
+ALL OF THEM (2026-12-30): the value 0xfff, without the flags, is every LED of the group. The G2 sends it when a
+group has changed more than once since the last message - a counter or a sequencer clocked too fast to follow.
+Seen live with 8Counter and SeqEvent on a 1/96 clock at 214 BPM. `group_lamp_lit()` (moduleResourcesAccess.c) is
+the one reading of a group, shared with the drawing of the sequencers' steps. A bit set may also be wider than a
+byte: the Compressor sends 0x3000 with a bit for each of its TEN LEDs, so the Compressor and the sequencers keep
+both bytes of their entry, where a level meter's second byte is unused.
+
 ## 13. `parse_led_data()`
 
 LED (blink) data, sub-command 0x39. The wire format: after the sub-command byte comes a start index, then
@@ -852,7 +859,7 @@ start/stop count gone wrong, are logged and refused - in a Debug build they stil
 ## 83. The USB thread's stack and its end (`start_usb_thread()`, `usb_thread_wait()`, 2026-12-21)
 A send or receive holds a 64 KB buffer on the stack, and a bank restore nests five or six of them: some 400 KB of the
 512 KB a thread gets by default. It is given 4 MB. On quit the application waits up to a second for the thread to close the G2 and
-libusb; it used to end the process around it, whatever it was doing.
+libusb; it used to end the process around it, whatever it was doing. Before closing it stops the G2's stream (§89).
 
 ## 84. Nothing is sent once the connection is known to be bad (`send_message()`, 2026-12-22)
 About one start in fifty, when one copy of the application follows another straight away, the G2's first large reply
@@ -898,3 +905,35 @@ with no read cancelled it stayed online for 45 s and through four more connectio
 So closing must not cancel either. `linux_readers_finish()` stops the resubmitting and asks for a patch version; the
 answer finishes the read on 0x81, and 0x82 ends at the G2's next empty packet. Only if nothing comes in
 LINUX_READ_FINISH_MS is the read cancelled. A killed program still has its reads cancelled, by the kernel.
+
+## 89. The stream is stopped at quit (`stop_stream_for_good()`, 2026-12-30)
+The G2 goes on sending meters and LEDs until it is told to stop. Closing USB without that can leave a G2 Keyboard's
+knob rings frozen until it is switched off and on (seen on the hardware by another editor). So the thread sends the
+stop once, waits at most QUIT_STOP_ACK_MS, and then closes; the G2 answered in 1.6 ms. It does not go through
+send_stop(), which counts nested stops and retries for longer than a quit may take. A killed or crashed program
+still leaves without it.
+
+## 90. LEDs and meters over a re-read (checked 2026-12-30)
+The G2 sends a lamp only when it changes, and a re-read clears ours, so a steady lamp looked likely to stay dark. It
+does not: every re-read is between a stop and a start, and after a start the G2 sends every lamp again. Eight forced
+re-reads on the hardware had the steady lamps back within 0.1 s. A re-read without the stop and start would lose them.
+
+## 91. A slot is cleared when its new patch arrives (2026-12-30)
+
+`sClearSlotOnArrival[]` marks a slot being read again. It is cleared only when the patch description comes in, so a read that fails leaves what was there. The read is tried
+SLOT_READ_TRIES times, then the user is told. If the patch itself does not come, the name and notes are not asked for either: they would be a new name on an old patch.
+
+Backup: a bank gets its list file only if every location was read. Otherwise the list is not written, an earlier good one is left alone, and `...-incomplete.txt` names what is missing.
+A location's answer must name the location asked for. Restore: every file is read and checked before the first one is sent or erased.
+
+A send that fails leaves the slots marked as edited (`device_sync_keep_edits()`), and the user is asked again. The same holds for an edit that finds the link gone.
+
+## 92. Waiting for one answer among others (2026-12-30)
+
+`int_rec()` gave up after five messages of any kind and called it success, so with the lamps and meters busy a command could be taken as answered when it was not. It now reads until the
+answer comes or the time allowed has passed, five messages at the least, and reports failure if it never came.
+
+## 93. A slot too big to send (2026-12-30)
+
+`build_slot_patch()` has no limit of its own, and a slot full of the largest modules comes to more than the 64 KB it was built in. It is built in a buffer larger than any slot can need, and
+one over G2_MAX_SEND_BYTES is refused.

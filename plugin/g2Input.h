@@ -60,6 +60,7 @@ void g2_input_scroll(double x, double y, double deltaX, double deltaY);
 // Advances a module/cable drag with no new mouse event — what keeps auto-scroll running while the
 // pointer is held still past a pane edge. Returns true if anything moved.
 bool g2_input_drag_tick(void);
+bool g2_input_menu_is_ours(void);   // SynthLib's one menu was opened by this instance's editor
 
 // A key press from the host's view. `character` is the unshifted character (so '+' arrives as '=' on
 // most layouts, and both are accepted) and `cmdHeld` says whether Command was down. Returns true if it

@@ -268,6 +268,11 @@ typedef struct tG2Document {
     _Atomic uint32_t engineIndex;
     tEngineChange    engineChange;
 
+    // selection_validate()'s, per document: what the selection was last checked against
+    bool             selectionSeen;
+    uint32_t         selectionSlot;
+    uint32_t         selectionGeneration[MAX_SLOTS];
+
     // The plug-in's stand-in for gToGuiThread, which it never initialises: one deferred menu action
     // at a time, held per document so an editor drains only its own - see g2AppStubs.c.
     tMessageContent hostedGuiMsg;

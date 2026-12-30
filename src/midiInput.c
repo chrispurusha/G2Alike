@@ -155,6 +155,30 @@ static void all_notes_off(void) {
     note_stack_all_off();
 }
 
+// notes §10 - a source that is no longer heard cannot send its note-offs, so they are given here
+static void sources_now(const SInt32 * ids, uint32_t count) {
+    static SInt32   before[MAX_MIDI_SOURCES];
+    static uint32_t beforeCount = 0;
+    bool            lost        = false;
+
+    for (uint32_t i = 0; i < beforeCount; i++) {
+        bool still = false;
+
+        for (uint32_t j = 0; j < count; j++) {
+            still = still || (ids[j] == before[i]);
+        }
+
+        lost = lost || !still;
+    }
+
+    memcpy(before, ids, count * sizeof(ids[0]));
+    beforeCount = count;
+
+    if (lost == true) {
+        all_notes_off();
+    }
+}
+
 // notes §3
 static void morph_moved(bool changed) {
     if (changed == true) {
@@ -342,6 +366,7 @@ static void connect_selected_source(void) {
     tMidiSource     found[MAX_MIDI_SOURCES] = {0};
     uint32_t        count                   = list_sources(found);
     MIDIEndpointRef heard                   = 0;
+    SInt32          ids[MAX_MIDI_SOURCES]   = {0};
     uint32_t        ok                      = 0;
 
     if (atomic_load(&gListening) == false) {
@@ -351,10 +376,11 @@ static void connect_selected_source(void) {
     if (gEnabled == true) {
         for (uint32_t i = 0; i < count; i++) {
             if (gSelectedId == 0) {
-                ok++;
+                ids[ok++] = found[i].uniqueId;
             } else if (found[i].uniqueId == gSelectedId) {
-                heard = found[i].endpoint;
-                ok    = 1;
+                heard  = found[i].endpoint;
+                ids[0] = gSelectedId;
+                ok     = 1;
                 break;
             }
         }
@@ -363,6 +389,7 @@ static void connect_selected_source(void) {
     atomic_store(&gHeard, heard);
     synthlib_midi_alsa_open_inputs(receive);
     atomic_store(&gSourceCount, ok);
+    sources_now(ids, ok);
     LOG_DEBUG("MIDI input: %u source(s) connected%s\n", (unsigned)ok,
               (gEnabled == false) ? " (input disabled)" : "");
 }
@@ -435,8 +462,9 @@ static void rebuild_source_list(void) {
 // whenever CoreMIDI reports the setup has changed — so plugging the chosen keyboard in later picks
 // it up without a restart.
 static void connect_selected_source(void) {
-    uint32_t i  = 0;
-    uint32_t ok = 0;
+    SInt32   ids[MAX_MIDI_SOURCES] = {0};
+    uint32_t i                     = 0;
+    uint32_t ok                    = 0;
 
     if (gPort == 0) {
         return;
@@ -456,7 +484,7 @@ static void connect_selected_source(void) {
             }
 
             if (MIDIPortConnectSource(gPort, gSource[i].endpoint, NULL) == noErr) {
-                ok++;
+                ids[ok++] = gSource[i].uniqueId;
             }
 
             // A specific choice connects exactly one. With nothing chosen yet, everything is taken,
@@ -467,6 +495,7 @@ static void connect_selected_source(void) {
         }
     }
     atomic_store(&gSourceCount, ok);
+    sources_now(ids, ok);
     LOG_DEBUG("MIDI input: %u source(s) connected%s\n", (unsigned)ok,
               (gEnabled == false) ? " (input disabled)" : "");
 }
@@ -524,7 +553,11 @@ uint32_t midi_input_channel(void) {
 }
 
 void midi_input_select_channel(uint32_t channel) {
-    atomic_store(&gChannel, (channel > 16) ? MIDI_CHANNEL_OMNI : channel);
+    uint32_t before = atomic_exchange(&gChannel, (channel > 16) ? MIDI_CHANNEL_OMNI : channel);
+
+    if (before != atomic_load(&gChannel)) {
+        all_notes_off();    // notes §10 - a key held on the old channel is not heard letting go
+    }
     prefs_set_int(PREF_KEY_CHANNEL, (long)atomic_load(&gChannel));
 }
 

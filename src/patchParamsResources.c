@@ -149,6 +149,26 @@ const tPatchParamItem kPPBend[kPPBendCount] = {
     {"Enable:", pPBendEnabled, "On",      get_bend_en,    col_bend_en},
 };
 
+uint32_t patch_setting_count(uint32_t moduleIndex, uint32_t param) {
+    switch (moduleIndex) {
+        case patchModuleMorph:       return (param < (uint32_t)NUM_MORPHS) ? 128u : 2u;
+
+        case patchModuleVolume:      return (param == VOLUME_LEVEL) ? 128u : 2u;
+
+        case patchModuleGlide:       return (param == GLIDE_SPEED) ? 128u : 3u;
+
+        case patchModuleBend:        return (param == BEND_RANGE) ? 24u : 2u;
+
+        case patchModuleVibrato:     return (param == VIBRATO_MOD) ? 3u : ((param == VIBRATO_DEPTH) ? 101u : 128u);
+
+        case patchModuleArpeggiator: return (param == ARP_ON_OFF) ? 2u : 4u;
+
+        case patchModuleSustain:     return (param == OCTAVE_SHIFT) ? 5u : 2u;
+
+        default:                     return 0u;
+    }
+}
+
 #ifdef __cplusplus
 }
 #endif

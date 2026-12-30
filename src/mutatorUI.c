@@ -42,6 +42,7 @@ extern "C" {
 #include "mouseHandle.h"
 #include "graphics.h"
 #include "msgQueue.h"
+#include "dataBase.h"
 
 tMutatorState            gMutator                       = {0};
 
@@ -61,6 +62,13 @@ static const char *const kOperatorLabel[4]              = {"Mutate", "Randomise"
 #define MUTATOR_RGB_GENEBANK_BACK     {0.0, 0.5, 0.5}
 #define MUTATOR_RGB_GENEBANK_LINE     {0.0, 1.0, 0.0}
 
+static uint32_t modules_signature(uint32_t slot);
+static void follow_modules(void);
+
+static uint8_t           gPendingCommitGenome[MUTATOR_MAX_SCHEMA];
+static bool              gPendingCommitValid            = false;
+static uint32_t          gPendingCommitVariation        = 0;
+
 // ─── Lifecycle ───────────────────────────────────────────────────────────────
 
 void open_mutator_panel(uint32_t slot) {
@@ -68,6 +76,7 @@ void open_mutator_panel(uint32_t slot) {
     gMutator.active                          = true;
     gMutator.slot                            = slot;
     gMutator.schemaCount                     = mutator_build_schema(slot, gMutator.schema, MUTATOR_MAX_SCHEMA);
+    gMutator.modulesSignature                = modules_signature(slot);
     gMutator.focus                           = mutatorFocusNone;
     gMutator.draggingSlider                  = -1;
     gMutator.mutateProb                      = 0.3;
@@ -94,6 +103,88 @@ void open_mutator_panel(uint32_t slot) {
     gMutator.focus                           = mutatorFocusMother;
 }
 
+// notes §14
+static uint32_t modules_signature(uint32_t slot) {
+    uint32_t hash = 2166136261u;
+
+    for (uint32_t loc = (uint32_t)locationFx; loc <= (uint32_t)locationVa; loc++) {
+        for (uint32_t i = 0; i < MAX_NUM_MODULES; i++) {
+            const tModule * module = get_module((tModuleKey){slot, (tLocation)loc, i});
+
+            if ((module != NULL) && module->active) {
+                hash = (hash ^ ((loc << 24) | (i << 16) | ((uint32_t)module->type << 1) | (module->excludeFromMutation ? 1u : 0u))) * 16777619u;
+            }
+        }
+    }
+
+    return hash;
+}
+
+static void remap_genome(uint8_t * genome, const int32_t * from, const uint8_t * now, uint32_t count) {
+    static uint8_t moved[MUTATOR_MAX_SCHEMA];
+
+    for (uint32_t i = 0; i < count; i++) {
+        moved[i] = (from[i] >= 0) ? genome[from[i]] : now[i];
+    }
+
+    memcpy(genome, moved, count);
+}
+
+// notes §14 - the patch's modules changed under the panel: every box keeps what it had for a parameter that is still
+// there, and takes what plays for a new one. Mostly new, it is another patch, and the boxes start again from it
+static void follow_modules(void) {
+    static tMutatorSchemaEntry fresh[MUTATOR_MAX_SCHEMA];
+    static int32_t             from[MUTATOR_MAX_SCHEMA];
+    static uint8_t             now[MUTATOR_MAX_SCHEMA];
+    uint32_t                   signature = modules_signature(gMutator.slot);
+    uint32_t                   matched   = 0;
+    uint32_t                   count     = 0;
+
+    if (signature == gMutator.modulesSignature) {
+        return;
+    }
+    gMutator.modulesSignature = signature;
+    count                     = mutator_build_schema(gMutator.slot, fresh, MUTATOR_MAX_SCHEMA);
+    mutator_read_genome(fresh, count, gMutator.slot, gPatchDescr[gMutator.slot].activeVariation, now);
+
+    for (uint32_t i = 0; i < count; i++) {
+        from[i] = -1;
+
+        for (uint32_t j = 0; j < gMutator.schemaCount; j++) {
+            const tMutatorSchemaEntry * old = &gMutator.schema[j];
+
+            if (  (old->moduleKey.location == fresh[i].moduleKey.location) && (old->moduleKey.index == fresh[i].moduleKey.index)
+               && (old->paramIndex == fresh[i].paramIndex) && (old->range == fresh[i].range) && (old->category == fresh[i].category)) {
+                from[i] = (int32_t)j;
+                matched++;
+                break;
+            }
+        }
+    }
+
+    bool another = (matched * 2u) < count;
+
+    for (int32_t b = 0; b < MUTATOR_NUM_BOXES; b++) {
+        remap_genome(gMutator.genome[b], from, now, count);
+        gMutator.genomeValid[b] = gMutator.genomeValid[b] && !another;
+    }
+
+    for (int32_t s = 0; s < MUTATOR_NUM_STORAGE; s++) {
+        remap_genome(gMutator.storageGenome[s], from, now, count);
+        gMutator.storageValid[s] = gMutator.storageValid[s] && !another;
+    }
+
+    if (another) {
+        memcpy(gMutator.genome[mutatorFocusMother], now, count);
+        gMutator.genomeValid[mutatorFocusMother] = true;
+        gMutator.focus                           = mutatorFocusMother;
+        gMutator.auditioning                     = false;
+    }
+    memcpy(gMutator.schema, fresh, count * sizeof(fresh[0]));
+    gMutator.schemaCount = count;
+    gPendingCommitValid  = false;
+}
+
 // Is the focused box what plays? Only while variation 9 is still selected: a variation picked since takes over.
 static bool auditioning(void) {
     return gMutator.auditioning && (gPatchDescr[gMutator.slot].activeVariation == MUTATOR_AUDITION_VARIATION);
@@ -118,6 +209,7 @@ static void select_variation(uint32_t variation) {
 }
 
 void close_mutator_panel(void) {
+    follow_modules();
     sync_focused();
 
     if (auditioning()) {
@@ -244,10 +336,6 @@ static void save_focused_to_storage(void) {
 
 // notes §2
 
-static uint8_t  gPendingCommitGenome[MUTATOR_MAX_SCHEMA];
-static bool     gPendingCommitValid     = false;
-static uint32_t gPendingCommitVariation = 0;
-
 static void on_variation_commit_confirmed(bool confirmed) {
     if (!confirmed || !gPendingCommitValid) {
         gPendingCommitValid = false;
@@ -341,6 +429,7 @@ void render_mutator_panel(void) {
     if (!gMutator.active) {
         return;
     }
+    follow_modules();
     // Through floating_panel_place() for the edge clamping every panel shares. The height is the one
     // it already has: this render GROWS it at the end if the content needs more, so the value passed
     // here is last frame's — which only matters to the clamp, and being one frame stale is harmless.
@@ -811,6 +900,7 @@ bool handle_mutator_mouse(tCoord coord, tMouseButton mouseButton) {
     if (!gMutator.active) {
         return false;
     }
+    follow_modules();
 
     if (mouseButton == mouseButtonRightUp) {
         tBoxFamily fam;
@@ -1011,11 +1101,10 @@ void handle_mutator_cursor_pos(tCoord coord) {
 // normal module editing, etc.) must keep working while the panel is open, per the manual: "you can
 // still edit the patch as usual, add or delete modules or turn the knobs."
 bool handle_mutator_key(int key, int mods, int action) {
-    (void)mods;
-
-    if (!gMutator.active || (action != GLFW_PRESS)) {
+    if (!gMutator.active || (action != GLFW_PRESS) || ((mods & (GLFW_MOD_SUPER | GLFW_MOD_CONTROL | GLFW_MOD_ALT)) != 0)) {
         return false;
     }
+    follow_modules();
 
     if (key == GLFW_KEY_ESCAPE) {
         close_mutator_panel();

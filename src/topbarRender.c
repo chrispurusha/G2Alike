@@ -166,12 +166,12 @@ void render_top_bar(void) {
     {
         const tTopbarControlDef * def = topbar_control_def(topbarPatchTypeId);
         tRgb                      col = gTopbarControls[topbarPatchTypeId].isPressed ? (tRgb)RGB_GREY_7 : (tRgb)RGB_BACKGROUND_GREY;
-        gTopbarControls[topbarPatchTypeId].rectangle = draw_button(mainArea, (tRectangle){def->coord, {get_text_width("Sequencer", STANDARD_BUTTON_TEXT_HEIGHT, eCache), STANDARD_BUTTON_TEXT_HEIGHT}}, (char *)patchTypeStrMap[gPatchDescr[slot].category], col);
+        gTopbarControls[topbarPatchTypeId].rectangle = draw_button(mainArea, (tRectangle){def->coord, {get_text_width("Sequencer", STANDARD_BUTTON_TEXT_HEIGHT, eCache), STANDARD_BUTTON_TEXT_HEIGHT}}, (char *)patchTypeStrMap[(gPatchDescr[slot].category < patchTypeUserMax) ? gPatchDescr[slot].category : 0], col);
     }
     {
         const tTopbarControlDef * def = topbar_control_def(topbarMonoPolyId);
         tRgb                      col = gTopbarControls[topbarMonoPolyId].isPressed ? (tRgb)RGB_GREY_7 : (tRgb)RGB_BACKGROUND_GREY;
-        gTopbarControls[topbarMonoPolyId].rectangle = draw_button(mainArea, (tRectangle){def->coord, {get_text_width("Legato", STANDARD_BUTTON_TEXT_HEIGHT, eCache), STANDARD_BUTTON_TEXT_HEIGHT}}, (char *)monoPolyStrMap[gPatchDescr[slot].monoPoly], col);
+        gTopbarControls[topbarMonoPolyId].rectangle = draw_button(mainArea, (tRectangle){def->coord, {get_text_width("Legato", STANDARD_BUTTON_TEXT_HEIGHT, eCache), STANDARD_BUTTON_TEXT_HEIGHT}}, (char *)monoPolyStrMap[(gPatchDescr[slot].monoPoly < monoPolyMax) ? gPatchDescr[slot].monoPoly : 0], col);
     }
 
     if (gPatchDescr[slot].monoPoly == monoPolyPoly) {

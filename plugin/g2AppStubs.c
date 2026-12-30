@@ -71,6 +71,13 @@ void device_op_begin(const char * label) {
 void device_op_end(void) {
 }
 
+int bank_backup_count(const char * folder, bool isPerf, uint32_t bank) {
+    (void)folder;
+    (void)isPerf;
+    (void)bank;
+    return -1;
+}
+
 // save_zoom_factors() is REAL now — persistence.c is linked, so zoom persists here as it does in the
 // application.
 

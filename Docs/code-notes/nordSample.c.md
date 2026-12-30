@@ -148,3 +148,6 @@ cents sharp, so the tuning is in the rate. The stored loop end is the loop's las
 from Celtic Harp alone, and Soul Oohs ticked on every loop - SynthLib emuBank notes §3). A loop here can sit anywhere in the sample (one 200-frame loop at 3.4 s of a 5 s recording), so a zone
 carries its own loop end (`loopEnd`); a Nord zone's is its length.
 
+## 12. The cache (2026-12-30)
+
+256 files. One that could not be read is tried again when its size or date changes, and gives up its place when the cache is full. A file that was read is kept: the engine may be playing it.

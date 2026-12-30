@@ -186,6 +186,21 @@ uint32_t module_mode_default(tModuleType moduleType, uint32_t modeIndex) {
     return 0;
 }
 
+uint32_t module_param_values(tModuleType moduleType, uint32_t param) {
+    for (uint32_t i = 0; i < (uint32_t)array_size_param_location_list(); i++) {
+        if (paramLocationList[i].moduleType != moduleType) {
+            continue;
+        }
+
+        if (param == 0u) {
+            return paramLocationList[i].range;
+        }
+        param--;
+    }
+
+    return 0;
+}
+
 uint32_t module_param_count(tModuleType moduleType) {
     static uint32_t cache[moduleTypeMax]      = {0};
     static bool     validCache[moduleTypeMax] = {0};
@@ -417,6 +432,14 @@ uint32_t module_multibit_led_count(tModuleType moduleType) {
         validCache[moduleType] = true;
     }
     return cache[moduleType];
+}
+
+// usbComms.c notes §12 - a bit a lamp, all of them, or the number of the one that is lit
+bool group_lamp_lit(uint32_t value, uint32_t lamp) {
+    if ((value & 0x3000u) == 0x3000u) {
+        return (lamp < 12u) && (((value >> lamp) & 1u) != 0u);
+    }
+    return (value == 0xfffu) || (value == lamp);
 }
 
 uint32_t module_led_count(tModuleType moduleType) {

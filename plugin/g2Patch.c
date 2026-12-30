@@ -40,40 +40,15 @@
 // Parse a .pch2 image already in memory. Split out from the file loader so the built-in patch and a
 // file on disk go through exactly one implementation of the CRC check and the header walk.
 bool g2_plugin_parse_patch(const uint8_t * buff, int64_t fileSize, uint32_t slot) {
-    int64_t  byteOffset = 0;
-    uint32_t readCrc    = 0;
-    uint32_t calcCrc    = 0;
-    uint8_t  type       = 0;
+    int64_t byteOffset = 0;
+    uint8_t type       = 0;
 
-    // A patch carries a header, a version and type byte, and a trailing CRC, so anything this short
-    // cannot be one — and the offsets below would run off the end working it out.
-    if ((buff == NULL) || (fileSize < 8) || (slot >= MAX_SLOTS)) {
+    // A patch (0); a performance (1) has four slots and no meaning here
+    if ((slot >= MAX_SLOTS) || (file_image_body(buff, fileSize, &byteOffset, &type) == false) || (type != 0)) {
         return false;
     }
+    uint8_t version    = buff[byteOffset - 2];   // protocol.c notes §28
 
-    // The binary section starts after the ASCII header, which is terminated by the first NUL.
-    for (int64_t i = 0; i < fileSize; i++) {
-        if (buff[i] == 0x00) {
-            byteOffset = i + 1;
-            break;
-        }
-    }
-
-    if ((byteOffset == 0) || (byteOffset + 2 >= fileSize)) {
-        return false;
-    }
-    readCrc = (uint32_t)(buff[fileSize - 2] << 8 | buff[fileSize - 1]);
-    calcCrc = calc_crc16(buff + byteOffset, (uint32_t)((fileSize - byteOffset) - 2));
-
-    if (readCrc != calcCrc) {
-        return false;
-    }
-    uint8_t version = buff[byteOffset++];   // protocol.c notes §28
-    type = buff[byteOffset++];
-
-    if (type != 0) {                // 0 is a patch; a performance (1) has four slots and no meaning here
-        return false;
-    }
     database_write_lock();   // g2Plugin.c notes §16 - parse_patch() takes it itself
     clear_slot_data(slot);
     database_write_unlock();

@@ -40,6 +40,7 @@ extern "C" {
 #include "floatingPanel.h"
 #include "settingsPanels.h"
 #include "mousePanels.h"
+#include "canvasDrag.h"
 #include "mutatorUI.h"
 #include "virtualKeyboard.h"
 #include "patchAdjuster.h"
@@ -48,6 +49,7 @@ extern "C" {
 #include "paramOverview.h"
 #include "midiCcList.h"
 #include "blocksPanel.h"
+#include "textEdit.h"
 #include "floatingPanels.h"
 
 // notes §1
@@ -161,10 +163,32 @@ void floating_panels_render(void) {
     }
 }
 
+// notes §12 - the right button is the panel's under the pointer, and the canvas's everywhere else
+static bool panel_right_button(tCoord coord, tMouseButton mouseButton) {
+    const tFloatingPanel * hit = floating_panel_at(coord);
+
+    for (uint32_t i = 0; (hit != NULL) && (i < FLOATING_PANEL_COUNT); i++) {
+        if ((gFloatingPanels[i].panel == hit) && (gFloatingPanels[i].mouse != NULL)) {
+            (void)gFloatingPanels[i].mouse(coord, mouseButton);
+            break;
+        }
+    }
+
+    return hit != NULL;
+}
+
 // Reversed against the draw walk: sorted back-to-front for drawing, so front-to-back is the
 // hit-test order. Fixed call order was wrong the moment two of them could overlap — whichever was
 // tested first swallowed the press, even when it was the one underneath.
 bool floating_panels_mouse(tCoord coord, tMouseButton mouseButton) {
+    if ((mouseButton == mouseButtonRightDown) || (mouseButton == mouseButtonRightUp)) {
+        return panel_right_button(coord, mouseButton);
+    }
+
+    if ((mouseButton == mouseButtonLeftUp) && canvas_gesture_active()) {
+        return false;    // notes §12 - pressed on the canvas, so let go there, wherever the pointer is
+    }
+
     if ((mouseButton == mouseButtonLeftUp) && blocks_panel_release(coord)) {
         return true;     // blocksPanel.c notes §2
     }
@@ -192,6 +216,9 @@ bool floating_panels_mouse(tCoord coord, tMouseButton mouseButton) {
 // Fixed call order closed whichever handler came first — with the Help panel in front and the
 // Virtual Keyboard behind it, Escape shut the keyboard.
 bool floating_panels_key(int key, int mods, int action) {
+    if (any_text_edit_active()) {
+        return false;    // it has the keyboard: textEdit.c takes the key next
+    }
     floating_panel_sort(gFloatingPanels, FLOATING_PANEL_COUNT);
 
     for (uint32_t i = FLOATING_PANEL_COUNT; i > 0; i--) {

@@ -32,6 +32,47 @@
 #include "soundEngine.h"
 #include "slotSets.h"
 
+// notes §4 - every section ends inside the file and there is a patch in it: a file of zeros passes its CRC
+static bool sections_are_whole(const uint8_t * body, int64_t length, uint8_t type) {
+    int64_t  at     = 0;
+    uint32_t slots  = 0;
+    uint32_t wanted = (type == 1) ? (uint32_t)MAX_SLOTS : 1u;
+
+    if (type > 1) {
+        return false;
+    }
+
+    if (type == 1) {
+        if ((length < 3) || (body[0] != SUB_RESPONSE_PERF_HEADER)) {
+            return false;
+        }
+        at = 3 + (int64_t)((body[1] << 8) | body[2]);
+    }
+
+    while (at < length) {
+        uint8_t section = body[at++];
+
+        if (section == SUB_RESPONSE_SEL_PARAM_PAGE) {
+            at++;
+            continue;
+        }
+
+        if ((at + 2) > length) {
+            return false;
+        }
+        int64_t count   = (int64_t)((body[at] << 8) | body[at + 1]);
+
+        at    += 2;
+
+        if ((count > INT16_MAX) || ((at + count) > length)) {
+            return false;
+        }
+        slots += ((section == SUB_RESPONSE_PATCH_DESCRIPTION) && (count > 0)) ? 1u : 0u;
+        at    += count;
+    }
+    return slots >= wanted;
+}
+
 // notes §2 - where a .pch2/.prf2 image's data starts, after its text header and the version and type bytes; false
 // if the header or the CRC is wrong. The data ends 2 bytes before `size`.
 bool file_image_body(const uint8_t * buff, int64_t size, int64_t * body, uint8_t * type) {
@@ -50,6 +91,10 @@ bool file_image_body(const uint8_t * buff, int64_t size, int64_t * body, uint8_t
 
     if (  (at == 0) || ((at + 2) >= size)
        || ((uint32_t)((buff[size - 2] << 8) | buff[size - 1]) != calc_crc16(buff + at, (uint32_t)((size - at) - 2)))) {
+        return false;
+    }
+
+    if (sections_are_whole(buff + at + 2, (size - at) - 4, buff[at + 1]) == false) {
         return false;
     }
     *type = buff[at + 1];

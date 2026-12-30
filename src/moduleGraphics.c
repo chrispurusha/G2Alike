@@ -488,7 +488,7 @@ void render_volume_meter(tRectangle rectangle, tVolumeType volumeType, uint32_t 
 
                 for (uint32_t i = 0; i < leds; i++) {
                     render_lamp((tRectangle){{rectangle.coord.x, rectangle.coord.y + (row * i)}, {rectangle.size.w, row}},
-                                (((value & 0x0ff) >> i) & 0x01) ? config->onColour : config->offColour, false);
+                                ((value >> i) & 0x01) ? config->onColour : config->offColour, false);
                 }
 
                 break;
@@ -500,8 +500,6 @@ void render_volume_meter(tRectangle rectangle, tVolumeType volumeType, uint32_t 
 
             set_rgb_colour((tRgb)RGB_BLACK);
             render_rectangle(moduleArea, rectangle);
-
-            value                  &= 0x0ff;                         // There's a value of 3 in the high nibble, which is unknown use. Might be an indication of this being individual bit per LED?
 
             for (int i = 0; i < leds; i++) {
                 render_lamp(smallRectangle, ((value >> i) & 0x01) ? config->onColour : config->offColour, false);
@@ -551,10 +549,8 @@ void render_volume_meter(tRectangle rectangle, tVolumeType volumeType, uint32_t 
             set_rgb_colour((tRgb)RGB_BLACK);
             render_rectangle(moduleArea, rectangle);
 
-            value                  &= 0x0ff;                         // There's a value of 3 in the high nibble, which is unknown use. Might be an indication of this being individual bit per LED?
-
-            for (int i = 0; i < leds; i++) {
-                render_lamp(smallRectangle, (i == value) ? config->onColour : config->offColour, false);
+            for (uint32_t i = 0; i < leds; i++) {
+                render_lamp(smallRectangle, group_lamp_lit(value, i) ? config->onColour : config->offColour, false);
                 smallRectangle.coord.x += smallRectangle.size.w + space;
             }
 
@@ -1162,17 +1158,15 @@ void render_led_common(tRectangle rectangle, tModule * module, uint32_t ledRef, 
             }
             ledVal = meter_display_lamp(module->key, ledIndex, ledVal);   // notes §30a
 
-            bool     green  = ledVal & 1;
-            bool     red    = (ledVal >> 1) & 1;
+            bool     lit    = (ledVal != 0u);
+            tRgb     colour = lit ? (tRgb)RGB_GREEN_7 : (tRgb)RGB_BLACK;
 
-            tRgb     colour = (green && red) ? (tRgb)RGB_YELLOW_7 : (green ? (tRgb)RGB_GREEN_7 : (red ? (tRgb)RGB_RED_7 : (tRgb)RGB_BLACK));
-
-            if (!green && !red && (dial_style() == eDialStyleShaded)) {
+            if (!lit && (dial_style() == eDialStyleShaded)) {
                 colour = (tRgb){
                     0.16, 0.15, 0.14
                 };                                   // an unlit lens, not a hole
             }
-            render_lamp(rectangle, colour, green || red);
+            render_lamp(rectangle, colour, lit);
             break;
         }
         case ledTypePark:
@@ -3056,7 +3050,7 @@ static void render_compress_graph(tRectangle rectangle, tModule * module) {
     }
 
     // notes §87: where it is working now, from the gain-reduction LEDs (one bit each).
-    uint32_t               lit      = (uint32_t)__builtin_popcount(volume_source(module, 0) & 0xffu);
+    uint32_t               lit      = (uint32_t)__builtin_popcount(volume_source(module, 0) & 0x3ffu);
 
     if ((lit > 0u) && (off == false) && (compress_ratio(ratioRaw) > 1.0)) {
         // the meter shows reduction, over x (1 - 1/ratio): back to how far over Thr the input is

@@ -2231,20 +2231,20 @@ void write_perf_header(uint8_t * buff, uint32_t * bitPos) {
 }
 
 // notes §21
-void write_bank_upload_file(const char * filepath, const char * typeLabel, const uint8_t * content, uint32_t contentLen) {
+bool write_bank_upload_file(const char * filepath, const char * typeLabel, const uint8_t * content, uint32_t contentLen) {
     FILE * file         = NULL;
     char   charBuff[64] = {0};
     char   eol[]        = {0x0d, 0x0a, 0x00};
 
     if ((content == NULL) || (contentLen == 0)) {
         LOG_ERROR("write_bank_upload_file: empty content\n");
-        return;
+        return false;
     }
     file        = fopen(filepath, "wb");
 
     if (!file) {
         LOG_ERROR("Error opening file %s\n", filepath);
-        return;
+        return false;
     }
     snprintf(charBuff, sizeof(charBuff) - 1, "Version=Nord Modular G2 File Format 1");
     fwrite(charBuff, 1, strlen(charBuff), file);
@@ -2261,10 +2261,14 @@ void write_bank_upload_file(const char * filepath, const char * typeLabel, const
     charBuff[0] = '\0';
     fwrite(charBuff, 1, 1, file);
 
-    if (fwrite(content, 1, contentLen, file) != contentLen) {
-        LOG_ERROR("write_bank_upload_file: short write to %s\n", filepath);
+    bool written = (fwrite(content, 1, contentLen, file) == contentLen) && (ferror(file) == 0);
+
+    if ((fclose(file) != 0) || !written) {
+        LOG_ERROR("write_bank_upload_file: could not write %s\n", filepath);
+        (void)remove(filepath);    // half a patch; the name was new, so nothing of the user's
+        return false;
     }
-    fclose(file);
+    return true;
 }
 
 // notes §22
@@ -2309,8 +2313,9 @@ bool read_bank_upload_file(const char * filepath, uint8_t * outContent, uint32_t
     bodyLen        = (uint32_t)fileSize - headerLen;
 
     if (bodyLen > outContentSize) {
-        LOG_ERROR("read_bank_upload_file: content length %u exceeds buffer %u, truncating\n", bodyLen, outContentSize);
-        bodyLen = outContentSize;
+        LOG_ERROR("read_bank_upload_file: content length %u exceeds buffer %u\n", bodyLen, outContentSize);
+        fclose(file);
+        return false;
     }
     fseek(file, (long)headerLen, SEEK_SET);
 

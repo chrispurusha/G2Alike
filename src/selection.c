@@ -68,22 +68,16 @@ void selection_clear(void) {
 
 // notes §1
 void selection_validate(void) {
-    static bool     init         = false;
-    static uint32_t lastSlot     = 0;
-    static uint32_t lastLocation = 0;
-    static uint32_t lastGen[MAX_SLOTS];
+    tG2Document * doc   = gDoc;
+    uint32_t      slot  = (uint32_t)gSlot;
+    bool          stale = false;
 
-    uint32_t        slot         = (uint32_t)gSlot;
-    uint32_t        location     = (uint32_t)gLocation;
-    bool            stale        = false;
-
-    if (init == false) {
-        init         = true;
-        lastSlot     = slot;
-        lastLocation = location;
+    if (doc->selectionSeen == false) {
+        doc->selectionSeen = true;
+        doc->selectionSlot = slot;
 
         for (uint32_t i = 0; i < MAX_SLOTS; i++) {
-            lastGen[i] = gPatchGeneration[i];
+            doc->selectionGeneration[i] = gPatchGeneration[i];
         }
 
         return;
@@ -91,11 +85,10 @@ void selection_validate(void) {
 
     // A SLOT CHANGE STILL INVALIDATES EVERYTHING — the canvas only ever shows one slot, so every key
     // held refers to modules that are no longer on screen.
-    if (slot != lastSlot) {
-        stale    = true;
-        lastSlot = slot;
+    if (slot != doc->selectionSlot) {
+        stale              = true;
+        doc->selectionSlot = slot;
     }
-    lastLocation = location;
 
     // notes §2
     for (uint32_t i = gSelection.count; i > 0; i--) {
@@ -110,9 +103,9 @@ void selection_validate(void) {
     for (uint32_t i = 0; i < MAX_SLOTS; i++) {
         uint32_t gen = gPatchGeneration[i];
 
-        if (gen != lastGen[i]) {
-            lastGen[i] = gen;
-            stale      = true;
+        if (gen != doc->selectionGeneration[i]) {
+            doc->selectionGeneration[i] = gen;
+            stale                       = true;
         }
     }
 
@@ -827,7 +820,7 @@ void paste_snapshot(uint32_t slot, uint32_t location,
 
     for (uint32_t ci = 0; ci < moduleCount; ci++) {
         const tClipboardModule * cm       = &modules[ci];
-        int32_t                  newIndex = find_unique_module_id(location);
+        int32_t                  newIndex = find_unique_module_id(slot, location);
 
         if (newIndex < 0) {
             continue;

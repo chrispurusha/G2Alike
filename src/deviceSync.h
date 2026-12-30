@@ -28,6 +28,7 @@ extern "C" {
 #include <stdbool.h>
 #include <stdint.h>
 #include <stddef.h>
+#include "msgQueue.h"
 
 // notes §1
 
@@ -36,13 +37,20 @@ extern "C" {
 // do not count). 0 means the editor never diverged and the caller should just pull as usual.
 uint32_t device_sync_drain_offline_edits(void);
 
+// notes §3 - beside the slot bits: the performance's own name, settings, clock and global knobs
+#define DEVICE_SYNC_PERF    (1u << MAX_SLOTS)
+
+uint32_t device_sync_edited_by(const tMessageContent * msg);
+void device_sync_keep_edits(uint32_t slotMask, bool sendFailed);   // USB thread: the next drain reports these too
+bool device_sync_take_send_failed(void);
+
 // notes §2
 uint32_t device_sync_write_recovery_files(uint32_t slotMask, char * outLocation, size_t outLocationSize);
 
 // Removes the files the last device_sync_write_recovery_files() wrote. Call ONLY after the user
 // has saved the same work somewhere of their own choosing — never on the branch that takes the
 // G2's copy, where the recovery file is the only surviving copy of what they did.
-void device_sync_discard_recovery_files(void);
+void device_sync_discard_recovery_files(uint32_t slotMask);
 
 #ifdef __cplusplus
 }

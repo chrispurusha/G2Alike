@@ -115,9 +115,28 @@ static bool dispatch_drag(void) {
     }
 }
 
+// g2Plugin.c notes §28 - SynthLib has one menu, and every editor open in the host shares it: it is the editor's that was
+// clicked last, and a click in another closes it
+static const tG2Document * sMenuOwner = NULL;
+
+static void input_begins(void) {
+    gEditorInputSerial++;    // g2Draw.c notes §17
+
+    if (sMenuOwner != gDoc) {
+        if (gContextMenu.active == true) {
+            close_context_menu();
+        }
+        sMenuOwner = gDoc;
+    }
+}
+
+bool g2_input_menu_is_ours(void) {
+    return sMenuOwner == gDoc;
+}
+
 // notes §7
 bool g2_input_drag_by(double dxPixels, double dyPixels) {
-    gEditorInputSerial++;    // g2Draw.c notes §17
+    input_begins();
 
     double scale = (gGlobalGuiScale > 0.0) ? gGlobalGuiScale : 1.0;
 
@@ -127,7 +146,7 @@ bool g2_input_drag_by(double dxPixels, double dyPixels) {
 }
 
 bool g2_input_mouse_event(double x, double y, eClickPhase phase) {
-    gEditorInputSerial++;    // g2Draw.c notes §17
+    input_begins();
 
     bool handled = false;
 
@@ -278,7 +297,9 @@ void g2_input_hover(double x, double y) {
     // The hover and dwell update for every registered popup, the menu bar's included — so a menu
     // still follows the pointer along the bar, and a submenu still opens on dwell. One call, as the
     // application makes it.
-    synthlib_popups_tick();
+    if (g2_input_menu_is_ours()) {
+        synthlib_popups_tick();
+    }
 }
 
 // notes §15
@@ -293,13 +314,17 @@ void g2_input_pointer_left(void) {
 // Right button. The application opens its canvas menus on release, and the hit-test order matters —
 // see canvas_right_click().
 bool g2_input_right_click(double x, double y) {
-    gEditorInputSerial++;    // g2Draw.c notes §17
+    input_begins();
 
     g2_input_set_mouse(x, y);
 
     // An open menu takes the click, as it does for the left button.
     if (handle_context_menu_click(gMouse) == true) {
         return true;
+    }
+
+    if (floating_panels_mouse(gMouse, mouseButtonRightUp) == true) {
+        return true;    // the panel in front of the canvas
     }
     if (handle_topbar_right_up(gMouse) == true) {
         return true;
@@ -316,7 +341,7 @@ bool g2_input_right_click(double x, double y) {
 // Wheel or trackpad. Scrolls whichever pane the pointer is over rather than the focused one, which
 // is what makes a two-pane view feel right — you scroll what you are looking at.
 void g2_input_scroll(double x, double y, double deltaX, double deltaY) {
-    gEditorInputSerial++;    // g2Draw.c notes §17
+    input_begins();
 
     int32_t pane = 0;
 
@@ -375,7 +400,7 @@ bool g2_input_drag_tick(void) {
     }
 
     // notes §21
-    if (gContextMenu.active == true) {
+    if ((gContextMenu.active == true) && g2_input_menu_is_ours()) {
         synthlib_popups_tick();
         busy = true;
     }
@@ -405,7 +430,7 @@ void get_global_gui_scaled_mouse_coord(tCoord * coord) {
 
 // notes §24
 bool g2_input_key(int character, bool cmdHeld) {
-    gEditorInputSerial++;    // g2Draw.c notes §17
+    input_begins();
 
     if (cmdHeld == true) {
         // Cmd +/- is the canvas zoom, the same pair and the same step the application uses.
@@ -528,7 +553,7 @@ static bool text_edit_take(int glfwKey, unsigned int codepoint, bool isRepeat) {
 }
 
 bool g2_input_popup_key(unsigned short macKeyCode, const char * characters, bool isRepeat) {
-    gEditorInputSerial++;    // g2Draw.c notes §17
+    input_begins();
 
     int  key  = glfw_key_for_mac(macKeyCode);
     bool used = false;
@@ -557,7 +582,7 @@ bool g2_input_popup_key(unsigned short macKeyCode, const char * characters, bool
 #if defined (_WIN32) || defined (__linux__)
 // The Windows and Linux editors' keys (g2ViewWin.c, g2ViewX11.c), already GLFW key codes or a typed character: the same route as above
 bool g2_input_popup_key_glfw(int glfwKey, unsigned int codepoint, bool isRepeat) {
-    gEditorInputSerial++;    // g2Draw.c notes §17
+    input_begins();
 
     bool used = false;
 

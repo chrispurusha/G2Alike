@@ -243,6 +243,9 @@ STARTED AND STOPPED WITH THE AUDIO, and joined rather than detached: the worker 
 document and engine, and g2_destroy() frees both. terminate() and destroy() stop it too, in case a
 host never called setActive(false).
 
+OFFLINE THE BLOCK DOES IT ITSELF (2026-12-30): `render_span()` calls `carry_changes()` first. A bounce runs many times faster than
+real time, so 4 ms of the worker's was a fifth of a second of music, and no two bounces were alike. `changeLock` keeps the two apart.
+
 ## 15. The Samplers in a project (`build_state_record()`)
 
 A project keeps the whole instance as a performance image, and asks for the one with what only the engine
@@ -316,3 +319,47 @@ held until then and go to the new sound. Rendering offline the audio thread wait
   ignored whenever a host sends it back.
 
 `tails=` is the instance's Patch Change Tails; the preference is what a new instance starts with.
+
+## 23. Every controller reaches the patch (2026-12-30)
+
+A VST3 host gives a plug-in no controllers, only parameters mapped to them, so there is one hidden parameter for each of 0-119 (SynthLib's
+synthlibCcIn.h), beside the wheel, pedals and bend that have their own. The Audio Unit goes the same way. `controller_moved()` takes each:
+- a CtrlRcv hears it, on This, Keyb and channel 1. **The host does not say which channel a controller came on**, so a CtrlRcv set to another channel hears nothing;
+- a dial the patch assigns it to moves, in each slot the keyboard plays: value x count / 128, in the active variation, as on the instrument. The worker does it (`controllers_to_dials()`), since it takes the database lock. The dial counts as
+  edited, and goes into the project;
+- 70 chooses the variation, value / 16;
+- 96 and 97 are the global wheels. 1, 11, 18, 19, 64, 70, 96 and 97 are the G2's own (`cc_is_reserved()`): an assignment to one is not heard;
+- MIDI Learn takes the last one, as in the application.
+
+**A host sends parameter values again whenever it likes**, so one with the value it had is not a message, they reach the patch only through
+the audio side (SYNTHLIB_PARAM_EVENT), and each rests between two values
+(SYNTHLIB_CC_IN_REST), which no controller can send. Each value in a block is taken at its frame, so a button pressed and released within one is heard. A CtrlRcv therefore does not see a controller repeated at the same value.
+
+In the first 0.3 s of a patch, while the engine settles, a controller is lost to a CtrlRcv.
+
+## 24. Resting while silent (2026-12-30)
+
+After G2_REST_SECONDS with nothing going in and nothing coming out, `render_span()` asks the engine to rest in place of a render (soundEngine notes §246).
+The engine refuses for any patch that can sound by itself. A note, a controller, sound at an input, or an edit wakes it in the same block.
+
+## 25. Bypass and Keep Wheel (2026-12-30)
+
+`wantsBypass` is SynthLib's own switch: the effect passes its input, the instrument is silent. Keep Wheel (off) says whether a project opens with the mod wheel where it was saved or at rest, as in
+AllAlike's plug-ins; pedals and sustain always open at rest.
+
+## 26. G2Alike Effect (2026-12-30)
+
+A second plug-in in the same binaries (`aufx G2fx CPur`, its own VST3 ids) whose main input is In 1/2. All else is the same, notes included. It opens on a
+2-In wired to a 2-Out in the FX area, where a patch plays with no key (`effect_start_patch()`), with the patch Volume at full. That pair plays 0.6 of what goes in (reference §37), so the
+effect's output is raised by 1 / 0.6 and an empty patch passes sound as it came: -15.0 dB in, -15.0 dB out.
+
+`aufx` and not `aumf`, which auval suggests for one that takes MIDI: Logic puts an `aumf` in an instrument slot, not on a track.
+
+## 27. A program change and the project (2026-12-30)
+
+A program change is loaded by the worker. A host may save, or load a project, in between. The worker, `g2_get_state()` and `g2_set_state()` take `changeLock`: a save applies the
+waiting change first, and a load cancels it.
+
+## 28. Two editors, one menu (2026-12-30)
+
+SynthLib has one menu, shared by every editor in the host process. `g2Input.c` keeps which document opened it: a click in another editor closes it, and only its own editor draws it or acts on it.

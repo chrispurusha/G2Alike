@@ -130,3 +130,8 @@ a delta, so the position is fetched here exactly as scroll_event() fetches it.
 
 Swallowing rather than forwarding is deliberate. No panel scrolls its own content today; if one
 ever does, it gains a scroll handler and this stays as the backstop for the rest.
+
+## 12. Whose click it is (2026-12-30)
+
+The right button goes to the panel under the pointer and to nothing else. A left button let go while a module, cable, dial or rubber band is being dragged belongs to the canvas, wherever the
+pointer is; a cable let go over a panel connects to nothing.

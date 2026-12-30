@@ -74,6 +74,7 @@ typedef struct {
 
 // notes §3
 tCanvasGesture canvas_gesture_motion(const tCanvasGestureEvent * event);
+bool canvas_gesture_active(void);   // a module, cable, rubber band or dial pressed on the canvas and not let go yet
 
 // notes §4
 tCanvasGesture canvas_gesture_release(const tCanvasGestureEvent * event, tCanvasGesture wanted);

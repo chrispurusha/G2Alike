@@ -26,3 +26,8 @@ UI thread. Writes one recovery .pch2 per dirty slot before the user is asked any
 answer they can give — including a mis-click — can lose the work. Returns the number written,
 and copies a human-readable location (the folder, or the single file when there is only one)
 into outLocation for the dialog to quote.
+
+## 3. Which edits are waiting, and who made them safe (2026-12-30)
+
+One bit per slot, and DEVICE_SYNC_PERF for the performance's own settings. The recovery files carry the slot's name, the date and the time, so one never replaces another; a performance is
+saved too, and the newest 20 are kept. They are discarded only for the slots the G2 has taken.

@@ -47,6 +47,7 @@
 #include "virtualKeyboard.h"
 #include "patchAdjuster.h"
 #include "soundEngine.h"
+#include "usbComms.h"
 
 // notes §1
 static uint32_t sPendingBackupBank        = 0;
@@ -145,15 +146,48 @@ void file_menu_program_banks(void) {
     open_file_browser_folder(on_program_banks_folder_chosen, "Choose the Folder Program Changes Load From");
 }
 
+static char sPendingEverythingFolder[FILE_PATH_SIZE];
+
+static void on_everything_restore_counted(bool confirmed) {
+    tMessageContent msg = {0};
+
+    if (!confirmed) {
+        return;
+    }
+    msg.cmd = eMsgCmdRestoreEverything;
+    COPY_STRING(msg.synthSettingsRestoreData.srcFolder, sPendingEverythingFolder);
+    msg_send(&gToUsbThread, &msg);
+}
+
 static void on_everything_restore_folder_chosen(const char * path) {
+    char message[400] = {0};
+    int  banks[2]     = {0, 0};
+    int  files[2]     = {0, 0};
+    int  erased       = 0;
+
     if (path == NULL) {
         return;
     }
-    tMessageContent msg = {0};
 
-    msg.cmd = eMsgCmdRestoreEverything;
-    strncpy(msg.synthSettingsRestoreData.srcFolder, path, sizeof(msg.synthSettingsRestoreData.srcFolder) - 1);
-    msg_send(&gToUsbThread, &msg);
+    for (uint32_t perf = 0; perf < 2; perf++) {
+        for (uint32_t bank = 0; bank < ((perf == 1) ? NUM_PERF_BANKS : NUM_PATCH_BANKS); bank++) {
+            int count = bank_backup_count(path, perf == 1, bank);
+
+            if (count >= 0) {
+                banks[perf]++;
+                files[perf] += count;
+                erased      += (int)NUM_LOCATIONS_PER_BANK - count;
+            }
+        }
+    }
+
+    COPY_STRING(sPendingEverythingFolder, path);
+    snprintf(message, sizeof(message),
+             "This folder holds %d patch bank%s (%d patches) and %d performance bank%s (%d performances). Restoring writes those over the "
+             "G2's banks of the same numbers and ERASES the other %d locations in them. Banks not in the folder are left alone. "
+             "This cannot be undone.",
+             banks[0], (banks[0] == 1) ? "" : "s", files[0], banks[1], (banks[1] == 1) ? "" : "s", files[1], erased);
+    show_confirm("Restore Everything", message, "Restore", on_everything_restore_counted);
 }
 
 static void on_restore_everything_confirmed(bool confirmed) {
@@ -163,18 +197,46 @@ static void on_restore_everything_confirmed(bool confirmed) {
     open_file_browser_folder(on_everything_restore_folder_chosen, "Choose the Backup Folder to Restore Everything From");
 }
 
-static void on_bank_restore_folder_chosen(const char * path) {
-    if (path == NULL) {
-        return;
-    }
+static char sPendingRestoreFolder[FILE_PATH_SIZE];
+
+static void on_bank_restore_counted(bool confirmed) {
     tMessageContent msg = {0};
 
+    if (!confirmed) {
+        return;
+    }
     msg.cmd                        = eMsgCmdRestoreBank;
     msg.bankRestoreData.sourceBank = sPendingRestoreBank;
     msg.bankRestoreData.destBank   = sPendingRestoreTargetBank;
     msg.bankRestoreData.isPerf     = sPendingRestoreIsPerf;
-    strncpy(msg.bankRestoreData.srcFolder, path, sizeof(msg.bankRestoreData.srcFolder) - 1);
+    COPY_STRING(msg.bankRestoreData.srcFolder, sPendingRestoreFolder);
     msg_send(&gToUsbThread, &msg);
+}
+
+// usbComms.c notes §38 - what this backup does to the bank, counted from its own list
+static void on_bank_restore_folder_chosen(const char * path) {
+    char message[320] = {0};
+    int  count        = 0;
+
+    if (path == NULL) {
+        return;
+    }
+    count = bank_backup_count(path, sPendingRestoreIsPerf, sPendingRestoreBank);
+
+    if (count < 0) {
+        snprintf(message, sizeof(message), "There is no complete backup of %s Bank %u in that folder. Nothing was written or erased.",
+                 sPendingRestoreIsPerf ? "Performance" : "Patch", sPendingRestoreBank + 1);
+        show_alert("Restore", message);
+        return;
+    }
+    COPY_STRING(sPendingRestoreFolder, path);
+    snprintf(message, sizeof(message),
+             "This backup holds %d %s%s. Restoring it writes %s to %s Bank %u and ERASES the other %d location%s of that bank. "
+             "This cannot be undone.",
+             count, sPendingRestoreIsPerf ? "performance" : "patch", (count == 1) ? "" : (sPendingRestoreIsPerf ? "s" : "es"),
+             (count == 1) ? "it" : "them", sPendingRestoreIsPerf ? "Performance" : "Patch", sPendingRestoreTargetBank + 1,
+             (int)NUM_LOCATIONS_PER_BANK - count, ((int)NUM_LOCATIONS_PER_BANK - count == 1) ? "" : "s");
+    show_confirm("Restore", message, "Restore", on_bank_restore_counted);
 }
 
 static void on_bank_restore_confirmed(bool confirmed, uint32_t targetBank1Indexed) {
@@ -842,7 +904,9 @@ static void sampler_chosen(const char * path) {
         return;
     }
     undo_commit_patch_edit();
+    database_read_lock();    // g2Plugin.c notes §16
     sound_engine_update_from_patch();
+    database_read_unlock();
     synthlib_request_redraw();
 }
 
@@ -857,7 +921,9 @@ void sampler_preset_choose(tModuleKey key, uint32_t preset) {
     sampler_preset_set(key, preset);
     undo_commit_patch_edit();
     (void)nord_sample_get(sampler_file(key), preset);
+    database_read_lock();    // g2Plugin.c notes §16
     sound_engine_update_from_patch();
+    database_read_unlock();
     synthlib_request_redraw();
 }
 

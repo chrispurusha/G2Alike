@@ -301,12 +301,10 @@ viewed without the engine looks exactly as it always did.
 
 ## 30. in `render_led_common()`
 
-Bit 0 green, bit 1 red — the pair to parse_led_data()'s extraction, and swapped from
-what this used to say. The two were mirror images of each other and cancelled exactly
-(a value of 1 or 2 was transposed on the way in and transposed back here; 0 and 3 are
-symmetric), so this draws the same colours it always did. Which of the two bits is
-really green is still an assumption — but it is now ONE assumption, in one place,
-instead of two that only worked together.
+Lit or not, always green (2026-12-30). The G2 sends 0 or 1 for a single LED, and 3 for one that has changed more
+than once since the last message - a trigger blinking too fast to follow, seen on DrumSynth clocked at 1/16. It is
+the single-LED form of a group's "all of them" (usbComms notes §12), not a colour: until then bit 0 was taken as
+green and bit 1 as red, so such an LED was drawn yellow.
 Prefer the engine's LED while it is playing - see volume_source() for the reasoning
 and sound_engine_module_led() for which modules publish one.
 
@@ -1392,6 +1390,7 @@ elsewhere still ends it, because the click layer always delivers the release to 
 In Classic the ten LEDs sit inset in a black box, two units apart, which left more black than lamp. In the Shaded
 look they are drawn as the level bars are: each lamp the meter's full width and a tenth of its height, SynthLib's
 lens drawing its own rim, no box behind. The scale marks beside them already work from the same pitch.
+Until 2026-12-30 only the first eight could light: the value was cut to a byte in both looks (usbComms notes §12).
 
 ## 107. Handles on the DrumSynth, LevScaler and Operator scaling graphs (2026-12-16)
 

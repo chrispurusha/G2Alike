@@ -43,7 +43,7 @@ void render_frame(void);
 
 // Reads a .pch2/.prf2 from disk into the patch database and redraws. Works offline, which is what
 // makes it the backdoor's LOADFILE as well as the File menu's Open.
-void read_file_into_memory_and_process(const char * filepath);
+bool read_file_into_memory_and_process(const char * filepath);
 
 #ifdef ENABLE_MOUSE_CROSSHAIR
 void toggle_mouse_crosshair(void); // TEMPORARY debug aid — F9, Debug builds only
@@ -55,7 +55,7 @@ void toggle_mouse_crosshair(void); // TEMPORARY debug aid — F9, Debug builds o
 
 // Asks the user whose copy wins after edits were made while the G2 was disconnected. Called from
 // the reverse-queue drain on eRspOfflineConflict; writes recovery files before it asks.
-void show_offline_conflict_dialog(uint32_t slotMask);
+void show_offline_conflict_dialog(uint32_t slotMask, bool sendFailed);
 // write_database_to_file() / write_perf_to_file() moved to patchWrite.h on 2026-09-09 so the
 // plug-in, which does not compile graphics.c, can save too.
 

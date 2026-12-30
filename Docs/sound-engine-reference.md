@@ -2822,7 +2822,8 @@ slots runs. At the slot it names, controller 70 selects the variation (manual: t
 own mapping, and it sends a variation change as variation << 4. Performance 1:2 BCHydro_DZLW's scaling
 sends exactly those values (0, 16, 32 ...). The audio thread only posts the request; the next snapshot rebuild makes it the slot's active
 variation (the application's redraw, the plug-in's 4 ms rebuild poll). Any other controller reaches the
-slot as if it had arrived on that slot's own MIDI channel, so its CtrlRcv modules hear it. Checked offline
+slot as if it had arrived on that slot's own MIDI channel, so its CtrlRcv modules hear it. In the plug-in they hear the host's
+controllers too since 2026-12-30 (g2Plugin notes §23). Checked offline
 on 1:2: slot A steps B, C and D a variation every 7.64 s (four bars at 126 BPM), and the whole performance
 sits within 0.2 dB of the G2's capture over 30 s (2026-10-09).
 

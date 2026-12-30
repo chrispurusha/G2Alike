@@ -65,3 +65,8 @@ plug-in instance keeps its own.
 
 The whole patch file as Save would write it, in a buffer the caller frees. Save, the building blocks and undo (undoImage.c)
 share it, so they cannot disagree about what a patch holds. The caller holds the database lock.
+
+## 6. A file is written whole or not at all (2026-12-30)
+
+`file_write_whole()` writes to a temporary file in the same folder, flushes it, and renames it over the old one. A full disk or a crash leaves the earlier file as it was.
+A symbolic link is followed, so the file it points to is replaced and not the link. Patches, performances, bank backups and the block library all go through it.

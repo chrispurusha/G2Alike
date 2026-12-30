@@ -302,9 +302,11 @@ typedef struct {
 } tFileResultData;
 
 // Reverse-queue payload: a plain completion alert (title + message) built on the USB thread.
+#define ALERT_TEXT_SIZE    (640)
+
 typedef struct {
     char title[64];
-    char message[256];
+    char message[ALERT_TEXT_SIZE];
 } tAlertData;
 
 // Offline-edit conflict, both directions. slotMask has bit N set for each slot the editor edited
@@ -313,6 +315,7 @@ typedef struct {
 typedef struct {
     uint32_t slotMask;
     bool     pushToDevice;  // Resolve only: true = push the editor's slots, false = take the G2's
+    bool     sendFailed;    // Conflict only: the last "Send to Synth" did not all arrive
 } tOfflineEditData;
 
 typedef struct {

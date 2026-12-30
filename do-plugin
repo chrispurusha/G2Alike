@@ -11,6 +11,7 @@ PLUGIN_NAME="G2Alike"
 DESCRIPTION="plays a Nord G2 patch"
 AU_SUBTYPE="G2al"
 AU_SANDBOX_SAFE=true
+MORE_AUDIO_UNITS=("aufx|G2fx|Chris Purusha: G2Alike Effect|G2Alike Effect - puts a sound through a Nord G2 patch")
 
 # The version shown is git's own, but do-release builds before its tag exists and gives G2_VERSION_STRING. The bundles
 # report that, or a development build's last tag without the commits since.

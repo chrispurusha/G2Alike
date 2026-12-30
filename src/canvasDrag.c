@@ -44,6 +44,7 @@
 #include "splitView.h"
 #include "mouseHandle.h"
 #include "frontPanel.h"
+#include "floatingPanels.h"
 #include "canvasDrag.h"
 
 // notes §1
@@ -1525,7 +1526,7 @@ static bool handle_patch_param_drag_motion(uint32_t slot, double xCoord, double 
 
         if (*param != (uint8_t)newVal) {
             *param = (uint8_t)newVal;
-            send_param_value(slot, key, target->param, var, (uint32_t)newVal);
+            send_param_value(key.slot, key, target->param, var, (uint32_t)newVal);
         }
         return true;
     }
@@ -1587,8 +1588,33 @@ static bool param_gesture_release(const tCanvasGestureEvent * event) {
 }
 
 static bool module_gesture_release(const tCanvasGestureEvent * event) {
-    (void)event;
-    return canvas_module_drag_release();
+    // mouseHandle.c notes §21
+    tUndoMoveEntry entries[MAX_NUM_MODULES];
+    uint32_t       entryCount = 0;
+
+    if (canvas_module_drag_release() == false) {
+        return false;
+    }
+
+    for (uint32_t i = 0; i < gModuleDrag.snapshotCount; i++) {
+        tModule * mod = get_module(gModuleDrag.snapshotKeys[i]);
+
+        if (  (mod == NULL)
+           || ((mod->column == gModuleDrag.snapshotColumn[i]) && (mod->row == gModuleDrag.snapshotRow[i]))) {
+            continue;
+        }
+        entries[entryCount].key       = gModuleDrag.snapshotKeys[i];
+        entries[entryCount].oldColumn = gModuleDrag.snapshotColumn[i];
+        entries[entryCount].oldRow    = gModuleDrag.snapshotRow[i];
+        entries[entryCount].newColumn = mod->column;
+        entries[entryCount].newRow    = mod->row;
+        entryCount++;
+    }
+
+    if (entryCount > 0) {
+        undo_push_move(event->slot, event->location, entries, entryCount);
+    }
+    return true;
 }
 
 // CONNECT IF IT LANDED ON A CONNECTOR, AND CLEAR THE DRAG EITHER WAY. The clearing is the part that was
@@ -1598,7 +1624,10 @@ static bool cable_gesture_release(const tCanvasGestureEvent * event) {
     if (gCableDrag.active == false) {
         return false;
     }
-    (void)handle_cable_connect(event->coord, event->slot, event->location);
+
+    if (!floating_panels_under(event->coord)) {    // a connector hidden by a panel is not what was aimed at
+        (void)handle_cable_connect(event->coord, event->slot, event->location);
+    }
     memset(&gCableDrag, 0, sizeof(gCableDrag));
     return true;
 }
@@ -1618,6 +1647,10 @@ static const tCanvasGestureRow sGestures[] = {
     {"rubberBand",   canvasGestureRubberBand,   rubber_band_gesture_motion,   rubber_band_gesture_release  },
     {"panel",        canvasGesturePanel,        panel_gesture_motion,         NULL                         }, // released by its own click region
 };
+
+bool canvas_gesture_active(void) {
+    return gModuleDrag.active || gCableDrag.active || gRubberBand.active || gParamDragging.active;
+}
 
 tCanvasGesture canvas_gesture_motion(const tCanvasGestureEvent * event) {
     if (event == NULL) {

@@ -220,7 +220,7 @@ void copy_variation(uint32_t sourceVariation, uint32_t targetVariation) {
             if (!module->active) {
                 continue;
             }
-            numParams = module_param_count(module->type);
+            numParams = (loc == (uint32_t)locationMorph) ? (uint32_t)MAX_NUM_PARAMETERS : module_param_count(module->type);   // the patch settings have no module type
 
             for (paramIndex = 0; paramIndex < numParams; paramIndex++) {
                 set_param_value(module, targetVariation, paramIndex, module->param[sourceVariation][paramIndex].value);
@@ -701,9 +701,7 @@ void init_params_on_module_all_variations(tModule * module, uint32_t location) {
     }
 }
 
-int32_t find_unique_module_id(uint32_t location) {
-    uint32_t slot = gSlot;
-
+int32_t find_unique_module_id(uint32_t slot, uint32_t location) {
     for (uint32_t i = 1; i < MAX_NUM_MODULES; i++) {
         tModule * candidate = get_module_slot(slot, location, i);
 
@@ -743,7 +741,7 @@ int32_t create_module_at(tModuleType type, uint32_t column, uint32_t row, bool s
     uint32_t        location       = gLocation;
     tModule         module         = {0};
     tMessageContent messageContent = {0};
-    int32_t         uniqueIndex    = find_unique_module_id(location);
+    int32_t         uniqueIndex    = find_unique_module_id(slot, location);
 
     if (uniqueIndex < 0) {
         return -1;
@@ -861,7 +859,7 @@ int32_t find_global_knob_for_param(uint32_t slot, uint32_t location, uint32_t mo
 }
 
 static void action_assign_knob(int index) {
-    uint32_t        slot           = gSlot;
+    uint32_t        slot           = gMenuContext.moduleKey.slot;
     uint32_t        targetKnob     = (uint32_t)gContextMenu.items[index].param;
     uint32_t        location       = gMenuContext.moduleKey.location;
     uint32_t        moduleIndex    = gMenuContext.moduleKey.index;
@@ -924,7 +922,7 @@ static void action_assign_knob(int index) {
 
 // notes §18
 static void action_reset_param_morph(int index) {
-    uint32_t  slot       = gSlot;
+    uint32_t  slot       = gMenuContext.moduleKey.slot;
     uint32_t  variation  = gPatchDescr[slot].activeVariation;
     tModule * module     = get_module(gMenuContext.moduleKey);
     uint32_t  paramIndex = gMenuContext.paramIndex;
@@ -953,7 +951,7 @@ static void action_reset_param_morph(int index) {
 }
 
 static void action_deassign_knob(int index) {
-    uint32_t        slot        = gSlot;
+    uint32_t        slot        = gMenuContext.moduleKey.slot;
     uint32_t        location    = gMenuContext.moduleKey.location;
     uint32_t        moduleIndex = gMenuContext.moduleKey.index;
     uint32_t        paramIndex  = gMenuContext.paramIndex;
@@ -978,7 +976,7 @@ static void action_deassign_knob(int index) {
 // (gGlobalKnobArray), each entry additionally recording which Slot's module it
 // targets. Unlike patch knobs there's no per-slot undo history for these yet.
 static void action_assign_global_knob(int index) {
-    uint32_t        slot        = gSlot;
+    uint32_t        slot        = gMenuContext.moduleKey.slot;
     uint32_t        targetKnob  = (uint32_t)gContextMenu.items[index].param;
     uint32_t        location    = gMenuContext.moduleKey.location;
     uint32_t        moduleIndex = gMenuContext.moduleKey.index;
@@ -1026,7 +1024,7 @@ static void action_assign_global_knob(int index) {
 }
 
 static void action_deassign_global_knob(int index) {
-    uint32_t        slot        = gSlot;
+    uint32_t        slot        = gMenuContext.moduleKey.slot;
     uint32_t        location    = gMenuContext.moduleKey.location;
     uint32_t        moduleIndex = gMenuContext.moduleKey.index;
     uint32_t        paramIndex  = gMenuContext.paramIndex;
@@ -1209,14 +1207,14 @@ void clear_assignments_for_module(tModuleKey key) {
 // do, so this shares their assign path; it exists separately only to clear the focus, which the L
 // key also does — either route ends with nothing selected, so neither can be repeated by accident.
 static void action_assign_midi_cc_learn(int index) {
-    assign_midi_cc_to_param(gSlot, gMenuContext.moduleKey, gMenuContext.paramIndex,
+    assign_midi_cc_to_param(gMenuContext.moduleKey.slot, gMenuContext.moduleKey, gMenuContext.paramIndex,
                             (uint32_t)gContextMenu.items[index].param);
     gParamFocus.valid   = false;
     gContextMenu.active = false;
 }
 
 static void action_assign_midi_cc(int index) {
-    assign_midi_cc_to_param(gSlot, gMenuContext.moduleKey, gMenuContext.paramIndex,
+    assign_midi_cc_to_param(gMenuContext.moduleKey.slot, gMenuContext.moduleKey, gMenuContext.paramIndex,
                             (uint32_t)gContextMenu.items[index].param);
     gContextMenu.active = false;
 }
@@ -1228,7 +1226,11 @@ int32_t midi_learn_last_cc(const char ** source) {
 
     if (fromSynth >= 0) {
         if (source != NULL) {
+#ifdef SYNTHLIB_PLUGIN_BUILD
+            *source = "MIDI in";    // here the plug-in notes its host's controllers in the same place
+#else
             *source = "synth";
+#endif
         }
         return fromSynth;
     }
@@ -1458,7 +1460,7 @@ void midi_cc_deassign_selection(void) {
 }
 
 static void action_deassign_midi_cc(int index) {
-    uint32_t        slot        = gSlot;
+    uint32_t        slot        = gMenuContext.moduleKey.slot;
     uint32_t        location    = gMenuContext.moduleKey.location;
     uint32_t        moduleIndex = gMenuContext.moduleKey.index;
     uint32_t        paramIndex  = gMenuContext.paramIndex;
@@ -1481,7 +1483,7 @@ static void action_deassign_midi_cc(int index) {
 }
 
 static void action_set_toggle_value(int index) {
-    uint32_t  slot      = gSlot;
+    uint32_t  slot      = gMenuContext.moduleKey.slot;
     uint32_t  variation = gPatchDescr[slot].activeVariation;
     tModule * module    = get_module(gMenuContext.moduleKey);
 
@@ -1599,7 +1601,7 @@ void open_drum_preset_menu(tCoord coord, tModuleKey moduleKey) {
 }
 
 static void action_set_mode_value(int index) {
-    uint32_t  slot   = gSlot;
+    uint32_t  slot   = gMenuContext.moduleKey.slot;
     tModule * module = get_module(gMenuContext.moduleKey);
 
     if (module != NULL) {
@@ -1706,9 +1708,9 @@ void open_param_context_menu(tCoord coord, tModuleKey moduleKey, uint32_t paramI
     static char      ccLabels[NUM_MIDI_CC_GROUPS][MIDI_CC_GROUP_SIZE][20];
 
     // notes §29
-    static tMenuItem menuItems[12];
+    static tMenuItem menuItems[7 + MAX_NUM_LABELS + 2 + 1];    // the fixed ones, a Rename each, the morph resets, the end
 
-    uint32_t         slot           = gSlot;
+    uint32_t         slot           = moduleKey.slot;
     int32_t          assigned       = find_knob_for_param(slot, moduleKey.location, moduleKey.index, paramIndex);
     int32_t          globalAssigned = find_global_knob_for_param(slot, moduleKey.location, moduleKey.index, paramIndex);
     int32_t          ccAssigned     = find_controller_for_param(slot, moduleKey.location, moduleKey.index, paramIndex);

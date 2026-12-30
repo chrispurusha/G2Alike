@@ -581,7 +581,7 @@ bool palette_left_down(tCoord coord) {
                 gNewModuleColour = gSwatchColour[c];
 
                 // notes §12
-                modules_set_colour(c);
+                modules_set_colour(gSwatchColour[c]);
                 synthlib_request_redraw();
                 return true;
             }

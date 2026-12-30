@@ -31,6 +31,19 @@
 #include "moduleResourcesAccess.h"
 #include "nordSample.h"
 
+#include <errno.h>
+#include <stdatomic.h>
+#include <sys/stat.h>
+
+#if defined (_WIN32)
+#include <io.h>
+#include <windows.h>
+#elif defined (__APPLE__)
+#include <copyfile.h>
+#endif
+
+#define SAVE_PATH_MAX     (2048)
+
 #define PCHX_EXTENSION    ".pchx"
 #define PCH2_EXTENSION    ".pch2"
 #define PRFX_EXTENSION    ".prfx"
@@ -290,27 +303,91 @@ uint8_t * write_patch_to_memory(uint32_t slot, bool extended, size_t * sizeOut) 
     return image;
 }
 
+#if defined (_WIN32)
+#define PATH_BREAKS    "/\\"
+#define flush_to_disk(file)    (_commit(_fileno(file)) == 0)
+#define move_over(from, to)    (MoveFileExA((from), (to), MOVEFILE_REPLACE_EXISTING) != 0)
+#else
+#define PATH_BREAKS    "/"
+#define flush_to_disk(file)    ((fsync(fileno(file)) == 0) || (errno == EINVAL) || (errno == ENOTSUP))    // a volume that has no such thing
+#define move_over(from, to)    (rename((from), (to)) == 0)
+#endif
+
+static bool write_and_close(FILE * file, const void * data, size_t size) {
+    bool written = (fwrite(data, 1, size, file) == size) && (fflush(file) == 0) && flush_to_disk(file);
+
+    return (fclose(file) == 0) && written;
+}
+
+// notes §6 - all of it or none: written beside the file, then moved over it, so a failure leaves the old file whole
+bool file_write_whole(const char * filepath, const void * data, size_t size) {
+    static _Atomic uint32_t serial                = 0;
+    char                    target[SAVE_PATH_MAX] = {0};
+    char                    temp[SAVE_PATH_MAX]   = {0};
+    struct stat             old                   = {0};
+    size_t                  folder                = 0;
+
+    if ((filepath == NULL) || (data == NULL) || (strlen(filepath) + 48u >= sizeof(target))) {
+        return false;
+    }
+    snprintf(target, sizeof(target), "%s", filepath);
+
+#if !defined (_WIN32)
+    char *                  real                  = realpath(filepath, NULL);   // the file a link points at, not the link
+
+    if ((real != NULL) && (strlen(real) + 48u < sizeof(target))) {
+        snprintf(target, sizeof(target), "%s", real);
+    }
+    free(real);
+#endif
+    bool                    exists                = (stat(target, &old) == 0);
+
+    if (exists && (access(target, W_OK) != 0)) {
+        LOG_ERROR("%s is read only\n", target);
+        return false;
+    }
+
+    for (size_t i = 0; target[i] != '\0'; i++) {
+        folder = (strchr(PATH_BREAKS, target[i]) != NULL) ? (i + 1u) : folder;
+    }
+
+    snprintf(temp, sizeof(temp), "%.*s.g2alike-%ld-%u", (int)folder, target, (long)getpid(), (unsigned)atomic_fetch_add(&serial, 1u));
+
+    FILE *                  file                  = fopen(temp, "wb");
+
+    if (file == NULL) {
+        // A folder nothing may be added to, holding a file that may be written: only then in place
+        if (!exists || ((errno != EACCES) && (errno != EPERM))) {
+            LOG_ERROR("Could not write beside %s (errno %d)\n", target, errno);
+            return false;
+        }
+        file = fopen(target, "wb");
+        return (file != NULL) && write_and_close(file, data, size);
+    }
+    bool                    written               = write_and_close(file, data, size);
+
+#if !defined (_WIN32)
+    if (written && exists) {
+        (void)chmod(temp, old.st_mode & 07777);
+#if defined (__APPLE__)
+        (void)copyfile(target, temp, NULL, COPYFILE_XATTR | COPYFILE_ACL);   // its Finder tags and the like
+#endif
+    }
+#endif
+
+    if (written && move_over(temp, target)) {
+        return true;
+    }
+    LOG_ERROR("Could not write %s (errno %d)\n", target, errno);
+    (void)remove(temp);
+    return false;
+}
+
 static int write_image_to_file(const char * filepath, uint8_t * image, size_t size) {
-    FILE * file    = NULL;
+    bool written = (image != NULL) && file_write_whole(filepath, image, size);
 
-    if (image == NULL) {
-        return EXIT_FAILURE;
-    }
-    file = fopen(filepath, "wb");
-
-    if (!file) {
-        LOG_ERROR("Error opening file\n");
-        free(image);
-        return EXIT_FAILURE;
-    }
-    size_t written = fwrite(image, 1, size, file);
-
-    if (written != size) {
-        LOG_ERROR("Written %zu of %zu\n", written, size);
-    }
     free(image);
-    fclose(file);
-    return (written == size) ? EXIT_SUCCESS : EXIT_FAILURE;
+    return written ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 
 int write_database_to_file(const char * filepath, uint32_t slot) {

@@ -234,6 +234,85 @@ static void remap_cables(tModuleKey key, tModuleType oldType, tModuleType newTyp
     }
 }
 
+// notes §4 - a knob or controller follows its parameter to the same role, or is let go. True: keep it, moved
+static bool remap_param(tModuleType oldType, tModuleType newType, uint32_t * paramIndex) {
+    const char * role     = module_role_for(oldType, roleKindParam, *paramIndex);
+    uint32_t     newIndex = module_index_for_role(newType, roleKindParam, role);
+
+    if ((role == NULL) || (newIndex == MODULE_ROLE_NONE) || (newIndex >= module_param_count(newType))) {
+        return false;
+    }
+    *paramIndex = newIndex;
+    return true;
+}
+
+// The slot's own go to the G2 with the patch; a global knob belongs to the performance and is sent by itself
+static void remap_assignments(tModuleKey key, tModuleType oldType, tModuleType newType) {
+    tControllerArray * controllers = &gControllerArray[key.slot];
+    uint32_t           kept        = 0;
+
+    for (uint32_t i = 0; i < MAX_NUM_KNOBS; i++) {
+        tKnob * knob   = &gKnobArray[key.slot].knob[i];
+        tKnob   before = *knob;
+
+        if (!knob->assigned || (knob->location != key.location) || (knob->moduleIndex != key.index)) {
+            continue;
+        }
+
+        if (!remap_param(oldType, newType, &knob->paramIndex)) {
+            *knob = (tKnob){
+                0
+            };
+        }
+        undo_push_knob(key.slot, i, &before, knob, -1, NULL, NULL);
+    }
+
+    undo_begin_midi_cc_edit(key.slot);
+
+    for (uint32_t i = 0; i < gControllerCount[key.slot]; i++) {
+        tController entry = controllers->controller[i];
+        uint32_t    param = entry.paramIndex;
+        bool        ours  = (entry.location == key.location) && (entry.moduleIndex == key.index);
+
+        if (!ours || remap_param(oldType, newType, &param)) {
+            entry.paramIndex                = ours ? param : entry.paramIndex;
+            controllers->controller[kept++] = entry;
+        }
+    }
+
+    gControllerCount[key.slot] = kept;
+    undo_commit_midi_cc_edit();
+    undo_begin_global_knob_edit();
+
+    for (uint32_t i = 0; i < MAX_NUM_KNOBS; i++) {
+        tGlobalKnob *   knob = &gGlobalKnobArray[i];
+        tMessageContent msg  = {0};
+
+        if (  !knob->assigned || (knob->slotIndex != key.slot) || (knob->location != key.location)
+           || (knob->moduleIndex != key.index)) {
+            continue;
+        }
+
+        if (remap_param(oldType, newType, &knob->paramIndex)) {
+            msg.cmd                              = eMsgCmdAssignGlobalKnob;
+            msg.globalKnobAssignData.slotIndex   = knob->slotIndex;
+            msg.globalKnobAssignData.location    = knob->location;
+            msg.globalKnobAssignData.moduleIndex = knob->moduleIndex;
+            msg.globalKnobAssignData.paramIndex  = knob->paramIndex;
+            msg.globalKnobAssignData.knobIndex   = i;
+        } else {
+            *knob                                = (tGlobalKnob){
+                0
+            };
+            msg.cmd                              = eMsgCmdDeassignGlobalKnob;
+            msg.globalKnobDeassignData.knobIndex = i;
+        }
+        msg_send(&gToUsbThread, &msg);
+    }
+
+    undo_commit_global_knob_edit();
+}
+
 bool module_replace(tModuleKey key, tModuleType newType) {
     tModule *        module         = get_module(key);
     tModuleType      oldType        = moduleTypeUnknown0;
@@ -306,6 +385,7 @@ bool module_replace(tModuleKey key, tModuleType newType) {
     capture_module_image(module, &after);
     undo_push_module_replace(key, &before, &after);
     undo_commit_cable_edit();
+    remap_assignments(key, oldType, newType);
 
     msg.cmd  = eMsgCmdWritePatch;
     msg.slot = key.slot;

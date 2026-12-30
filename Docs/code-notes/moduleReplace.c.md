@@ -31,3 +31,7 @@ Carries the knob settings across BY ROLE: an FltClassic's Freq becomes an FltPha
 though one is parameter 0 and the other parameter 1. A parameter with no role, or one whose role
 the new module does not have, keeps the new module's own default — which is why the defaults are
 laid down first and this runs over the top of them.
+
+## 4. Knobs and controllers follow (2026-12-30)
+
+An assignment names a parameter by number, and the new module numbers its own. Each moves to the parameter with the same role, or is let go. All of it is one undo step.

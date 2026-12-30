@@ -30,6 +30,7 @@
 #include "globalVars.h"
 #include "utils.h"
 #include "misc.h"
+#include "patchWrite.h"
 #include "slotSets.h"
 #include "blockLibrary.h"
 
@@ -469,9 +470,8 @@ const char * block_library_set_notes(uint32_t index, const char * tags, const ch
         size_t n = build_notes(old, cleanTags, cleanNotes, text, textSize);
 
         if (n <= SECTION_MAX) {
-            size_t   out  = at;
-            FILE *   file = NULL;
-            uint16_t crc  = 0;
+            size_t   out = at;
+            uint16_t crc = 0;
 
             memcpy(made, buff, at);
             made[out++] = SUB_RESPONSE_PATCH_NOTES;
@@ -485,16 +485,10 @@ const char * block_library_set_notes(uint32_t index, const char * tags, const ch
             made[out++] = (uint8_t)(crc >> 8);
             made[out++] = (uint8_t)crc;
 
-            file        = fopen(sBlocks[index].path, "wb");
-
-            if (file != NULL) {
-                bool written = (fwrite(made, 1, out, file) == out);
-
-                if ((fclose(file) == 0) && written) {
-                    COPY_STRING(sBlocks[index].tags, cleanTags);
-                    COPY_STRING(sBlocks[index].notes, cleanNotes);
-                    problem = NULL;
-                }
+            if (file_write_whole(sBlocks[index].path, made, out)) {
+                COPY_STRING(sBlocks[index].tags, cleanTags);
+                COPY_STRING(sBlocks[index].notes, cleanNotes);
+                problem = NULL;
             }
         }
     }

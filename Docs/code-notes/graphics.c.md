@@ -336,3 +336,8 @@ whenever `synthlib_levels_moving()` says the output had sound or a meter has yet
 tick while the engine runs makes that 20 frames a second, and none once the meters are down.
 On Windows the audio layer (`platform/windows/audioOutputWin.c`) keeps no level tap, so there is no
 `audio_output_levels()` and the check is Mac only, as the top bar's meter is.
+
+## 50. The choice when the G2 comes back (2026-12-30)
+
+`show_offline_conflict_dialog()` names the slots, and says so if this is because a send failed. Save As... goes through the edited slots one at a time and a cancelled or failed save comes back
+to the question. A failed save is told to the user, and does not become the file Save writes to.

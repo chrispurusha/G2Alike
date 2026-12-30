@@ -29,6 +29,7 @@ extern "C" {
 #include <dirent.h>
 #include <sys/stat.h>
 #include <time.h>
+#include <unistd.h>
 
 #include "defs.h"
 #include "synthlibDefs.h"
@@ -68,6 +69,7 @@ static bool command_changes_patch(uint32_t cmd) {
         case eMsgCmdSetParamLabel:
         case eMsgCmdSetCustomData:
         case eMsgCmdSetMutationLock:
+        case eMsgCmdWritePatch:      // a paste, a replaced module, patch notes, several of undo's steps
             return true;
 
         default:
@@ -75,19 +77,54 @@ static bool command_changes_patch(uint32_t cmd) {
     }
 }
 
+// notes §3 - the slots a command edits, with DEVICE_SYNC_PERF for what belongs to the performance
+uint32_t device_sync_edited_by(const tMessageContent * msg) {
+    switch (msg->cmd) {
+        case eMsgCmdWritePerf:
+            return DEVICE_SYNC_PERF | ((1u << MAX_SLOTS) - 1u);
+
+        case eMsgCmdWritePerfName:
+        case eMsgCmdWritePerfSettings:
+        case eMsgCmdAssignGlobalKnob:
+        case eMsgCmdDeassignGlobalKnob:
+        case eMsgCmdSetMasterClockBPM:
+        case eMsgCmdSetMasterClockRun:
+            return (gGlobalSettings.perfMode == 1) ? DEVICE_SYNC_PERF : 0u;
+
+        default:
+        {
+            bool audition = (msg->cmd == eMsgCmdWriteVariation) && (msg->variationData.variation >= NUM_VARIATIONS);
+
+            return (command_changes_patch(msg->cmd) && !audition && (msg->slot < MAX_SLOTS)) ? (1u << msg->slot) : 0u;
+        }
+    }
+}
+
+static uint32_t sKept;          // notes §3 - edits the G2 does not have, though they left the queue; USB thread only
+static bool     sSendFailed;
+
+void device_sync_keep_edits(uint32_t slotMask, bool sendFailed) {
+    sKept      |= slotMask;
+    sSendFailed = sSendFailed || sendFailed;
+}
+
+bool device_sync_take_send_failed(void) {
+    bool failed = sSendFailed;
+
+    sSendFailed = false;
+    return failed;
+}
+
 uint32_t device_sync_drain_offline_edits(void) {
     tMessageContent messageContent = {0};
-    uint32_t        slotMask       = 0;
+    uint32_t        slotMask       = sKept;
     uint32_t        discarded      = 0;
+
+    sKept = 0;
 
     while (msg_receive(&gToUsbThread, eRcvPoll, &messageContent) == EXIT_SUCCESS) {
         discarded++;
-
-        bool audition = (messageContent.cmd == eMsgCmdWriteVariation) && (messageContent.variationData.variation >= NUM_VARIATIONS);
-
-        if (command_changes_patch(messageContent.cmd) && !audition && (messageContent.slot < MAX_SLOTS)) {
-            slotMask |= (1u << messageContent.slot);
-        }
+        slotMask |= device_sync_edited_by(&messageContent);
         memset(&messageContent, 0, sizeof(messageContent));
     }
 
@@ -101,12 +138,11 @@ uint32_t device_sync_drain_offline_edits(void) {
 // Recovery files are the app's own, not the user's, so they live in the app's folder rather than
 // among real patches in whatever directory was last browsed. The dialog quotes the path, which is
 // the only time anyone needs to know where it is.
-#define RECOVERY_KEEP    (10u)  // Newest N kept; older ones pruned on each write
+#define RECOVERY_KEEP    (20u)  // Newest N kept; older ones pruned on each write
 
 // What the last write produced, so a subsequent explicit Save As can retire the automatic copy it
 // has just made redundant. Only ever holds one conflict's worth — the dialog is modal.
-static char     sRecoveryPath[MAX_SLOTS][FILE_PATH_SIZE] = {0};
-static uint32_t sRecoveryCount                           = 0;
+static char sRecoveryPath[MAX_SLOTS + 1][FILE_PATH_SIZE] = {0};   // by slot, then the performance
 
 // Builds (and creates) <app support>/G2Alike/Recovery. Mirrors prefs.cpp's platform choice.
 static bool recovery_folder(char * out, size_t outSize) {
@@ -152,7 +188,7 @@ static bool recovery_folder(char * out, size_t outSize) {
     return true;
 }
 
-// Keeps the newest RECOVERY_KEEP .pch2 files and deletes the rest. Called after writing, so a
+// Keeps the newest RECOVERY_KEEP recovery files and deletes the rest. Called after writing, so a
 // conflict's own files are always among the newest and can never be the ones pruned.
 static void prune_recovery_folder(const char * folder) {
     struct dirent * entry                     = NULL;
@@ -168,7 +204,8 @@ static void prune_recovery_folder(const char * folder) {
     while (((entry = readdir(dir)) != NULL) && (count < 64)) {
         const char * dot = strrchr(entry->d_name, '.');
 
-        if ((dot == NULL) || (strcmp(dot, ".pch2") != 0)) {
+        if (  (dot == NULL) || (strstr(entry->d_name, "(recovered ") == NULL)
+           || ((strcmp(dot, ".pch2") != 0) && (strcmp(dot, ".pchx") != 0) && (strcmp(dot, ".prf2") != 0) && (strcmp(dot, ".prfx") != 0))) {
             continue;
         }
         struct stat  st;
@@ -206,64 +243,95 @@ static void prune_recovery_folder(const char * folder) {
     }
 }
 
+// notes §2 - "<name> (recovered A 2026-12-30 14.05.12).pch2": the time, so one conflict's file never replaces another's
+static bool write_recovery_file(const char * folder, uint32_t slot) {
+    bool         perf                     = (slot == MAX_SLOTS);
+    const char * from                     = perf ? gGlobalSettings.perfName : gGlobalSettings.slot[slot].patchName;
+    char         name[64]                 = {0};
+    char         when[32]                 = {0};
+    char         path[FILE_PATH_SIZE]     = {0};
+    char         extended[FILE_PATH_SIZE] = {0};
+    const char * target                   = NULL;
+    time_t       now                      = time(NULL);
+    struct tm *  local                    = localtime(&now);
+
+    snprintf(name, sizeof(name), "%s", (from[0] != '\0') ? from : "Untitled");
+
+    for (char * c = name; *c != '\0'; c++) {
+        if (((unsigned char)*c < 0x20u) || (strchr("/\\:*?\"<>|", *c) != NULL)) {
+            *c = '_';
+        }
+    }
+
+    if (local != NULL) {
+        strftime(when, sizeof(when), " %Y-%m-%d %H.%M.%S", local);
+    }
+
+    for (uint32_t n = 1; n < 1000; n++) {
+        char again[16] = {0};
+
+        if (n > 1) {
+            snprintf(again, sizeof(again), " %u", (unsigned)n);
+        }
+
+        if (perf) {
+            snprintf(path, sizeof(path), "%s/%s (recovered performance%s%s).prf2", folder, name, when, again);
+            target = perf_save_path(path, extended, sizeof(extended));
+        } else {
+            snprintf(path, sizeof(path), "%s/%s (recovered %c%s%s).pch2", folder, name, (char)('A' + slot), when, again);
+            target = patch_save_path(slot, path, extended, sizeof(extended));
+        }
+
+        if (access(target, F_OK) != 0) {
+            break;
+        }
+    }
+
+    if ((perf ? write_perf_to_file(target) : write_database_to_file(target, slot)) != EXIT_SUCCESS) {
+        LOG_ERROR("Recovery write failed: %s\n", target);
+        return false;
+    }
+    COPY_STRING(sRecoveryPath[slot], target);
+    return true;
+}
+
 uint32_t device_sync_write_recovery_files(uint32_t slotMask, char * outLocation, size_t outLocationSize) {
     char     folder[FILE_PATH_SIZE] = {0};
     uint32_t written                = 0;
 
-    sRecoveryCount = 0;
+    if ((outLocation != NULL) && (outLocationSize > 0)) {
+        outLocation[0] = '\0';
+    }
 
     if (!recovery_folder(folder, sizeof(folder))) {
-        if ((outLocation != NULL) && (outLocationSize > 0)) {
-            outLocation[0] = '\0';
-        }
         return 0;
     }
 
-    for (uint32_t slot = 0; slot < MAX_SLOTS; slot++) {
-        if ((slotMask & (1u << slot)) == 0) {
-            continue;
-        }
-        const char * name                 = gGlobalSettings.slot[slot].patchName;
+    for (uint32_t slot = 0; slot <= MAX_SLOTS; slot++) {
+        sRecoveryPath[slot][0] = '\0';
 
-        if ((name == NULL) || (name[0] == '\0')) {
-            name = "Untitled";
-        }
-        char         path[FILE_PATH_SIZE] = {0};
-
-        // Slot letter keeps two dirty slots with the same patch name from overwriting each other.
-        snprintf(path, sizeof(path), "%s/%s (recovered %c).pch2", folder, name, (char)('A' + slot));
-
-        if (write_database_to_file(path, slot) == EXIT_SUCCESS) {
-            COPY_STRING(sRecoveryPath[sRecoveryCount], path);
-            sRecoveryCount++;
+        if (((slotMask & (1u << slot)) != 0u) && write_recovery_file(folder, slot)) {
             written++;
 
             if (outLocation != NULL) {
-                // One file: quote it exactly. More than one: the folder they share is more useful
-                // than an arbitrary one of them.
-                snprintf(outLocation, outLocationSize, "%s", (written == 1) ? path : folder);
+                // One file: quote it exactly. More than one: the folder they share.
+                snprintf(outLocation, outLocationSize, "%s", (written == 1) ? sRecoveryPath[slot] : folder);
             }
-        } else {
-            LOG_ERROR("Recovery write failed for slot %u: %s\n", slot, path);
         }
     }
 
-    if ((written == 0) && (outLocation != NULL) && (outLocationSize > 0)) {
-        outLocation[0] = '\0';
-    }
     prune_recovery_folder(folder);
-
     return written;
 }
 
-void device_sync_discard_recovery_files(void) {
-    for (uint32_t i = 0; i < sRecoveryCount; i++) {
-        LOG_DEBUG("Save As made recovery file redundant, removing %s\n", sRecoveryPath[i]);
-        remove(sRecoveryPath[i]);
-        sRecoveryPath[i][0] = '\0';
+void device_sync_discard_recovery_files(uint32_t slotMask) {
+    for (uint32_t slot = 0; slot <= MAX_SLOTS; slot++) {
+        if (((slotMask & (1u << slot)) != 0u) && (sRecoveryPath[slot][0] != '\0')) {
+            LOG_DEBUG("Save As made recovery file redundant, removing %s\n", sRecoveryPath[slot]);
+            remove(sRecoveryPath[slot]);
+            sRecoveryPath[slot][0] = '\0';
+        }
     }
-
-    sRecoveryCount = 0;
 }
 
 #ifdef __cplusplus

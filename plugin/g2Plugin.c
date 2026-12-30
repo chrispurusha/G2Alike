@@ -36,9 +36,14 @@
 #include "synthlibPlugin.h"
 #include "synthlibCtlPoints.h"
 
+#define SYNTHLIB_CC_IN_REST    (0.5 / 127.0)    // notes §23: between two values, which no controller can send
+#include "synthlibCcIn.h"
+
 #include "globalVars.h"             // the document, and the names that are macros onto it
 #include "undo.h"
 #include "dataBase.h"               // init_patch(), slot_has_modules()
+#include "moduleResourcesAccess.h"  // module_param_values()
+#include "patchParamsResources.h"
 #include "synthlibLog.h"
 #include "synthlibTap.h"
 #include "meterView.h"
@@ -51,6 +56,7 @@
 #include "g2Patch.h"
 #include "programBanks.h"
 #include "g2Menu.h"
+#include "menus.h"                  // create_module_at()
 #include "patchWrite.h"             // the instance as a .prf2 image, for the host's project
 #include "g2Prefs.h"
 #include "appMenuBar.h"
@@ -71,6 +77,17 @@ static const uint8_t gControllerUid[16] = {
     0x95, 0xE2, 0x84, 0xBF, 0x1D, 0x60, 0x35, 0xCA
 };
 
+// notes §26 - the effect's own, under the same warning
+static const uint8_t gFxProcessorUid[16] = {
+    0x3A, 0xD1, 0x5E, 0x92, 0x07, 0xBC, 0x4F, 0x68,
+    0xA1, 0x2D, 0xE6, 0x73, 0x58, 0x0B, 0xC4, 0x9F
+};
+
+static const uint8_t gFxControllerUid[16] = {
+    0xC8, 0x25, 0x7B, 0x1E, 0x96, 0xF3, 0x4D, 0x0A,
+    0xB7, 0x6C, 0x32, 0xD9, 0x81, 0x5F, 0xE4, 0x13
+};
+
 #define FOUR_CC(a, b, c, d)    (((uint32_t)(a) << 24) | ((uint32_t)(b) << 16) | \
                                 ((uint32_t)(c) << 8) | (uint32_t)(d))
 
@@ -79,6 +96,8 @@ static const uint8_t gControllerUid[16] = {
 // shared with any future Audio Unit from these projects.
 #define G2_AU_TYPE            FOUR_CC('a', 'u', 'm', 'u')
 #define G2_AU_SUBTYPE         FOUR_CC('G', '2', 'a', 'l')
+#define G2_AU_FX_TYPE         FOUR_CC('a', 'u', 'f', 'x')
+#define G2_AU_FX_SUBTYPE      FOUR_CC('G', '2', 'f', 'x')
 #define G2_AU_MANUFACTURER    FOUR_CC('C', 'P', 'u', 'r')
 #ifndef G2_AU_VERSION                         // do-plugin passes both, from the release
 #define G2_AU_VERSION         (0x00000100)     // 0.1.0, as 0xMMMMmmbb
@@ -101,9 +120,17 @@ static const uint8_t gControllerUid[16] = {
 #define G2_PARAM_BEND         (9)
 #define G2_PARAM_PROGRAM      (10)             // notes §22
 #define G2_PARAM_BANK         (11)
-#define G2_NUM_PARAMS         (12)
+#define G2_PARAM_KEEP_WHEEL   (12)             // notes §25
+#define G2_PARAM_CC           (13)             // notes §23: controllers 0-119, one each. NEW PARAMETERS GO AFTER THEM
+#define G2_NUM_PARAMS         (G2_PARAM_CC + SYNTHLIB_CC_IN_COUNT)
 
 #define G2_BANK_SELECT        (32)             // the controller, as on the G2
+#define CC_NONE               (0xFFu)          // a controller that has sent nothing yet
+#define G2_CC_VARIATION       (70)
+#define G2_CC_GLOBAL_WHEEL_1  (96)
+#define G2_CC_GLOBAL_WHEEL_2  (97)
+#define G2_FX_OUT_ROW         (6)              // the 2-Out of the effect's first patch, below its 2-In
+#define G2_FX_GAIN            (1.0f / 0.6f)    // notes §26: what a 2-In wired to a 2-Out loses (reference §37), given back
 #define G2_NO_PROGRAM         (0.5 / 127.0)    // notes §22: between two programs, which no program change can be
 
 // The output trim ATTENUATES ONLY - sound_engine_set_output_level_db() clamps anything at or above
@@ -116,9 +143,9 @@ static const uint8_t gControllerUid[16] = {
 static const tSynthLibParam gParams[G2_NUM_PARAMS] = {
     // The eight morph groups are the G2's own performance controls, so they are the right things to
     // put in front of a host: automating a morph is the nearest thing to playing the hardware.
-    // NOT SAVED, like the bend below: a project reopens with the wheel and pedals at rest, as the
-    // hardware powers up, not wherever they were left - a wheel left up opens the filter it morphs.
-    { 0, "Morph 1", "Morph 1", eSynthLibUnitPercent, 0.0, 100.0, 0.0, 0, SYNTHLIB_MIDI_MOD_WHEEL, SYNTHLIB_PARAM_NO_SAVE },
+    // AT REST WHEN A PROJECT OPENS, like the bend below, as the hardware powers up and not wherever they
+    // were left - a wheel left up opens the filter it morphs. Keep Wheel brings back the wheel's (notes §25).
+    { 0, "Morph 1", "Morph 1", eSynthLibUnitPercent, 0.0, 100.0, 0.0, 0, SYNTHLIB_MIDI_MOD_WHEEL, SYNTHLIB_PARAM_PICKUP },
     { 1, "Morph 2", "Morph 2", eSynthLibUnitPercent, 0.0, 100.0, 0.0, 0, SYNTHLIB_MIDI_NONE, SYNTHLIB_PARAM_NO_SAVE },
     { 2, "Morph 3", "Morph 3", eSynthLibUnitPercent, 0.0, 100.0, 0.0, 0, SYNTHLIB_MIDI_NONE, SYNTHLIB_PARAM_NO_SAVE },
     { 3, "Morph 4", "Morph 4", eSynthLibUnitPercent, 0.0, 100.0, 0.0, 0, SYNTHLIB_MIDI_AFTERTOUCH, SYNTHLIB_PARAM_NO_SAVE },
@@ -138,9 +165,13 @@ static const tSynthLibParam gParams[G2_NUM_PARAMS] = {
 
     // notes §22 - the project keeps the two in the instance's own record
     { G2_PARAM_PROGRAM, "Program", "Program", eSynthLibUnitGeneric, 0.0, 127.0, G2_NO_PROGRAM, 127, SYNTHLIB_MIDI_NONE,
-      SYNTHLIB_PARAM_PROGRAM | SYNTHLIB_PARAM_HIDDEN | SYNTHLIB_PARAM_NO_SAVE },
+      SYNTHLIB_PARAM_PROGRAM | SYNTHLIB_PARAM_HIDDEN | SYNTHLIB_PARAM_NO_SAVE | SYNTHLIB_PARAM_EVENT },
     { G2_PARAM_BANK, "Bank", "Bank", eSynthLibUnitGeneric, 0.0, 127.0, G2_NO_PROGRAM, 127, G2_BANK_SELECT,
-      SYNTHLIB_PARAM_HIDDEN | SYNTHLIB_PARAM_NO_SAVE }
+      SYNTHLIB_PARAM_HIDDEN | SYNTHLIB_PARAM_NO_SAVE | SYNTHLIB_PARAM_EVENT },
+
+    { G2_PARAM_KEEP_WHEEL, "Keep Wheel", "Keep Wheel", eSynthLibUnitBoolean, 0.0, 1.0, 0.0, 1, SYNTHLIB_MIDI_NONE,
+      SYNTHLIB_PARAM_KEEP_WHEEL },
+    SYNTHLIB_CC_IN_ROWS(G2_PARAM_CC)
 };
 
 // ------------------------------------------------------------------------------------------------
@@ -156,6 +187,7 @@ static const tSynthLibParam gParams[G2_NUM_PARAMS] = {
 // each with its offset into it, so the note is held until the render reaches that offset.
 typedef struct {
     uint32_t offset;
+    uint8_t  channel;
     uint8_t  note;
     uint8_t  velocity;   // 0-127: the note-on velocity, or the release velocity
     bool     on;
@@ -177,6 +209,12 @@ typedef struct {
     pthread_t        rebuildThread;
     bool             rebuildRunning;
     atomic_bool      rebuildStop;
+
+    // notes §23 - the controllers: the value each last sent (CC_NONE until it has), and those the worker has yet to
+    // carry to the dials they are assigned to
+    _Atomic uint8_t  ccValue[SYNTHLIB_CC_IN_COUNT];
+    _Atomic uint64_t ccWaiting[2];
+    pthread_mutex_t  changeLock;         // notes §14: one thread at a time carries changes to the sound
 
     // This block's notes, in arrival order - which both wrappers make offset order. Audio thread only.
     tG2NoteEvent     events[G2_MAX_EVENTS];
@@ -202,6 +240,8 @@ typedef struct {
     // per channel, so it renders here and is de-interleaved out. Bounded by G2_MAX_BLOCK and looped,
     // so an unusually large host buffer cannot overrun it.
     float            scratch[G2_MAX_BLOCK * SOUND_ENGINE_OUT_CHANNELS];
+    float            outGain;    // notes §26: the effect's, 1 in the instrument
+    double           silentFrames;    // notes §24: how long nothing has gone in or come out
     tSynthLibLevels  levels;   // notes §21: Out 1/2 for the editor's oscilloscope and meters
 
     // The state record, built when a host asks its size and handed over by the call that follows -
@@ -254,6 +294,99 @@ static void load_program(tG2Plugin * g2, uint32_t bank, uint32_t program) {
     g2_view_request_redraw();
 }
 
+// notes §27 - the program last asked for, if it is not loaded yet. Under changeLock
+static void take_program_locked(tG2Plugin * g2) {
+    uint64_t asked = atomic_load(&g2->programAsked);
+
+    if (asked != atomic_load(&g2->programDone)) {
+        load_program(g2, (uint32_t)(asked >> 8) & 0xFFu, (uint32_t)asked & 0xFFu);
+        atomic_store(&g2->programDone, asked);
+    }
+}
+
+// notes §23 - the controllers the G2 keeps for itself; an assignment to one of them is never heard
+static bool cc_is_reserved(uint32_t controller) {
+    static const uint8_t reserved[] = {
+        SYNTHLIB_MIDI_MOD_WHEEL, SYNTHLIB_MIDI_EXPRESSION, 18, 19, SYNTHLIB_MIDI_SUSTAIN, G2_CC_VARIATION, G2_CC_GLOBAL_WHEEL_1, G2_CC_GLOBAL_WHEEL_2
+    };
+
+    return memchr(reserved, (int)controller, sizeof(reserved)) != NULL;
+}
+
+// notes §23 - one controller to the dial a slot's patch assigns it to. True if that moved it
+static bool cc_to_dial(uint32_t slot, uint32_t controller, uint32_t value) {
+    for (uint32_t i = 0; (i < gControllerCount[slot]) && (i < MAX_NUM_CONTROLLERS); i++) {
+        const tController * to = &gControllerArray[slot].controller[i];
+
+        if (to->midiCC != controller) {
+            continue;
+        }
+        bool      setting   = (to->location == (uint32_t)locationMorph);
+        tModule * module    = get_module_slot(slot, to->location, to->moduleIndex);
+        uint32_t  variation = setting ? patch_settings_variation(slot) : gPatchDescr[slot].activeVariation;
+
+        if (  (module == NULL) || (module->active == false) || (to->paramIndex >= MAX_NUM_PARAMETERS)
+           || (variation >= NUM_VARIATIONS_USB)) {
+            return false;
+        }
+        uint32_t  count     = setting ? patch_setting_count(to->moduleIndex, to->paramIndex) : module_param_values(module->type, to->paramIndex);
+        uint32_t  now       = (value * count) >> 7;    // the instrument's own scaling: 127 is the last value of any dial
+
+        if ((count == 0u) || (module->param[variation][to->paramIndex].value == now)) {
+            return false;
+        }
+        set_param_value(module, variation, to->paramIndex, now);
+        return true;
+    }
+
+    return false;
+}
+
+static bool controllers_to_dials(tG2Plugin * g2) {
+    bool moved = false;
+
+    for (uint32_t w = 0; w < 2u; w++) {
+        uint64_t waiting = atomic_exchange(&g2->ccWaiting[w], 0u);
+
+        if (waiting == 0u) {
+            continue;
+        }
+        uint32_t slots   = sound_engine_keyboard_slots();
+
+        database_write_lock();
+
+        for (uint32_t bit = 0; bit < 64u; bit++) {
+            for (uint32_t slot = 0; (((waiting >> bit) & 1u) != 0u) && (slot < MAX_SLOTS); slot++) {
+                uint32_t controller = (w * 64u) + bit;
+
+                if (((slots >> slot) & 1u) != 0u) {
+                    moved = cc_to_dial(slot, controller, atomic_load(&g2->ccValue[controller])) || moved;
+                }
+            }
+        }
+
+        database_write_unlock();
+    }
+
+    return moved;
+}
+
+// notes §14 - what has moved since the last time, carried to the sound: the worker does it, or offline the block itself
+static void carry_changes(tG2Plugin * g2) {
+    pthread_mutex_lock(&g2->changeLock);
+
+    if (controllers_to_dials(g2) == true) {
+        atomic_store(&g2->morphSnapshotDirty, true);
+        g2_view_request_redraw();
+    }
+    bool rateChanged = sound_engine_take_rate_changed();    // soundEngine notes §205 - a new Engine Rate leaves positions and words built at the old one
+
+    if ((atomic_exchange(&g2->morphSnapshotDirty, false) == true) || (rateChanged == true) || sound_engine_variation_pending()) {
+        update_from_patch_locked();
+    }
+    pthread_mutex_unlock(&g2->changeLock);
+}
+
 static void * rebuild_worker(void * arg) {
     tG2Plugin * g2 = (tG2Plugin *)arg;
 
@@ -268,22 +401,15 @@ static void * rebuild_worker(void * arg) {
     uint32_t repairsSeen = 0;
 
     while (atomic_load(&g2->rebuildStop) == false) {
-        uint64_t asked = atomic_load(&g2->programAsked);
-
-        if (asked != atomic_load(&g2->programDone)) {
-            load_program(g2, (uint32_t)(asked >> 8) & 0xFFu, (uint32_t)asked & 0xFFu);
-            atomic_store(&g2->programDone, asked);
-        }
+        pthread_mutex_lock(&g2->changeLock);
+        take_program_locked(g2);
+        pthread_mutex_unlock(&g2->changeLock);
         sound_engine_change_tidy();    // soundEngine notes §244
 
-        // soundEngine notes §205 - a new Engine Rate leaves positions and words built at the old one
-        bool    rateChanged = sound_engine_take_rate_changed();
+        carry_changes(g2);
+
         int32_t module      = -1;
         uint32_t repairs    = sound_engine_nan_repairs(&module);
-
-        if ((atomic_exchange(&g2->morphSnapshotDirty, false) == true) || (rateChanged == true) || sound_engine_variation_pending()) {
-            update_from_patch_locked();
-        }
 
         if ((atomic_exchange(&g2->controllerMoved, false) == true) && front_panel_active()) {
             g2_view_request_redraw();
@@ -340,10 +466,36 @@ static double level_db(double normalized) {
 // Lifecycle
 // ------------------------------------------------------------------------------------------------
 
+// notes §26 - what the effect opens on: the input straight to the output, in the FX area, where it plays with no key
+static void effect_start_patch(void) {
+    uint32_t location = gLocation;
+
+    gLocation = (uint32_t)locationFx;
+
+    int32_t  in       = create_module_at(moduleType2toIn, 0u, 0u, false);
+    int32_t  out      = create_module_at(moduleType2toOut, 0u, G2_FX_OUT_ROW, false);
+
+    gLocation = location;
+
+    for (uint32_t leg = 0; (in >= 0) && (out >= 0) && (leg < 2u); leg++) {
+        tCableKey key   = {gSlot, (uint32_t)locationFx, (uint32_t)in, leg, (uint32_t)cableLinkTypeFromOutput, (uint32_t)out, leg};
+        tCable    cable = {.key = key, .colour = 0u, .active = true};
+
+        write_cable(key, &cable);
+    }
+
+    tModule * volume  = get_module_slot(gSlot, (uint32_t)locationMorph, (uint32_t)patchModuleVolume);
+
+    for (uint32_t variation = 0; (volume != NULL) && (variation < NUM_VARIATIONS_USB); variation++) {
+        set_param_value(volume, variation, VOLUME_LEVEL, 127u);    // a new patch's own setting is 6 dB down
+    }
+
+    gPatchDescr[gSlot].barPosition = SPLIT_POS_MAX / 2;
+    COPY_STRING(gGlobalSettings.slot[gSlot].patchName, "Input");
+}
+
 static void * g2_create(const tSynthLibPluginDesc * desc) {
     tG2Plugin * g2 = (tG2Plugin *)calloc(1, sizeof(tG2Plugin));
-
-    (void)desc;     // one variant only - see synthlib_plugin_variants() at the foot of this file
 
     // HERE, not off the editor-width hook. load_saved_settings() is what gives the file browser its
     // start-directory provider and its changed callback, and the only thing that used to reach it
@@ -386,8 +538,19 @@ static void * g2_create(const tSynthLibPluginDesc * desc) {
         init_patch(slot);
     }
 
+    pthread_mutex_init(&g2->changeLock, NULL);
+    g2->outGain = desc->isInstrument ? 1.0f : G2_FX_GAIN;
+
+    if (desc->isInstrument == false) {
+        effect_start_patch();
+    }
+
     for (uint32_t i = 0; i < G2_NUM_PARAMS; i++) {
         g2->params[i] = gParams[i].defaultNormalized;
+    }
+
+    for (uint32_t i = 0; i < SYNTHLIB_CC_IN_COUNT; i++) {
+        atomic_store(&g2->ccValue[i], (uint8_t)CC_NONE);
     }
     g2->program      = -1;
     g2->programPoint = -1;
@@ -408,6 +571,7 @@ static void g2_destroy(void * inst) {
     g2_document_select(NULL);
     g2_document_destroy(g2->doc);
     free(g2->stateRecord);
+    pthread_mutex_destroy(&g2->changeLock);
     free(g2);
 }
 
@@ -437,6 +601,7 @@ static void g2_prepare(void * inst, const tSynthLibSetup * setup) {
     tG2Plugin * g2 = enter(inst);
 
     atomic_store(&g2->offline, setup->offline);    // notes §22
+    sound_engine_set_offline(setup->offline);      // soundEngine notes §230
 }
 
 static void g2_set_active(void * inst, bool active) {
@@ -464,12 +629,31 @@ static void g2_reset(void * inst) {
     note_stack_all_off();
 }
 
+#define G2_REST_SECONDS    (3.0)
+#define G2_REST_LEVEL      (1.0e-5f)
+
+static bool is_silent(const float * const * channel, uint32_t channels, uint32_t frames) {
+    for (uint32_t c = 0; c < channels; c++) {
+        for (uint32_t i = 0; (channel[c] != NULL) && (i < frames); i++) {
+            if (!(fabsf(channel[c][i]) < G2_REST_LEVEL)) {
+                return false;
+            }
+        }
+    }
+
+    return true;
+}
+
 // Renders `frames` into out[0..1] (Out 1/2) and, where the host gave them, the other pairs (Out 3/4 .. 15/16),
 // starting at `from`, in chunks the scratch buffer can hold. The side-chain, where the host fills it,
 // is the patch's In 1/2.
 static void render_span(tG2Plugin * g2, const float * const * in, uint32_t numIn,
                         float ** out, uint32_t numOut, uint32_t from, uint32_t frames) {
     uint32_t done = 0;
+
+    if ((atomic_load(&g2->offline) == true) && (g2->rebuildRunning == true)) {
+        carry_changes(g2);    // notes §14 - faster than real time, the worker would come too late
+    }
 
     while (done < frames) {
         uint32_t      chunk = frames - done;
@@ -483,12 +667,24 @@ static void render_span(tG2Plugin * g2, const float * const * in, uint32_t numIn
             jack[c] = (in[c] != NULL) ? (in[c] + from + done) : NULL;
         }
         sound_engine_set_input(jack, SOUND_ENGINE_INPUT_CHANNELS);
-        sound_engine_render(g2->scratch, chunk, SOUND_ENGINE_OUT_CHANNELS);
+
+        // notes §24 - nothing in or out for a while: the engine may rest, if this patch can and nothing in it moves
+        bool inSilent = is_silent(jack, SOUND_ENGINE_INPUT_CHANNELS, chunk);
+
+        if ((inSilent == true) && (g2->silentFrames >= (G2_REST_SECONDS * g2->sampleRate)) && (sound_engine_idle(chunk) == true)) {
+            memset(g2->scratch, 0, (size_t)chunk * SOUND_ENGINE_OUT_CHANNELS * sizeof(float));
+        } else {
+            const float * all[1] = {g2->scratch};
+
+            sound_engine_render(g2->scratch, chunk, SOUND_ENGINE_OUT_CHANNELS);
+            g2->silentFrames = ((inSilent == true) && (is_silent(all, 1u, chunk * SOUND_ENGINE_OUT_CHANNELS) == true))
+                               ? (g2->silentFrames + (double)chunk) : 0.0;
+        }
 
         for (uint32_t c = 0; (c < SOUND_ENGINE_OUT_CHANNELS) && (c < numOut); c++) {
             if (out[c] != NULL) {
                 for (uint32_t i = 0; i < chunk; i++) {
-                    out[c][from + done + i] = g2->scratch[(i * SOUND_ENGINE_OUT_CHANNELS) + c];
+                    out[c][from + done + i] = g2->scratch[(i * SOUND_ENGINE_OUT_CHANNELS) + c] * g2->outGain;
                 }
             }
         }
@@ -497,6 +693,8 @@ static void render_span(tG2Plugin * g2, const float * const * in, uint32_t numIn
 }
 
 static void apply_note(const tG2NoteEvent * e) {
+    sound_engine_midi_note(e->channel, e->note, e->velocity, e->on, true);    // NoteRcv
+
     if (e->on) {
         note_stack_note_on(e->note, e->velocity);
     } else {
@@ -654,8 +852,8 @@ static uint8_t midi_velocity(float velocity, bool on) {
     return (uint8_t)(((on == true) && (v < 1)) ? 1 : v);
 }
 
-static void queue_note(tG2Plugin * g2, uint8_t note, float velocity, bool on, uint32_t sampleOffset) {
-    tG2NoteEvent e = {sampleOffset, note, midi_velocity(velocity, on), on};
+static void queue_note(tG2Plugin * g2, uint8_t channel, uint8_t note, float velocity, bool on, uint32_t sampleOffset) {
+    tG2NoteEvent e = {sampleOffset, channel, note, midi_velocity(velocity, on), on};
 
     if (g2->eventCount < (uint32_t)G2_MAX_EVENTS) {
         g2->events[g2->eventCount++] = e;
@@ -673,16 +871,14 @@ static void g2_note_on(void * inst, uint8_t channel, uint8_t note, float velocit
                        uint32_t sampleOffset) {
     tG2Plugin * g2 = enter(inst);
 
-    sound_engine_midi_note(channel, note, (uint32_t)lroundf(velocity * 127.0f), true, true);   // NoteRcv
-    queue_note(g2, note, velocity, true, sampleOffset);
+    queue_note(g2, channel, note, velocity, true, sampleOffset);
 }
 
 static void g2_note_off(void * inst, uint8_t channel, uint8_t note, float velocity,
                         uint32_t sampleOffset) {
     tG2Plugin * g2 = enter(inst);
 
-    sound_engine_midi_note(channel, note, (uint32_t)lroundf(velocity * 127.0f), false, true);   // NoteRcv
-    queue_note(g2, note, velocity, false, sampleOffset);
+    queue_note(g2, channel, note, velocity, false, sampleOffset);
 }
 
 static void g2_poly_pressure(void * inst, uint8_t channel, uint8_t note, float pressure,
@@ -707,6 +903,74 @@ static void g2_poly_pressure(void * inst, uint8_t channel, uint8_t note, float p
 // Parameters
 // ------------------------------------------------------------------------------------------------
 
+// notes §23 - a controller, whichever parameter it came by. One sent again with the value it had is not a message
+static void controller_moved(tG2Plugin * g2, uint32_t controller, double normalized) {
+    double  exact = normalized * 127.0;
+    int32_t value = (int32_t)lround(exact);
+
+    if ((controller >= SYNTHLIB_CC_IN_COUNT) || (value < 0) || (value > 127) || (fabs(exact - (double)value) > 0.01)) {
+        return;
+    }
+
+    if (atomic_exchange(&g2->ccValue[controller], (uint8_t)value) == (uint8_t)value) {
+        return;
+    }
+    sound_engine_midi_cc(0u, controller, (uint32_t)value, true);    // CtrlRcv; a host gives no channel with it
+
+    for (uint32_t slot = 0; slot < MAX_SLOTS; slot++) {
+        atomic_store(&gLastDeviceMidiCC[slot], (int32_t)controller);    // MIDI Learn
+    }
+
+    if ((controller == G2_CC_GLOBAL_WHEEL_1) || (controller == G2_CC_GLOBAL_WHEEL_2)) {
+        atomic_store(&g2->morphSnapshotDirty, true);
+    }
+
+    if (controller == G2_CC_VARIATION) {
+        sound_engine_midi_variation((uint32_t)value);    // the worker's rebuild takes it
+    }
+
+    if (cc_is_reserved(controller) == false) {
+        atomic_fetch_or(&g2->ccWaiting[controller / 64u], (uint64_t)1u << (controller % 64u));
+    }
+}
+
+// notes §23 - the mapping both wrappers ask: a controller with a parameter of its own above, then the rest
+static bool g2_midi_mapping(const tSynthLibPluginDesc * desc, void * inst, uint8_t channel, int16_t control, uint32_t * idOut) {
+    static const tSynthLibCcIn ccIn = {.base = G2_PARAM_CC};
+
+    (void)desc;
+    (void)inst;
+    (void)channel;
+
+    for (uint32_t i = 0; i < (uint32_t)G2_PARAM_CC; i++) {
+        if ((gParams[i].midiControl != SYNTHLIB_MIDI_NONE) && (gParams[i].midiControl == control)) {
+            *idOut = gParams[i].id;
+            return true;
+        }
+    }
+
+    return synthlib_cc_in_mapping(&ccIn, control, idOut);
+}
+
+// notes §22 - a program or bank, for the block to act on
+static void program_point(tG2Plugin * g2, uint32_t id, const tSynthLibParamPoint * point) {
+    double  exact = point->value * 127.0;
+    int32_t value = (int32_t)lround(exact);
+
+    if (fabs(exact - (double)value) > 0.01) {
+        return;    // "none", sent back by the host
+    }
+
+    if (id == (uint32_t)G2_PARAM_PROGRAM) {
+        g2->programPoint  = value;
+        g2->programOffset = point->sampleOffset;
+    } else {
+        controller_moved(g2, G2_BANK_SELECT, point->value);
+        g2->bankPoint  = value;
+        g2->bankOffset = point->sampleOffset;
+    }
+}
+
 // Both a host's generic panel (on its UI thread) and automation (on the audio thread) land here.
 // Every engine entry point it calls stores through an atomic, so there is nothing to guard.
 static void g2_set_param(void * inst, uint32_t id, double normalized) {
@@ -716,6 +980,11 @@ static void g2_set_param(void * inst, uint32_t id, double normalized) {
         return;
     }
     g2->params[id] = normalized;
+
+    if (id >= (uint32_t)G2_PARAM_CC) {
+        controller_moved(g2, id - (uint32_t)G2_PARAM_CC, normalized);
+        return;
+    }
     atomic_store(&g2->controllerMoved, true);
 
     if (id < (uint32_t)G2_MORPH_COUNT) {
@@ -723,6 +992,15 @@ static void g2_set_param(void * inst, uint32_t id, double normalized) {
         // a host resending a value it already sent.
         if (sound_engine_set_morph(id, normalized) == true) {
             atomic_store(&g2->morphSnapshotDirty, true);
+        }
+
+        // notes §23 - the wheel and pedals are controllers too, to a CtrlRcv. At rest when a project opens is not a move
+        if ((gParams[id].midiControl >= 0) && (gParams[id].midiControl < SYNTHLIB_CC_IN_COUNT)) {
+            uint32_t controller = (uint32_t)gParams[id].midiControl;
+
+            if ((lround(normalized * 127.0) != 0) || (atomic_load(&g2->ccValue[controller]) != CC_NONE)) {
+                controller_moved(g2, controller, round(normalized * 127.0) / 127.0);
+            }
         }
     } else if (id == (uint32_t)G2_PARAM_LEVEL) {
         sound_engine_set_output_level_db(level_db(normalized));
@@ -732,6 +1010,8 @@ static void g2_set_param(void * inst, uint32_t id, double normalized) {
         if (sound_engine_pitch_bend((normalized * 2.0) - 1.0) == true) {
             atomic_store(&g2->morphSnapshotDirty, true);
         }
+    } else if ((id == (uint32_t)G2_PARAM_PROGRAM) || (id == (uint32_t)G2_PARAM_BANK)) {    // notes §22: bypassed, it comes this way
+        program_point(g2, id, &(tSynthLibParamPoint){.sampleOffset = 0u, .value = normalized});
     }
 }
 
@@ -744,26 +1024,11 @@ static void g2_param_points(void * inst, uint32_t id, const tSynthLibParamPoint 
         return;
     }
 
-    if (id == (uint32_t)G2_PARAM_BEND) {
+    if ((id == (uint32_t)G2_PARAM_BEND) || (id >= (uint32_t)G2_PARAM_CC)) {    // a button may go down and up within a block
         synthlib_ctl_points_add(&g2->ctl, id, points, count);
     } else if ((id == (uint32_t)G2_PARAM_PROGRAM) || (id == (uint32_t)G2_PARAM_BANK)) {    // notes §22
-        const tSynthLibParamPoint * last  = &points[count - 1];
-        double                      exact = last->value * 127.0;
-        int32_t                     value = (int32_t)lround(exact);
-
-        g2->params[id] = last->value;
-
-        if (fabs(exact - (double)value) > 0.01) {
-            return;    // "none", sent back by the host
-        }
-
-        if (id == (uint32_t)G2_PARAM_PROGRAM) {
-            g2->programPoint  = value;
-            g2->programOffset = last->sampleOffset;
-        } else {
-            g2->bankPoint  = value;
-            g2->bankOffset = last->sampleOffset;
-        }
+        g2->params[id] = points[count - 1].value;
+        program_point(g2, id, &points[count - 1]);
     } else {
         g2_set_param(inst, id, points[count - 1].value);
     }
@@ -886,7 +1151,10 @@ static size_t g2_get_state(void * inst, void * out, size_t len) {
 
     // The size question builds the record; the write that follows hands over that same one.
     if ((out == NULL) || (g2->stateRecord == NULL)) {
+        pthread_mutex_lock(&g2->changeLock);    // notes §27
+        take_program_locked(g2);
         build_state_record(g2);
+        pthread_mutex_unlock(&g2->changeLock);
     }
 
     if (out == NULL) {
@@ -985,8 +1253,7 @@ static void parse_state_line(tG2State * state, char * line) {
     }
 }
 
-static void g2_set_state(void * inst, const void * data, size_t len) {
-    tG2Plugin * g2        = enter(inst);
+static void set_state_locked(tG2Plugin * g2, const void * data, size_t len) {
     size_t      headerLen = strlen(G2_STATE_HEADER);
 
     if ((data == NULL) || (len == 0u)) {
@@ -1133,6 +1400,15 @@ static void g2_set_state(void * inst, const void * data, size_t len) {
     g2_view_request_redraw();
 }
 
+static void g2_set_state(void * inst, const void * data, size_t len) {
+    tG2Plugin * g2 = enter(inst);
+
+    pthread_mutex_lock(&g2->changeLock);    // notes §27
+    atomic_store(&g2->programDone, atomic_load(&g2->programAsked));
+    set_state_locked(g2, data, len);
+    pthread_mutex_unlock(&g2->changeLock);
+}
+
 // ------------------------------------------------------------------------------------------------
 // Editor
 // ------------------------------------------------------------------------------------------------
@@ -1184,6 +1460,11 @@ static const tSynthLibBus gInputs[1] = {
     { "In 1/2", 2, true, false }
 };
 
+// ... and as the effect's own input
+static const tSynthLibBus gFxInputs[1] = {
+    { "In 1/2", 2, false, true }
+};
+
 // notes §8 - the G2's Out 1/2 and Out 3/4, then the engine's own, each a bus for the DAW to route separately
 static const tSynthLibBus gOutputs[SOUND_ENGINE_OUT_PAIRS] = {
     { "Out 1/2",   2, false, true },
@@ -1196,82 +1477,85 @@ static const tSynthLibBus gOutputs[SOUND_ENGINE_OUT_PAIRS] = {
     { "Out 15/16", 2, true,  true }
 };
 
-static const tSynthLibPluginDesc gDescriptor = {
-    .name              = "G2Alike",
-    .vendor            = "Chris Purusha",
-    .url               = "https://github.com/chrispurusha",
-    .email             = "",
-    .version           = G2_BUNDLE_VERSION,
+// The two plug-ins of the one binary are the same but for what follows it in each - notes §26
+#define G2_DESCRIPTOR_COMMON                                                                               \
+    .vendor            = "Chris Purusha",                                                                  \
+    .url               = "https://github.com/chrispurusha",                                                \
+    .email             = "",                                                                               \
+    .version           = G2_BUNDLE_VERSION,                                                                \
+    .numInputs         = 1,                                                                                \
+    .outputs           = gOutputs,                                                                         \
+    .numOutputs        = SOUND_ENGINE_OUT_PAIRS,                                                           \
+    .wantsMidiIn       = true,                                                                             \
+    .wantsTransport    = true,    /* notes §18 */                                                          \
+    .wantsBypass       = true,    /* notes §25 */                                                          \
+    /* Levels, not events: a morph or the output level delivered twice - once here on the UI thread, */    \
+    /* once by the host inside a block - is harmless, and on a host that never routes the controller's */  \
+    /* values to the processor it is the only way a move on the host's own panel is heard. */              \
+    .controllerAppliesParams = true,                                                                       \
+    .auManufacturer    = G2_AU_MANUFACTURER,                                                               \
+    .auVersion         = G2_AU_VERSION,                                                                    \
+    .auBundleId        = G2_AU_BUNDLE_ID,                                                                  \
+    .params            = gParams,                                                                          \
+    .numParams         = G2_NUM_PARAMS,                                                                    \
+    /* notes §13 */                                                                                        \
+    .editorDefaultWidth = 900.0,                                                                           \
+    .editorMinWidth     = 640.0,                                                                           \
+    .editorAspect       = (double)TARGET_FRAME_BUFF_WIDTH / (double)TARGET_FRAME_BUFF_HEIGHT,              \
+    .editorFreeAspect   = true,   /* notes §19: the module area shows more or less of the patch */         \
+    .editorWidthLoad    = g2_editor_width_load,                                                            \
+    .editorWidthSave    = g2_editor_width_save,                                                            \
+    .cb = {                                                                                                \
+        .create        = g2_create,                                                                        \
+        .destroy       = g2_destroy,                                                                       \
+        .initialize    = g2_initialize,                                                                    \
+        .terminate     = g2_terminate,                                                                     \
+        .setSampleRate = g2_set_sample_rate,                                                               \
+        .prepare       = g2_prepare,                                                                       \
+        .setActive     = g2_set_active,                                                                    \
+        .reset         = g2_reset,                                                                         \
+        .process       = g2_process,                                                                       \
+        .noteOn        = g2_note_on,                                                                       \
+        .noteOff       = g2_note_off,                                                                      \
+        .polyPressure  = g2_poly_pressure,                                                                 \
+        .setParam      = g2_set_param,                                                                     \
+        .paramPoints   = g2_param_points,                                                                  \
+        .getParam      = g2_get_param,                                                                     \
+        .paramText     = g2_param_text,                                                                    \
+        .midiMapping   = g2_midi_mapping,                                                                  \
+        .getState      = g2_get_state,                                                                     \
+        .setState      = g2_set_state,                                                                     \
+        .createView    = g2_create_view,                                                                   \
+        .viewResized   = g2_view_resized,                                                                  \
+        .destroyView   = g2_destroy_view                                                                   \
+    }
 
-    .isInstrument      = true,
-    .vst3SubCategory   = NULL,          // "Instrument|Synth", from isInstrument
-    .inputs            = gInputs,
-    .numInputs         = 1,
-    .outputs           = gOutputs,
-    .numOutputs        = SOUND_ENGINE_OUT_PAIRS,
-    .wantsMidiIn       = true,
-    .wantsTransport    = true,    // notes §18
-
-    // Levels, not events: a morph or the output level delivered twice - once here on the UI thread,
-    // once by the host inside a block - is harmless, and on a host that never routes the controller's
-    // values to the processor it is the only way a move on the host's own panel is heard.
-    .controllerAppliesParams = true,
-
-    .vst3ProcessorUid  = gProcessorUid,
-    .vst3ControllerUid = gControllerUid,
-
-    .auType            = G2_AU_TYPE,
-    .auSubType         = G2_AU_SUBTYPE,
-    .auManufacturer    = G2_AU_MANUFACTURER,
-    .auVersion         = G2_AU_VERSION,
-    .auBundleId        = G2_AU_BUNDLE_ID,
-
-    .params            = gParams,
-    .numParams         = G2_NUM_PARAMS,
-
-    // notes §13
-    .editorDefaultWidth = 900.0,
-    .editorMinWidth     = 640.0,
-    .editorAspect       = (double)TARGET_FRAME_BUFF_WIDTH / (double)TARGET_FRAME_BUFF_HEIGHT,
-    .editorFreeAspect   = true,   // notes §19: the module area shows more or less of the patch
-    .editorWidthLoad    = g2_editor_width_load,
-    .editorWidthSave    = g2_editor_width_save,
-
-    .cb = {
-        .create        = g2_create,
-        .destroy       = g2_destroy,
-        .initialize    = g2_initialize,
-        .terminate     = g2_terminate,
-        .setSampleRate = g2_set_sample_rate,
-        .prepare       = g2_prepare,
-        .setActive     = g2_set_active,
-        .reset         = g2_reset,
-
-        .process       = g2_process,
-
-        .noteOn        = g2_note_on,
-        .noteOff       = g2_note_off,
-        .polyPressure  = g2_poly_pressure,
-
-        .setParam      = g2_set_param,
-        .paramPoints   = g2_param_points,
-        .getParam      = g2_get_param,
-        .paramText     = g2_param_text,
-
-        .getState      = g2_get_state,
-        .setState      = g2_set_state,
-
-        .createView    = g2_create_view,
-        .viewResized   = g2_view_resized,
-        .destroyView   = g2_destroy_view
+static const tSynthLibPluginDesc gDescriptors[] = {
+    {
+        .name              = "G2Alike",
+        .isInstrument      = true,          // "Instrument|Synth" to a VST3 host
+        .inputs            = gInputs,
+        .vst3ProcessorUid  = gProcessorUid,
+        .vst3ControllerUid = gControllerUid,
+        .auType            = G2_AU_TYPE,
+        .auSubType         = G2_AU_SUBTYPE,
+        G2_DESCRIPTOR_COMMON
+    },
+    {
+        .name              = "G2Alike Effect",
+        .isInstrument      = false,
+        .inputs            = gFxInputs,
+        .vst3ProcessorUid  = gFxProcessorUid,
+        .vst3ControllerUid = gFxControllerUid,
+        .auType            = G2_AU_FX_TYPE,
+        .auSubType         = G2_AU_FX_SUBTYPE,
+        G2_DESCRIPTOR_COMMON
     }
 };
 
-// ONE VARIANT. The set exists because a binary MAY register several plug-ins - GenBridge registers
-// itself as both an effect and an instrument - and G2Alike is simply a list of length one.
 static const tSynthLibPluginSet gVariants = {
-    .variants = &gDescriptor,
-    .count    = 1
+    .variants = gDescriptors,
+    .count    = sizeof(gDescriptors) / sizeof(gDescriptors[0])
 };
 
 static const tSynthLibPluginSet * plugin_variants(void) {

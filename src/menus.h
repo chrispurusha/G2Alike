@@ -39,7 +39,7 @@ void module_prototype(tModuleType type, tModule * module);
 // Recolours every module in the current selection. Used by the module right-click menu and by the
 // palette band's colour swatches, so the two cannot diverge.
 void modules_set_colour(uint32_t colour);
-int32_t find_unique_module_id(uint32_t location);
+int32_t find_unique_module_id(uint32_t slot, uint32_t location);
 void open_module_area_context_menu(tCoord coord);
 
 // Parameter / knob menus

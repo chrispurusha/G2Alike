@@ -219,7 +219,7 @@ static uint32_t adjusted_value(uint32_t orig, uint32_t max, int32_t amount) {
 }
 
 // notes §4
-static void adjuster_apply(void) {
+static void adjuster_apply(const bool moved[adjusterKnobMax]) {
     uint32_t slot      = gPatchAdjuster.slot;
     uint32_t variation = gPatchDescr[slot].activeVariation;
 
@@ -255,7 +255,7 @@ static void adjuster_apply(void) {
                 tAdjusterKnob          knob       = adjuster_classify_param(module->type, (tLocation)loc,
                                                                             loc2->type, loc2->label);
 
-                if ((knob == adjusterNone) || (gPatchAdjuster.amount[knob] == 0)) {
+                if ((knob == adjusterNone) || !moved[knob]) {
                     continue;
                 }
                 uint32_t               max        = (loc2->range > 0) ? (loc2->range - 1) : 0;
@@ -452,8 +452,11 @@ static void set_knob(uint32_t k, int32_t amount) {
     if (gPatchAdjuster.amount[k] == amount) {
         return;
     }
+    bool moved[adjusterKnobMax] = {false};
+
     gPatchAdjuster.amount[k] = amount;
-    adjuster_apply();
+    moved[k]                 = true;
+    adjuster_apply(moved);
 }
 
 bool handle_patch_adjuster_mouse(tCoord coord, tMouseButton mouseButton) {
@@ -521,11 +524,14 @@ bool handle_patch_adjuster_mouse(tCoord coord, tMouseButton mouseButton) {
             undo_begin_patch_edit(gPatchAdjuster.slot);
 
             if (within_rectangle(coord, gPatchAdjuster.resetAll)) {
+                bool moved[adjusterKnobMax] = {false};
+
                 for (uint32_t k = 0; k < adjusterKnobMax; k++) {
+                    moved[k]                 = (gPatchAdjuster.amount[k] != 0);
                     gPatchAdjuster.amount[k] = 0;
                 }
 
-                adjuster_apply();
+                adjuster_apply(moved);
             } else {
                 for (uint32_t k = 0; k < adjusterKnobMax; k++) {
                     if (within_rectangle(coord, gPatchAdjuster.centreRect[k])) {

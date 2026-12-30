@@ -24,3 +24,8 @@ g2Patch.c so the application's mode switch can use them; the plug-in calls them 
 ## 3. `slot_set_other_take()`
 
 Replaces the kept set with a copy of an image and its name - the mode switch's, or a plug-in project's.
+
+## 4. What counts as a whole file (2026-12-30)
+
+`file_image_body()` wants the header, the CRC, and every section's length inside the file (`sections_are_whole()`), before anything in the editor is cleared.
+A damaged file is refused and what was open stays open. Every real patch to hand passes it.

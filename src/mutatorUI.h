@@ -52,6 +52,7 @@ typedef struct {
 
     tMutatorSchemaEntry schema[MUTATOR_MAX_SCHEMA];
     uint32_t            schemaCount;
+    uint32_t            modulesSignature;  // mutatorUI.c notes §14: the modules it was built from
 
     uint8_t             genome[MUTATOR_NUM_BOXES][MUTATOR_MAX_SCHEMA];
     bool                genomeValid[MUTATOR_NUM_BOXES];

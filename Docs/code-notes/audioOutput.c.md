@@ -101,3 +101,8 @@ this - the host owns its buffer.
 Every callback's buffer, after the engine (or the render-ahead ring) has filled it, goes into a SynthLib tap from the
 two channels chosen as left and right, for the top bar's oscilloscope and meters (topbarRender notes §7). It costs a
 copy of the block; the panel reads it without a lock.
+
+## 9. Devices coming and going (2026-12-30)
+
+The list of devices, the system's default output and the open device's own death all raise a flag that the render loop acts on (§4). It opens the device that should now be playing: the chosen
+one if it is there, otherwise the system's. With nothing to play through, the engine stays on and is tried again when the list changes.

@@ -41,6 +41,7 @@ extern const tPatchParamItem kPPArp[kPPArpCount];
 extern const tPatchParamItem kPPVibrato[kPPVibratoCount];
 extern const tPatchParamItem kPPGlide[kPPGlideCount];
 const char * get_glide_time_str(uint8_t gi);
+uint32_t patch_setting_count(uint32_t moduleIndex, uint32_t param);    // how many values a patch setting has
 extern const tPatchParamItem kPPBend[kPPBendCount];
 
 #endif /* PATCH_PARAMS_RESOURCES_H */

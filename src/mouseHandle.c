@@ -347,33 +347,6 @@ void mouse_button(tCoord coord, tMouseButton mouseButton, int mods) {
             if (found == false) {
                 // notes §20
                 if (canvas_gesture_release(&releaseEvent, canvasGestureModule) != canvasGestureNone) {
-                    // notes §21
-                    tUndoMoveEntry entries[MAX_NUM_MODULES];
-                    uint32_t       entryCount = 0;
-
-                    for (uint32_t si = 0; si < gModuleDrag.snapshotCount; si++) {
-                        tModule * mod = get_module(gModuleDrag.snapshotKeys[si]);
-
-                        if (!mod) {
-                            continue;
-                        }
-
-                        if (  (mod->column == gModuleDrag.snapshotColumn[si])
-                           && (mod->row == gModuleDrag.snapshotRow[si])) {
-                            continue;
-                        }
-                        entries[entryCount].key       = gModuleDrag.snapshotKeys[si];
-                        entries[entryCount].oldColumn = gModuleDrag.snapshotColumn[si];
-                        entries[entryCount].oldRow    = gModuleDrag.snapshotRow[si];
-                        entries[entryCount].newColumn = mod->column;
-                        entries[entryCount].newRow    = mod->row;
-                        entryCount++;
-                    }
-
-                    if (entryCount > 0) {
-                        undo_push_move((uint32_t)gSlot, (uint32_t)gLocation,
-                                       entries, entryCount);
-                    }
                     found = true;
                 }
             }

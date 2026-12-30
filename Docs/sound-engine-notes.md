@@ -338,7 +338,7 @@ A WRITTEN FLAG PACKED WITH THE VALUE, in one word, and both parts matter.
 The FLAG rather than a sentinel value, because the value has to stay byte-identical to what the USB
 stream carries: the whole point of metering from the engine is to be able to put the two side by
 side, and a value shifted by one to make room for a sentinel could not be compared without
-remembering to undo it. METER_VALUE_MASK is the 8 bits usbComms.c reads; METER_WRITTEN sits above
+remembering to undo it. METER_VALUE_MASK is the bits usbComms.c reads; METER_WRITTEN sits above
 them.
 
 ONE WORD rather than two, because the flag and the value must be read from the SAME store. Split
@@ -346,6 +346,9 @@ across two atomics a reader could take the flag from one update and the value fr
 find a meter that says "valid" carrying a number from a different moment.
 
 ONLY THE COMPRESSOR SO FAR: its meter is the one whose meaning has been measured.
+
+TWELVE BITS SINCE 2026-12-30, the flag at bit 15: the Compressor has ten LEDs, and 8 bits cut off the last two. A
+sequencer showing no step is still 0xFF (METER_NO_STEP).
 
 ## 27. `gMetersDirtyBank`
 
@@ -365,8 +368,8 @@ included. atomic_exchange gives the old value back for free, so the comparison i
 
 ## 28. `gModuleLedBank`
 
-AND THE LEDS, same packing and same reasoning. A module's LED value is a two-bit field - bit 0
-green, bit 1 red - so the mask below covers it with room to spare and the value stays exactly what
+AND THE LEDS, same packing and same reasoning. A module's LED value is a two-bit field - lit when
+not 0 (moduleGraphics notes §30) - so the mask below covers it with room to spare and the value stays exactly what
 parse_led_data() would have put there.
 
 ONLY THE LFOs SO FAR. Their LED was MEASURED rather than assumed (2026-09-07): polled against
@@ -2147,6 +2150,11 @@ and the 2026-09-07 points), each LED lights at a reduction inside a narrow windo
 The meter is now a list of per-LED thresholds - 0, 1, 2, 4.5, 6, 9, 12 and 15 dB - one inside each
 window, and the count is how many the reduction reaches. That reproduces all 21 of the day's readings.
 
+TEN LEDS, SETTLED 2026-12-30: the readings above stopped at eight because the editor kept only eight bits. The meter
+steps are counted 512 to a halving (6.02 dB), and the LEDs light at 1, 86, 172, 342, 513, 769, 1025, 1281, 1537 and
+2049 of them: just over 0, 1.0, 2.0, 4.0, 6.0, 9.0, 12.1, 15.1, 18.1 and 24.1 dB. The fourth was 4.5 dB. All ten
+were seen lit on the G2 (0x33ff).
+
 ## 123. `reverb_step()`
 
 RETIRED 2026-09-14 with the code it described - see §38 and reference §20.
@@ -2973,7 +2981,8 @@ free-runs. See Docs/todo.md.
 
 ## 175. in `sound_engine_render()`
 
-ONLY the voices the render will NOT touch. A free-running voice is rendered even
+ONLY the voices the render will NOT touch, and only their own nodes: until 2026-12-30 it moved the FX area's as well, which the
+render steps itself, so an LFO there ran more than three times too fast whenever no key was held (one of 0.252 s measured 0.075 s). A free-running voice is rendered even
 though it is not sounding, and oscillator_step() advances its phase as it goes - so
 advancing it here as well moved it twice, jumping a whole block's worth at every
 block boundary. The beat between the block rate and the oscillator's frequency put a
@@ -4200,8 +4209,7 @@ never takes the mutex. Both the store of `busy` and the count are sequentially c
 reset, it does it itself - after `split_wait_idle()`, in case a job was asked for before - so a new graph sounds from
 its first block. Without it, a render can outrun the worker by any amount: G2AlikeMaths's Phaser test rendered its
 whole second silent on Windows CI, and two slots came alive in different blocks, their LFOs apart. For a host's
-offline bounce (VST3 `kOffline`, the AU's `kAudioUnitProperty_OfflineRender`) G2Alike's plug-in could set it too;
-it does not yet. Never on the real-time thread: the reset is the work §212 moved off it.
+offline bounce (VST3 `kOffline`, the AU's `kAudioUnitProperty_OfflineRender`) G2Alike's plug-in sets it too, since 2026-12-30. Never on the real-time thread: the reset is the work §212 moved off it.
 
 ## 231. Engine work done for nothing, and the engine index handed down (2026-12-16)
 Profiled with macOS `sample` on offline renders of the factory banks and the test patches through the engine, and
@@ -4487,4 +4495,46 @@ goes in and nothing is left to come out: it steps the Chorus's, Phaser's and Fla
 same functions (`chorus_lfo()`, `phaser_lfo()`, `flanger_lfo()`), and moves the master clock on; delay lines, filters and ramps
 stay as they are. It says no, and the caller renders, when a graph holds anything but those three in the FX area, Mixers, 2-Ins and Outs, or
 when a change of patch, rate or graph is on its way. The caller decides that it is silent. First user: ModAlike. After 3.2 s at rest each of
-the three gives the same samples as a copy rendered throughout. G2Alike does not call it.
+the three gives the same samples as a copy rendered throughout. G2Alike's plug-in calls it since 2026-12-30, for whole patches (§246).
+
+## 246. A patch at rest (2026-12-30)
+
+`sound_engine_idle()` (§245) takes a whole patch too, voices and all. The rule is that in doubt it renders.
+
+**Which patches may** (`rest_plan()`, when the graph is built). None in which something can reach an output with no key held: that is
+`restLive` (§206), so a drone, or an oscillator past its amplifier, never rests. None with a NoteSend, CtrlSend, sequencer or the like
+at work after the mix. Each node after the mix is then either
+- REST_STEPS: it runs by itself (an LFO, a clock, an oscillator there), so the rest goes on stepping it; or
+- REST_QUIET: only sound going in moves it (`node_kind_can_stand()`), and it has to be standing still before a rest.
+
+**When** (`rest_watch()`, `sound_engine_idle()`). No voice sounding, no key waiting or arpeggiated, no change on its way, and every quiet
+node, with what a delay or reverb keeps in its damping (`rest_hidden()`), within REST_MOVE of where it stood for REST_SECONDS, which is longer than any delay
+line. And at least REST_SETTLE_SECONDS rendered since the patch was last changed (`gRestSettled`): a dial moved at rest ramps to its new place first, or the
+ramp was heard in the next note. Still, not zero: a reverb or a delay can keep a small constant word for good. The watch costs nothing unless the caller asks for rests.
+
+**What goes on**: the idle voices' oscillators and LFOs, the arpeggiator's clock, the vibrato, the REST_STEPS nodes and the master clock. So a note after a
+rest finds every free-running phase where it would have been.
+
+Checked against a copy rendered throughout, on 137 of the 412 test patches at 48 kHz and 52 at 96 kHz: none sounded before it was woken, none differed after by more than -60 dB. 83 and 30 of
+them rested; their silent cost went from 1.58% of a core to 0.11%.
+
+## 247. A voice whose envelopes have settled (2026-12-30)
+
+A voice was freed when its envelopes reached nothing. One whose EnvMulti ends on a level, or whose Operators rest at an L4 above the bottom, never got there, and
+kept its voice until it was stolen. It is now also freed when its key is up, it is silent, and every envelope has got where it rests, whatever level that is
+(`voice_is_finished(..., settled)`, `env_rest_level()`, `gDxStill`) - where `settleSafe` says that nothing in such a voice can reach an output.
+
+## 248. The silence test hears all that leaves the voice (2026-12-30)
+
+A voice stops when it has been silent for a moment and its envelopes are done. The test listened to the left leg of the voice's own Outs. A comb filter still ringing into the right
+output, or into a delay (one line for all voices, so it runs after the mix), was cut at key-up. It now hears every leg of the Outs, and whatever else the pass after the voices reads, except what never
+falls silent by itself (`voiceSumFades`, from the rest analysis of §206): an LFO wired to an effect must not hold the voice.
+
+## 249. A release finds the slots its note went to (2026-12-30)
+
+`gMidiNoteSlots` remembers, for each channel and key, the slots given the note. A slot whose channel or keyboard range is changed with a key down still gets the release.
+
+## 250. A chord on a full patch (2026-12-30)
+
+A stolen voice waits for its gate to be seen low (reference §15.3a), and while it waited it looked free, so the next note of the chord took it again. A waiting voice now counts as holding the note that
+took it, with that note's age. Notes that arrive together choose the voices that notes a moment apart would.
