@@ -175,3 +175,7 @@ with. Different approaches is a good thing I'd say!
 [Burpy's Editor](https://github.com/JanBurp/NordModularG2-Editor)
 
 Usual Suspects have announced a full G2 host emulation, with editor. Good news indeed. I'm hoping that my system will still be useful though, since there are several advantages which US won't be able to address. My implementation is fully Mac native (Windows and Linux to follow) and modifiable, so there's scope for improvements and extra features. My implementation also runs many instances, with 0 latency. The future is bright!
+
+## Support
+
+If this is useful to you, you can [buy me a coffee](https://www.buymeacoffee.com/chrispurusha).
