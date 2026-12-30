@@ -139,16 +139,7 @@ A report helps, that something works as much as that it does not: please [open a
 
 ## Building
 
-See [Docs/build.md](Docs/build.md). For the Mac it needs macOS 12 or later, Xcode, and [SynthLib](https://github.com/chrispurusha/SynthLib) and
-[G2AlikeMaths](https://github.com/chrispurusha/G2AlikeMaths), the sound engine, checked out beside this folder; for the VST3, the VST3 SDK too.
-
-    ./do-build                      the application, installed in /Applications
-    ./do-plugin                     the plug-ins, installed; or ./do-plugin au for the Audio Unit alone
-    ./do-uncrustify                 after any edit
-    tools/do-windows                the application for Windows, x64 and arm64, built on a Mac
-    tools/do-windows-plugin         the VST3 for Windows
-
-For Linux both are built on the Mac by [SynthLib's](https://github.com/chrispurusha/SynthLib/blob/main/Docs/build.md) `do-linux-app` and `do-linux-plugin`.
+See [Docs/build.md](Docs/build.md). It is built on a Mac, with [SynthLib](https://github.com/chrispurusha/SynthLib) and [G2AlikeMaths](https://github.com/chrispurusha/G2AlikeMaths), the sound engine, checked out beside this folder, and the VST3 SDK for the VST3.
 
 ## Alternatives
 
