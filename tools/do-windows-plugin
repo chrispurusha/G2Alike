@@ -79,6 +79,7 @@ SOURCES+=(
     "$ROOT/../SynthLib/audio/synthlibBetween.c"
     "$ROOT/../SynthLib/audio/synthlibFft.c"
     "$ROOT/../SynthLib/audio/synthlibStretch.c"
+    "$ROOT/../SynthLib/plugin/synthlibCcIn.c"
     "$ROOT/../SynthLib/plugin/synthlibLog.c"
     "$ROOT/../SynthLib/plugin/synthlibPluginRegistry.c"
     "$ROOT/../SynthLib/plugin/synthlibPluginState.c"
