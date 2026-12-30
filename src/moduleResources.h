@@ -2957,8 +2957,8 @@ const tParamLocation     paramLocationList[] = {
     {moduleTypeOscDual,    paramTypeMenu,           {{ -5,  25}, { 7,  7}}, anchorTopRight,    "Soft",           2,   0, offOnStrMap,                           NULL          },          // 164 Tune M
 
     // 165 DXRouter
-    {moduleTypeDXRouter,   paramTypeMenu,           {{ 10, -17}, { 7,  7}}, anchorBottomLeft,  "Algorithm",     32,   0, dxAlgStrMap,                           NULL          },                    // 165 Algorithm
-    {moduleTypeDXRouter,   paramTypeMenu,           {{ 10,  -7}, { 7,  7}}, anchorBottomLeft,  "Feedback",       8,   0, dxFeedbackStrMap,                      NULL          },                    // 165 Feedback
+    {moduleTypeDXRouter,   paramTypeMenu,           {{ 10, -11}, { 7,  7}}, anchorBottomLeft,  "Algorithm",     32,   0, dxAlgStrMap,                           NULL          },                    // 165 Algorithm
+    {moduleTypeDXRouter,   paramTypeMenu,           {{ 28, -11}, { 7,  7}}, anchorBottomLeft,  "Feedback",       8,   0, dxFeedbackStrMap,                      NULL          },                    // 165 Feedback
     // 166 Unknown
     // 167 PShift
     {moduleTypePShift,     paramTypePShiftSemi,     {{ 28,  -3}, { 7,  7}}, anchorBottomLeft,  "Semi",         128,  64, NULL,                                  NULL          },                  // 167 Semi
@@ -3190,993 +3190,993 @@ const tParamLocation     paramLocationList[] = {
 const tConnectorLocation connectorLocationList[] = {
     //  0 Unknown
     //  1 Keyboard
-    {moduleTypeKeyboard,    connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Pitch",         labelLocUp   },     // 1
-    {moduleTypeKeyboard,    connectorDirOut, connectorTypeLogic,   {{ 20,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Gate",          labelLocUp   },
-    {moduleTypeKeyboard,    connectorDirOut, connectorTypeControl, {{ 37,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Lin",           labelLocUp   },
-    {moduleTypeKeyboard,    connectorDirOut, connectorTypeControl, {{ 54,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Release",       labelLocUp   },
-    {moduleTypeKeyboard,    connectorDirOut, connectorTypeControl, {{ 71,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Note",          labelLocUp   },
-    {moduleTypeKeyboard,    connectorDirOut, connectorTypeControl, {{ 88,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Exp",           labelLocUp   },
+    {moduleTypeKeyboard,    connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Pitch"},     // 1
+    {moduleTypeKeyboard,    connectorDirOut, connectorTypeLogic,   {{ 20,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Gate"},
+    {moduleTypeKeyboard,    connectorDirOut, connectorTypeControl, {{ 37,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Lin"},
+    {moduleTypeKeyboard,    connectorDirOut, connectorTypeControl, {{ 54,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Release"},
+    {moduleTypeKeyboard,    connectorDirOut, connectorTypeControl, {{ 71,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Note"},
+    {moduleTypeKeyboard,    connectorDirOut, connectorTypeControl, {{ 88,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Exp"},
     // 2 Unknown
     // 3 4-Out
-    {moduleType4toOut,      connectorDirIn,  connectorTypeAudio,   {{-24,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "1",             labelLocDown },         // 3 4-out
-    {moduleType4toOut,      connectorDirIn,  connectorTypeAudio,   {{-17,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "2",             labelLocDown },
-    {moduleType4toOut,      connectorDirIn,  connectorTypeAudio,   {{-10,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "3",             labelLocDown },
-    {moduleType4toOut,      connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "4",             labelLocDown },
+    {moduleType4toOut,      connectorDirIn,  connectorTypeAudio,   {{-24,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "1"},         // 3 4-out
+    {moduleType4toOut,      connectorDirIn,  connectorTypeAudio,   {{-17,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "2"},
+    {moduleType4toOut,      connectorDirIn,  connectorTypeAudio,   {{-10,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "3"},
+    {moduleType4toOut,      connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "4"},
     //  4 2-Out
-    {moduleType2toOut,      connectorDirIn,  connectorTypeAudio,   {{-10,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   },       // 4
-    {moduleType2toOut,      connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   },
+    {moduleType2toOut,      connectorDirIn,  connectorTypeAudio,   {{-10,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},       // 4
+    {moduleType2toOut,      connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},
     //  5 Invert
-    {moduleTypeInvert,      connectorDirIn,  connectorTypeLogic,   {{ 20,    1}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorMiddleLeft,  NULL,            labelLocLeft },        // 5 In 1
-    {moduleTypeInvert,      connectorDirOut, connectorTypeLogic,   {{ 36,    1}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorMiddleLeft,  NULL,            labelLocLeft },        // 5 Out 1
-    {moduleTypeInvert,      connectorDirIn,  connectorTypeLogic,   {{ 60,    1}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorMiddleLeft,  NULL,            labelLocLeft },        // 5 In 2
-    {moduleTypeInvert,      connectorDirOut, connectorTypeLogic,   {{ 76,    1}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorMiddleLeft,  NULL,            labelLocLeft },        // 5 Out 2
+    {moduleTypeInvert,      connectorDirIn,  connectorTypeLogic,   {{ 20,    1}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorMiddleLeft,  NULL},        // 5 In 1
+    {moduleTypeInvert,      connectorDirOut, connectorTypeLogic,   {{ 36,    1}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorMiddleLeft,  NULL},        // 5 Out 1
+    {moduleTypeInvert,      connectorDirIn,  connectorTypeLogic,   {{ 60,    1}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorMiddleLeft,  NULL},        // 5 In 2
+    {moduleTypeInvert,      connectorDirOut, connectorTypeLogic,   {{ 76,    1}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorMiddleLeft,  NULL},        // 5 Out 2
     //  6 Unknown
     //  7 OscB
-    {moduleTypeOscB,        connectorDirIn,  connectorTypeControl, {{  3,  -18}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight},    // 7 OscB Pitch
-    {moduleTypeOscB,        connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--",            labelLocRight},    // PitchVar
-    {moduleTypeOscB,        connectorDirIn,  connectorTypeAudio,   {{  3,    7}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Sync",          labelLocRight},    // Sync
-    {moduleTypeOscB,        connectorDirIn,  connectorTypeAudio,   {{ 53,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight},    // FmMod
-    {moduleTypeOscB,        connectorDirIn,  connectorTypeAudio,   {{ 69,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight},    // Shape Mod
-    {moduleTypeOscB,        connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // Out
+    {moduleTypeOscB,        connectorDirIn,  connectorTypeControl, {{  3,  -18}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 7 OscB Pitch
+    {moduleTypeOscB,        connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--"},    // PitchVar
+    {moduleTypeOscB,        connectorDirIn,  connectorTypeAudio,   {{  3,    7}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Sync"},    // Sync
+    {moduleTypeOscB,        connectorDirIn,  connectorTypeAudio,   {{ 53,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"},    // FmMod
+    {moduleTypeOscB,        connectorDirIn,  connectorTypeAudio,   {{ 69,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"},    // Shape Mod
+    {moduleTypeOscB,        connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // Out
     //  8 OscShpB
-    {moduleTypeOscShpB,     connectorDirIn,  connectorTypeControl, {{  3,  -18}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },    // 8 OscShpB
-    {moduleTypeOscShpB,     connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--",            labelLocRight},
-    {moduleTypeOscShpB,     connectorDirIn,  connectorTypeAudio,   {{  3,    7}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Sync",          labelLocRight},
-    {moduleTypeOscShpB,     connectorDirIn,  connectorTypeAudio,   {{ 55,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight},
-    {moduleTypeOscShpB,     connectorDirIn,  connectorTypeAudio,   {{ 73,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight},
-    {moduleTypeOscShpB,     connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 8 Out
+    {moduleTypeOscShpB,     connectorDirIn,  connectorTypeControl, {{  3,  -18}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 8 OscShpB
+    {moduleTypeOscShpB,     connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--"},
+    {moduleTypeOscShpB,     connectorDirIn,  connectorTypeAudio,   {{  3,    7}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Sync"},
+    {moduleTypeOscShpB,     connectorDirIn,  connectorTypeAudio,   {{ 55,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"},
+    {moduleTypeOscShpB,     connectorDirIn,  connectorTypeAudio,   {{ 73,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"},
+    {moduleTypeOscShpB,     connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 8 Out
     //  9 OscC
-    {moduleTypeOscC,        connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--",            labelLocRight},    // 9 OscC PitchVar
-    {moduleTypeOscC,        connectorDirIn,  connectorTypeAudio,   {{  3,    7}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Sync",          labelLocRight},    // Sync
-    {moduleTypeOscC,        connectorDirIn,  connectorTypeAudio,   {{ 53,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight},    // FmMod
-    {moduleTypeOscC,        connectorDirIn,  connectorTypeControl, {{  3,  -13}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight},    // Pitch
-    {moduleTypeOscC,        connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // Out
+    {moduleTypeOscC,        connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--"},    // 9 OscC PitchVar
+    {moduleTypeOscC,        connectorDirIn,  connectorTypeAudio,   {{  3,    7}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Sync"},    // Sync
+    {moduleTypeOscC,        connectorDirIn,  connectorTypeAudio,   {{ 53,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"},    // FmMod
+    {moduleTypeOscC,        connectorDirIn,  connectorTypeControl, {{  3,  -13}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // Pitch
+    {moduleTypeOscC,        connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // Out
     // 10 Unknown
     // 11 Unknown
     // 12 Reverb
-    {moduleTypeReverb,      connectorDirIn,  connectorTypeAudio,   {{-10,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocDown },     // 12 Reberb InL
-    {moduleTypeReverb,      connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocDown },     // 12 Reberb InR
-    {moduleTypeReverb,      connectorDirOut, connectorTypeAudio,   {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocLeft },     // 12 Reberb OutL
-    {moduleTypeReverb,      connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocLeft },     // 12 Reberb InL
+    {moduleTypeReverb,      connectorDirIn,  connectorTypeAudio,   {{-10,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},     // 12 Reberb InL
+    {moduleTypeReverb,      connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},     // 12 Reberb InR
+    {moduleTypeReverb,      connectorDirOut, connectorTypeAudio,   {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},     // 12 Reberb OutL
+    {moduleTypeReverb,      connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},     // 12 Reberb InL
     // 13 OscString
-    {moduleTypeOscString,   connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocLeft },     // 13 OscString Audio In
-    {moduleTypeOscString,   connectorDirIn,  connectorTypeControl, {{  3,  -15}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocLeft },     // 13 OscString Pitch
-    {moduleTypeOscString,   connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocLeft },     // 13 OscString Pitch Var
-    {moduleTypeOscString,   connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocLeft },     // 13 OscString Audio Out
+    {moduleTypeOscString,   connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},     // 13 OscString Audio In
+    {moduleTypeOscString,   connectorDirIn,  connectorTypeControl, {{  3,  -15}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},     // 13 OscString Pitch
+    {moduleTypeOscString,   connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},     // 13 OscString Pitch Var
+    {moduleTypeOscString,   connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},     // 13 OscString Audio Out
     // 14 Unknown
     // 15 Sw8-1
-    {moduleTypeSw8to1,      connectorDirIn,  connectorTypeControl, {{ 30,  -20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1",             labelLocLeft },    // 15 In 1
-    {moduleTypeSw8to1,      connectorDirIn,  connectorTypeControl, {{ 35,  -15}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2",             labelLocLeft },    // 15 In 2
-    {moduleTypeSw8to1,      connectorDirIn,  connectorTypeControl, {{ 45,  -20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "3",             labelLocLeft },    // 15 In 3
-    {moduleTypeSw8to1,      connectorDirIn,  connectorTypeControl, {{ 50,  -15}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "4",             labelLocLeft },    // 15 In 4
-    {moduleTypeSw8to1,      connectorDirIn,  connectorTypeControl, {{ 60,  -20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "5",             labelLocLeft },    // 15 In 5
-    {moduleTypeSw8to1,      connectorDirIn,  connectorTypeControl, {{ 65,  -15}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "6",             labelLocLeft },    // 15 In 6
-    {moduleTypeSw8to1,      connectorDirIn,  connectorTypeControl, {{ 75,  -20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "7",             labelLocLeft },    // 15 In 7
-    {moduleTypeSw8to1,      connectorDirIn,  connectorTypeControl, {{ 80,  -15}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "8",             labelLocLeft },    // 15 In 8
-    {moduleTypeSw8to1,      connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocLeft },    // 13 Out
-    {moduleTypeSw8to1,      connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl",          labelLocUp   },    // 13 Control
+    {moduleTypeSw8to1,      connectorDirIn,  connectorTypeControl, {{ 30,  -20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1"},    // 15 In 1
+    {moduleTypeSw8to1,      connectorDirIn,  connectorTypeControl, {{ 35,  -15}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2"},    // 15 In 2
+    {moduleTypeSw8to1,      connectorDirIn,  connectorTypeControl, {{ 45,  -20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "3"},    // 15 In 3
+    {moduleTypeSw8to1,      connectorDirIn,  connectorTypeControl, {{ 50,  -15}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "4"},    // 15 In 4
+    {moduleTypeSw8to1,      connectorDirIn,  connectorTypeControl, {{ 60,  -20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "5"},    // 15 In 5
+    {moduleTypeSw8to1,      connectorDirIn,  connectorTypeControl, {{ 65,  -15}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "6"},    // 15 In 6
+    {moduleTypeSw8to1,      connectorDirIn,  connectorTypeControl, {{ 75,  -20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "7"},    // 15 In 7
+    {moduleTypeSw8to1,      connectorDirIn,  connectorTypeControl, {{ 80,  -15}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "8"},    // 15 In 8
+    {moduleTypeSw8to1,      connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 13 Out
+    {moduleTypeSw8to1,      connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl"},    // 13 Control
     // 16 Unknown
     // 17 ValSw1-2
-    {moduleTypeValSw1to2,   connectorDirIn,  connectorTypeControl, {{ 70,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocLeft },     // 17 In
-    {moduleTypeValSw1to2,   connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl",          labelLocUp   },     // 17 Ctrl
-    {moduleTypeValSw1to2,   connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },     // 17 Out2
-    {moduleTypeValSw1to2,   connectorDirOut, connectorTypeControl, {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },     // 17 Out1
+    {moduleTypeValSw1to2,   connectorDirIn,  connectorTypeControl, {{ 70,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},     // 17 In
+    {moduleTypeValSw1to2,   connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl"},     // 17 Ctrl
+    {moduleTypeValSw1to2,   connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},     // 17 Out2
+    {moduleTypeValSw1to2,   connectorDirOut, connectorTypeControl, {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},     // 17 Out1
     // 18 X-Fade
-    {moduleTypeXtoFade,     connectorDirIn,  connectorTypeControl, {{ 70,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1",             labelLocLeft },     // 18 In1
-    {moduleTypeXtoFade,     connectorDirIn,  connectorTypeControl, {{ 80,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2",             labelLocLeft },     // 18 In2
-    {moduleTypeXtoFade,     connectorDirIn,  connectorTypeControl, {{ 33,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },     // 18 Mod
-    {moduleTypeXtoFade,     connectorDirOut, connectorTypeControl, {{ 92,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },     // 18 Out
+    {moduleTypeXtoFade,     connectorDirIn,  connectorTypeControl, {{ 70,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1"},     // 18 In1
+    {moduleTypeXtoFade,     connectorDirIn,  connectorTypeControl, {{ 80,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2"},     // 18 In2
+    {moduleTypeXtoFade,     connectorDirIn,  connectorTypeControl, {{ 33,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},     // 18 Mod
+    {moduleTypeXtoFade,     connectorDirOut, connectorTypeControl, {{ 92,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},     // 18 Out
     // 19 Mix4-1B
-    {moduleTypeMix4to1B,    connectorDirIn,  connectorTypeControl, {{ 20,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1",             labelLocUp   },     // 19 In 1
-    {moduleTypeMix4to1B,    connectorDirIn,  connectorTypeControl, {{ 36,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2",             labelLocUp   },     // 19 In 2
-    {moduleTypeMix4to1B,    connectorDirIn,  connectorTypeControl, {{ 52,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "3",             labelLocUp   },     // 19 In 3
-    {moduleTypeMix4to1B,    connectorDirIn,  connectorTypeControl, {{ 68,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "4",             labelLocUp   },     // 19 In 4
-    {moduleTypeMix4to1B,    connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Chain",         labelLocRight},     // 19 Chain
-    {moduleTypeMix4to1B,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocLeft },     // 19 Out
+    {moduleTypeMix4to1B,    connectorDirIn,  connectorTypeControl, {{ 20,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1"},     // 19 In 1
+    {moduleTypeMix4to1B,    connectorDirIn,  connectorTypeControl, {{ 36,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2"},     // 19 In 2
+    {moduleTypeMix4to1B,    connectorDirIn,  connectorTypeControl, {{ 52,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "3"},     // 19 In 3
+    {moduleTypeMix4to1B,    connectorDirIn,  connectorTypeControl, {{ 68,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "4"},     // 19 In 4
+    {moduleTypeMix4to1B,    connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Chain"},     // 19 Chain
+    {moduleTypeMix4to1B,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},     // 19 Out
     // 20 EnvADSR
-    {moduleTypeEnvADSR,     connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   },     // 20
-    {moduleTypeEnvADSR,     connectorDirIn,  connectorTypeLogic,   {{  3,   15}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Gate",          labelLocRight},
-    {moduleTypeEnvADSR,     connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "AM",            labelLocRight},
-    {moduleTypeEnvADSR,     connectorDirOut, connectorTypeControl, {{ -3,  -12}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Env",           labelLocLeft },
-    {moduleTypeEnvADSR,     connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },
+    {moduleTypeEnvADSR,     connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},     // 20
+    {moduleTypeEnvADSR,     connectorDirIn,  connectorTypeLogic,   {{  3,   15}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Gate"},
+    {moduleTypeEnvADSR,     connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "AM"},
+    {moduleTypeEnvADSR,     connectorDirOut, connectorTypeControl, {{ -3,  -12}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Env"},
+    {moduleTypeEnvADSR,     connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},
     // 21 Mux1-8
-    {moduleTypeMux1to8,     connectorDirIn,  connectorTypeControl, {{ 20,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },     // 21 In
-    {moduleTypeMux1to8,     connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl",          labelLocUp   },     // 21 Ctrl
-    {moduleTypeMux1to8,     connectorDirOut, connectorTypeControl, {{ 30,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1",             labelLocUp   },     // 21 Out1
-    {moduleTypeMux1to8,     connectorDirOut, connectorTypeControl, {{ 38,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2",             labelLocUp   },     // 21 Out2
-    {moduleTypeMux1to8,     connectorDirOut, connectorTypeControl, {{ 46,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "3",             labelLocUp   },     // 21 Out3
-    {moduleTypeMux1to8,     connectorDirOut, connectorTypeControl, {{ 54,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "4",             labelLocUp   },     // 21 Out4
-    {moduleTypeMux1to8,     connectorDirOut, connectorTypeControl, {{ 62,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "5",             labelLocUp   },     // 21 Out5
-    {moduleTypeMux1to8,     connectorDirOut, connectorTypeControl, {{ 70,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "6",             labelLocUp   },     // 21 Out6
-    {moduleTypeMux1to8,     connectorDirOut, connectorTypeControl, {{ 78,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "7",             labelLocUp   },     // 21 Out7
-    {moduleTypeMux1to8,     connectorDirOut, connectorTypeControl, {{ 86,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "8",             labelLocUp   },     // 21 Out8
+    {moduleTypeMux1to8,     connectorDirIn,  connectorTypeControl, {{ 20,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},     // 21 In
+    {moduleTypeMux1to8,     connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl"},     // 21 Ctrl
+    {moduleTypeMux1to8,     connectorDirOut, connectorTypeControl, {{ 30,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1"},     // 21 Out1
+    {moduleTypeMux1to8,     connectorDirOut, connectorTypeControl, {{ 38,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2"},     // 21 Out2
+    {moduleTypeMux1to8,     connectorDirOut, connectorTypeControl, {{ 46,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "3"},     // 21 Out3
+    {moduleTypeMux1to8,     connectorDirOut, connectorTypeControl, {{ 54,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "4"},     // 21 Out4
+    {moduleTypeMux1to8,     connectorDirOut, connectorTypeControl, {{ 62,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "5"},     // 21 Out5
+    {moduleTypeMux1to8,     connectorDirOut, connectorTypeControl, {{ 70,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "6"},     // 21 Out6
+    {moduleTypeMux1to8,     connectorDirOut, connectorTypeControl, {{ 78,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "7"},     // 21 Out7
+    {moduleTypeMux1to8,     connectorDirOut, connectorTypeControl, {{ 86,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "8"},     // 21 Out8
     // 22 PartQuant
-    {moduleTypePartQuant,   connectorDirIn,  connectorTypeControl, {{ 85,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },     // 22 In
-    {moduleTypePartQuant,   connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocLeft },     // 22 Out
+    {moduleTypePartQuant,   connectorDirIn,  connectorTypeControl, {{ 85,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},     // 22 In
+    {moduleTypePartQuant,   connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},     // 22 Out
     // 23 ModADSR
-    {moduleTypeModADSR,     connectorDirIn,  connectorTypeLogic,   {{  3,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Gate",          labelLocRight},     // 169 Gate
-    {moduleTypeModADSR,     connectorDirIn,  connectorTypeControl, {{ 20,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },     // 169 Attack M
-    {moduleTypeModADSR,     connectorDirIn,  connectorTypeControl, {{ 35,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },     // 169 Decay M
-    {moduleTypeModADSR,     connectorDirIn,  connectorTypeControl, {{ 50,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },     // 169 Sustain M
-    {moduleTypeModADSR,     connectorDirIn,  connectorTypeControl, {{ 65,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },     // 169 Release M
-    {moduleTypeModADSR,     connectorDirIn,  connectorTypeControl, {{ -3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },     // 169 In
-    {moduleTypeModADSR,     connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "AM",            labelLocRight},     // 169 AM
-    {moduleTypeModADSR,     connectorDirOut, connectorTypeControl, {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Env",           labelLocUp   },     // 169 Env
-    {moduleTypeModADSR,     connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },     // 169 Out
+    {moduleTypeModADSR,     connectorDirIn,  connectorTypeLogic,   {{  3,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Gate"},     // 169 Gate
+    {moduleTypeModADSR,     connectorDirIn,  connectorTypeControl, {{ 20,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},     // 169 Attack M
+    {moduleTypeModADSR,     connectorDirIn,  connectorTypeControl, {{ 35,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},     // 169 Decay M
+    {moduleTypeModADSR,     connectorDirIn,  connectorTypeControl, {{ 50,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},     // 169 Sustain M
+    {moduleTypeModADSR,     connectorDirIn,  connectorTypeControl, {{ 65,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},     // 169 Release M
+    {moduleTypeModADSR,     connectorDirIn,  connectorTypeControl, {{ -3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},     // 169 In
+    {moduleTypeModADSR,     connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "AM"},     // 169 AM
+    {moduleTypeModADSR,     connectorDirOut, connectorTypeControl, {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Env"},     // 169 Env
+    {moduleTypeModADSR,     connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},     // 169 Out
     // 24 LfoC
-    {moduleTypeLfoC,        connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rate",          labelLocRight},
-    {moduleTypeLfoC,        connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },
+    {moduleTypeLfoC,        connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rate"},
+    {moduleTypeLfoC,        connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},
     // 25 LfoShpA
-    {moduleTypeLfoShpA,     connectorDirIn,  connectorTypeControl, {{ 10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   }, // Rate
-    {moduleTypeLfoShpA,     connectorDirIn,  connectorTypeControl, {{ 17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   }, // RateVar
-    {moduleTypeLfoShpA,     connectorDirIn,  connectorTypeControl, {{  3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rst",           labelLocUp   }, // Rst
-    {moduleTypeLfoShpA,     connectorDirIn,  connectorTypeControl, {{ 50,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   }, // Shape M
-    {moduleTypeLfoShpA,     connectorDirIn,  connectorTypeControl, {{ 67,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   }, // Phase M
-    {moduleTypeLfoShpA,     connectorDirIn,  connectorTypeControl, {{ 10,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Dir",           labelLocUp   }, // Dir
-    {moduleTypeLfoShpA,     connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // Out
-    {moduleTypeLfoShpA,     connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Snc",           labelLocUp   }, // Snc
+    {moduleTypeLfoShpA,     connectorDirIn,  connectorTypeControl, {{ 10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL}, // Rate
+    {moduleTypeLfoShpA,     connectorDirIn,  connectorTypeControl, {{ 17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL}, // RateVar
+    {moduleTypeLfoShpA,     connectorDirIn,  connectorTypeControl, {{  3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rst"}, // Rst
+    {moduleTypeLfoShpA,     connectorDirIn,  connectorTypeControl, {{ 50,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL}, // Shape M
+    {moduleTypeLfoShpA,     connectorDirIn,  connectorTypeControl, {{ 67,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL}, // Phase M
+    {moduleTypeLfoShpA,     connectorDirIn,  connectorTypeControl, {{ 10,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Dir"}, // Dir
+    {moduleTypeLfoShpA,     connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // Out
+    {moduleTypeLfoShpA,     connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Snc"}, // Snc
     // 26 LfoA
-    {moduleTypeLfoA,        connectorDirIn,  connectorTypeControl, {{  3,  -14}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rate",          labelLocUp   }, // Rate
-    {moduleTypeLfoA,        connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight}, // Rate
-    {moduleTypeLfoA,        connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // Out
+    {moduleTypeLfoA,        connectorDirIn,  connectorTypeControl, {{  3,  -14}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rate"}, // Rate
+    {moduleTypeLfoA,        connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"}, // Rate
+    {moduleTypeLfoA,        connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // Out
     // 27 OscMaster
-    {moduleTypeOscMaster,   connectorDirIn,  connectorTypeControl, {{  3,  -14}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight}, // 9 Pitch
-    {moduleTypeOscMaster,   connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--",            labelLocRight}, // 9 PitchVar
-    {moduleTypeOscMaster,   connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // Out
+    {moduleTypeOscMaster,   connectorDirIn,  connectorTypeControl, {{  3,  -14}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL}, // 9 Pitch
+    {moduleTypeOscMaster,   connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--"}, // 9 PitchVar
+    {moduleTypeOscMaster,   connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // Out
     // 28 Saturate
-    {moduleTypeSaturate,    connectorDirIn,  connectorTypeControl, {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // 28 In
-    {moduleTypeSaturate,    connectorDirIn,  connectorTypeControl, {{ 31,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   }, // 28 Mod
-    {moduleTypeSaturate,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // 28 Out
+    {moduleTypeSaturate,    connectorDirIn,  connectorTypeControl, {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 28 In
+    {moduleTypeSaturate,    connectorDirIn,  connectorTypeControl, {{ 31,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL}, // 28 Mod
+    {moduleTypeSaturate,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 28 Out
     // 29 MetNoise
-    {moduleTypeMetNoise,    connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--",            labelLocRight}, // 29 FreqMod
-    {moduleTypeMetNoise,    connectorDirIn,  connectorTypeControl, {{ 53,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--",            labelLocRight}, // 29 ColourMod
-    {moduleTypeMetNoise,    connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // 29 Out
+    {moduleTypeMetNoise,    connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--"}, // 29 FreqMod
+    {moduleTypeMetNoise,    connectorDirIn,  connectorTypeControl, {{ 53,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--"}, // 29 ColourMod
+    {moduleTypeMetNoise,    connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 29 Out
     // 30 Device
-    {moduleTypeDevice,      connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Wheel",         labelLocUp   }, // 30 Wheel
-    {moduleTypeDevice,      connectorDirOut, connectorTypeControl, {{ 17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "ATouch",        labelLocUp   }, // 30 AfterTouch
-    {moduleTypeDevice,      connectorDirOut, connectorTypeControl, {{ 31,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "CPedal",        labelLocUp   }, // 30 ControlPedal
-    {moduleTypeDevice,      connectorDirOut, connectorTypeLogic,   {{ 45,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Sustain",       labelLocUp   }, // 30 SustainPedal
-    {moduleTypeDevice,      connectorDirOut, connectorTypeControl, {{ 59,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Stick",         labelLocUp   }, // 30 PitchStick
-    {moduleTypeDevice,      connectorDirOut, connectorTypeControl, {{ 73,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "GWh1",          labelLocUp   }, // 30 Global Wheel 1
-    {moduleTypeDevice,      connectorDirOut, connectorTypeControl, {{ 87,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "GWh2",          labelLocUp   }, // 30 Global Wheel 2
+    {moduleTypeDevice,      connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Wheel"}, // 30 Wheel
+    {moduleTypeDevice,      connectorDirOut, connectorTypeControl, {{ 17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "ATouch"}, // 30 AfterTouch
+    {moduleTypeDevice,      connectorDirOut, connectorTypeControl, {{ 31,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "CPedal"}, // 30 ControlPedal
+    {moduleTypeDevice,      connectorDirOut, connectorTypeLogic,   {{ 45,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Sustain"}, // 30 SustainPedal
+    {moduleTypeDevice,      connectorDirOut, connectorTypeControl, {{ 59,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Stick"}, // 30 PitchStick
+    {moduleTypeDevice,      connectorDirOut, connectorTypeControl, {{ 73,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "GWh1"}, // 30 Global Wheel 1
+    {moduleTypeDevice,      connectorDirOut, connectorTypeControl, {{ 87,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "GWh2"}, // 30 Global Wheel 2
     // 31 Noise
-    {moduleTypeNoise,       connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // 31 Out
-    {moduleTypeSampler,     connectorDirIn,  connectorTypeControl, {{ 28,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Amp",           labelLocRight}, // 209 Amp
-    {moduleTypeSampler,     connectorDirIn,  connectorTypeControl, {{  3,  -18}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight}, // 209 Pitch
-    {moduleTypeSampler,     connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--",            labelLocRight}, // 209 PitchVar
-    {moduleTypeSampler,     connectorDirIn,  connectorTypeControl, {{  3,  -33}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--",            labelLocRight}, // 209 StartMod
-    {moduleTypeSampler,     connectorDirIn,  connectorTypeControl, {{ 53,  -33}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight}, // 209 DelayMod
-    {moduleTypeSampler,     connectorDirIn,  connectorTypeControl, {{  3,  -63}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--",            labelLocRight}, // 209 SpeedMod
-    {moduleTypeSampler,     connectorDirIn,  connectorTypeControl, {{ 53,  -63}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight}, // 209 GrainMod
-    {moduleTypeSampler,     connectorDirIn,  connectorTypeControl, {{  3,  -48}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--",            labelLocRight}, // 209 SprayMod
-    {moduleTypeSampler,     connectorDirOut, connectorTypeAudio,   {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "L",             labelLocUp   }, // 209 OutL
-    {moduleTypeSampler,     connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "R",             labelLocUp   }, // 209 OutR
+    {moduleTypeNoise,       connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 31 Out
+    {moduleTypeSampler,     connectorDirIn,  connectorTypeControl, {{ 28,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Amp"}, // 209 Amp
+    {moduleTypeSampler,     connectorDirIn,  connectorTypeControl, {{  3,  -18}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL}, // 209 Pitch
+    {moduleTypeSampler,     connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--"}, // 209 PitchVar
+    {moduleTypeSampler,     connectorDirIn,  connectorTypeControl, {{  3,  -33}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--"}, // 209 StartMod
+    {moduleTypeSampler,     connectorDirIn,  connectorTypeControl, {{ 53,  -33}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"}, // 209 DelayMod
+    {moduleTypeSampler,     connectorDirIn,  connectorTypeControl, {{  3,  -63}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--"}, // 209 SpeedMod
+    {moduleTypeSampler,     connectorDirIn,  connectorTypeControl, {{ 53,  -63}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"}, // 209 GrainMod
+    {moduleTypeSampler,     connectorDirIn,  connectorTypeControl, {{  3,  -48}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--"}, // 209 SprayMod
+    {moduleTypeSampler,     connectorDirOut, connectorTypeAudio,   {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "L"}, // 209 OutL
+    {moduleTypeSampler,     connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "R"}, // 209 OutR
     // 32 Eq2Band
-    {moduleTypeEq2Band,     connectorDirIn,  connectorTypeAudio,   {{ -3,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   }, // 32 In
-    {moduleTypeEq2Band,     connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // 32 Out
+    {moduleTypeEq2Band,     connectorDirIn,  connectorTypeAudio,   {{ -3,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL}, // 32 In
+    {moduleTypeEq2Band,     connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 32 Out
     // 33 Eq3Band
-    {moduleTypeEq3band,     connectorDirIn,  connectorTypeAudio,   {{ -3,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   }, // 33 In
-    {moduleTypeEq3band,     connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // 33 Out
+    {moduleTypeEq3band,     connectorDirIn,  connectorTypeAudio,   {{ -3,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL}, // 33 In
+    {moduleTypeEq3band,     connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 33 Out
     // 34 ShpExp
-    {moduleTypeShpExp,      connectorDirIn,  connectorTypeControl, {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // 34 In
-    {moduleTypeShpExp,      connectorDirIn,  connectorTypeControl, {{ 31,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   }, // 34 Mod
-    {moduleTypeShpExp,      connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // 34 Out
+    {moduleTypeShpExp,      connectorDirIn,  connectorTypeControl, {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 34 In
+    {moduleTypeShpExp,      connectorDirIn,  connectorTypeControl, {{ 31,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL}, // 34 Mod
+    {moduleTypeShpExp,      connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 34 Out
     // 35 Driver
-    {moduleTypeDriver,      connectorDirIn,  connectorTypeAudio,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight}, // 35 In1
-    {moduleTypeDriver,      connectorDirIn,  connectorTypeAudio,   {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // 35 In2
-    {moduleTypeDriver,      connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // 35 Out
+    {moduleTypeDriver,      connectorDirIn,  connectorTypeAudio,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL}, // 35 In1
+    {moduleTypeDriver,      connectorDirIn,  connectorTypeAudio,   {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 35 In2
+    {moduleTypeDriver,      connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 35 Out
     // 36 SwOnOffM
-    {moduleTypeSwOnOffM,    connectorDirIn,  connectorTypeControl, {{-20,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // 36 In
-    {moduleTypeSwOnOffM,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // 36 Out
-    {moduleTypeSwOnOffM,    connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight}, // 36 Ctrl
+    {moduleTypeSwOnOffM,    connectorDirIn,  connectorTypeControl, {{-20,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 36 In
+    {moduleTypeSwOnOffM,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 36 Out
+    {moduleTypeSwOnOffM,    connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL}, // 36 Ctrl
     // 37 Unknown
     // 38 Pulse
-    {moduleTypePulse,       connectorDirIn,  connectorTypeLogic,   {{-21,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },        // 38 In
-    {moduleTypePulse,       connectorDirIn,  connectorTypeControl, {{ 35,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },        // 38 TimeM
-    {moduleTypePulse,       connectorDirOut, connectorTypeLogic,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },        // 38 Out
+    {moduleTypePulse,       connectorDirIn,  connectorTypeLogic,   {{-21,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},        // 38 In
+    {moduleTypePulse,       connectorDirIn,  connectorTypeControl, {{ 35,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},        // 38 TimeM
+    {moduleTypePulse,       connectorDirOut, connectorTypeLogic,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},        // 38 Out
     // 39 Unknown
     // 40 Mix8-1B
-    {moduleTypeMix8to1B,    connectorDirIn,  connectorTypeControl, {{ 17,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1",             labelLocUp   },    // 40 In1
-    {moduleTypeMix8to1B,    connectorDirIn,  connectorTypeControl, {{ 26,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2",             labelLocUp   },    // 40 In2
-    {moduleTypeMix8to1B,    connectorDirIn,  connectorTypeControl, {{ 35,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "3",             labelLocUp   },    // 40 In3
-    {moduleTypeMix8to1B,    connectorDirIn,  connectorTypeControl, {{ 44,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "4",             labelLocUp   },    // 40 In4
-    {moduleTypeMix8to1B,    connectorDirIn,  connectorTypeControl, {{ 53,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "5",             labelLocUp   },    // 40 In5
-    {moduleTypeMix8to1B,    connectorDirIn,  connectorTypeControl, {{ 62,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "6",             labelLocUp   },    // 40 In6
-    {moduleTypeMix8to1B,    connectorDirIn,  connectorTypeControl, {{ 71,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "7",             labelLocUp   },    // 40 In7
-    {moduleTypeMix8to1B,    connectorDirIn,  connectorTypeControl, {{ 80,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "8",             labelLocUp   },    // 40 In8
-    {moduleTypeMix8to1B,    connectorDirIn,  connectorTypeControl, {{ -3,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "Chain",         labelLocLeft },    // 40 Chain  (top-right corner, above meter)
-    {moduleTypeMix8to1B,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 40 Out
+    {moduleTypeMix8to1B,    connectorDirIn,  connectorTypeControl, {{ 17,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1"},    // 40 In1
+    {moduleTypeMix8to1B,    connectorDirIn,  connectorTypeControl, {{ 26,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2"},    // 40 In2
+    {moduleTypeMix8to1B,    connectorDirIn,  connectorTypeControl, {{ 35,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "3"},    // 40 In3
+    {moduleTypeMix8to1B,    connectorDirIn,  connectorTypeControl, {{ 44,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "4"},    // 40 In4
+    {moduleTypeMix8to1B,    connectorDirIn,  connectorTypeControl, {{ 53,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "5"},    // 40 In5
+    {moduleTypeMix8to1B,    connectorDirIn,  connectorTypeControl, {{ 62,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "6"},    // 40 In6
+    {moduleTypeMix8to1B,    connectorDirIn,  connectorTypeControl, {{ 71,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "7"},    // 40 In7
+    {moduleTypeMix8to1B,    connectorDirIn,  connectorTypeControl, {{ 80,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "8"},    // 40 In8
+    {moduleTypeMix8to1B,    connectorDirIn,  connectorTypeControl, {{ -3,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "Chain"},    // 40 Chain  (top-right corner, above meter)
+    {moduleTypeMix8to1B,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 40 Out
     // 41 EnvH
-    {moduleTypeEnvH,        connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Trig",          labelLocRight},    // 41 Trig
-    {moduleTypeEnvH,        connectorDirIn,  connectorTypeControl, {{ 25,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "AM",            labelLocRight},
-    {moduleTypeEnvH,        connectorDirIn,  connectorTypeControl, {{-12,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocRight},    // 41 In
-    {moduleTypeEnvH,        connectorDirOut, connectorTypeControl, {{-20,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Env",           labelLocUp   },    // 41 Env
-    {moduleTypeEnvH,        connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 41 Out
+    {moduleTypeEnvH,        connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Trig"},    // 41 Trig
+    {moduleTypeEnvH,        connectorDirIn,  connectorTypeControl, {{ 25,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "AM"},
+    {moduleTypeEnvH,        connectorDirIn,  connectorTypeControl, {{-12,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 41 In
+    {moduleTypeEnvH,        connectorDirOut, connectorTypeControl, {{-20,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Env"},    // 41 Env
+    {moduleTypeEnvH,        connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 41 Out
     // 42 Delay
-    {moduleTypeDelay,       connectorDirIn,  connectorTypeLogic,   {{-21,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 42 In
-    {moduleTypeDelay,       connectorDirIn,  connectorTypeControl, {{ 35,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },    // 42 TimeM
-    {moduleTypeDelay,       connectorDirOut, connectorTypeLogic,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 42 Out
+    {moduleTypeDelay,       connectorDirIn,  connectorTypeLogic,   {{-21,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 42 In
+    {moduleTypeDelay,       connectorDirIn,  connectorTypeControl, {{ 35,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 42 TimeM
+    {moduleTypeDelay,       connectorDirOut, connectorTypeLogic,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 42 Out
     // 43 Constant
-    {moduleTypeConstant,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 43 Out
+    {moduleTypeConstant,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 43 Out
     // 44 LevMult
-    {moduleTypeLevMult,     connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   },    // 44 In
-    {moduleTypeLevMult,     connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Mod",           labelLocRight},    // 44 Mod
-    {moduleTypeLevMult,     connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 43 Out
+    {moduleTypeLevMult,     connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},    // 44 In
+    {moduleTypeLevMult,     connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Mod"},    // 44 Mod
+    {moduleTypeLevMult,     connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 43 Out
     // 45 FltVoice
-    {moduleTypeFltVoice,    connectorDirIn,  connectorTypeAudio,   {{ -3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 45 In
-    {moduleTypeFltVoice,    connectorDirIn,  connectorTypeControl, {{ 41,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },    // 45 Vowel
-    {moduleTypeFltVoice,    connectorDirIn,  connectorTypeAudio,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },    // 45 FreqMod
-    {moduleTypeFltVoice,    connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 45 Out
+    {moduleTypeFltVoice,    connectorDirIn,  connectorTypeAudio,   {{ -3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 45 In
+    {moduleTypeFltVoice,    connectorDirIn,  connectorTypeControl, {{ 41,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 45 Vowel
+    {moduleTypeFltVoice,    connectorDirIn,  connectorTypeAudio,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 45 FreqMod
+    {moduleTypeFltVoice,    connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 45 Out
     // 46 EnvAHD
-    {moduleTypeEnvAHD,      connectorDirIn,  connectorTypeLogic,   {{  3,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Trig",          labelLocRight},    // 46 Trig
-    {moduleTypeEnvAHD,      connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "AM",            labelLocRight},    // 46 AM
-    {moduleTypeEnvAHD,      connectorDirIn,  connectorTypeControl, {{ -3,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocRight},    // 46 In
-    {moduleTypeEnvAHD,      connectorDirOut, connectorTypeControl, {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Env",           labelLocUp   },    // 46 Env
-    {moduleTypeEnvAHD,      connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 46 Out
+    {moduleTypeEnvAHD,      connectorDirIn,  connectorTypeLogic,   {{  3,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Trig"},    // 46 Trig
+    {moduleTypeEnvAHD,      connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "AM"},    // 46 AM
+    {moduleTypeEnvAHD,      connectorDirIn,  connectorTypeControl, {{ -3,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 46 In
+    {moduleTypeEnvAHD,      connectorDirOut, connectorTypeControl, {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Env"},    // 46 Env
+    {moduleTypeEnvAHD,      connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 46 Out
     // 47 Pan
-    {moduleTypePan,         connectorDirIn,  connectorTypeControl, {{-25,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocRight},    // 47 In
-    {moduleTypePan,         connectorDirIn,  connectorTypeControl, {{ 20,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight},    // 47 Mod
-    {moduleTypePan,         connectorDirOut, connectorTypeControl, {{-15,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "L",             labelLocLeft },    // 47 OutL
-    {moduleTypePan,         connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "R",             labelLocLeft },    // 46 OutR
+    {moduleTypePan,         connectorDirIn,  connectorTypeControl, {{-25,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 47 In
+    {moduleTypePan,         connectorDirIn,  connectorTypeControl, {{ 20,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 47 Mod
+    {moduleTypePan,         connectorDirOut, connectorTypeControl, {{-15,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "L"},    // 47 OutL
+    {moduleTypePan,         connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "R"},    // 46 OutR
     // 48 MixStereo
-    {moduleTypeMixStereo,   connectorDirIn,  connectorTypeControl, {{ 10,  -30}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight},    // 48 In1
-    {moduleTypeMixStereo,   connectorDirIn,  connectorTypeControl, {{ 22,  -30}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight},    // 48 In2
-    {moduleTypeMixStereo,   connectorDirIn,  connectorTypeControl, {{ 34,  -30}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight},    // 48 In3
-    {moduleTypeMixStereo,   connectorDirIn,  connectorTypeControl, {{ 46,  -30}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight},    // 48 In4
-    {moduleTypeMixStereo,   connectorDirIn,  connectorTypeControl, {{ 58,  -30}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight},    // 48 In5
-    {moduleTypeMixStereo,   connectorDirIn,  connectorTypeControl, {{ 70,  -30}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight},    // 48 In6
-    {moduleTypeMixStereo,   connectorDirOut, connectorTypeControl, {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "L",             labelLocUp   },    // 48 OutL
-    {moduleTypeMixStereo,   connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "R",             labelLocUp   },    // 48 OutR
+    {moduleTypeMixStereo,   connectorDirIn,  connectorTypeControl, {{ 10,  -30}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 48 In1
+    {moduleTypeMixStereo,   connectorDirIn,  connectorTypeControl, {{ 22,  -30}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 48 In2
+    {moduleTypeMixStereo,   connectorDirIn,  connectorTypeControl, {{ 34,  -30}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 48 In3
+    {moduleTypeMixStereo,   connectorDirIn,  connectorTypeControl, {{ 46,  -30}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 48 In4
+    {moduleTypeMixStereo,   connectorDirIn,  connectorTypeControl, {{ 58,  -30}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 48 In5
+    {moduleTypeMixStereo,   connectorDirIn,  connectorTypeControl, {{ 70,  -30}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 48 In6
+    {moduleTypeMixStereo,   connectorDirOut, connectorTypeControl, {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "L"},    // 48 OutL
+    {moduleTypeMixStereo,   connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "R"},    // 48 OutR
     // 49 FltMulti
-    {moduleTypeFltMulti,    connectorDirIn,  connectorTypeAudio,   {{ -3,    5}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   },    // 49 In
-    {moduleTypeFltMulti,    connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "LP",            labelLocLeft },
-    {moduleTypeFltMulti,    connectorDirOut, connectorTypeAudio,   {{ -3,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "BP",            labelLocLeft },
-    {moduleTypeFltMulti,    connectorDirOut, connectorTypeAudio,   {{ -3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "HP",            labelLocLeft },
-    {moduleTypeFltMulti,    connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },    // PitchVar
-    {moduleTypeFltMulti,    connectorDirIn,  connectorTypeControl, {{  3,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },    // Pitch
+    {moduleTypeFltMulti,    connectorDirIn,  connectorTypeAudio,   {{ -3,    5}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},    // 49 In
+    {moduleTypeFltMulti,    connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "LP"},
+    {moduleTypeFltMulti,    connectorDirOut, connectorTypeAudio,   {{ -3,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "BP"},
+    {moduleTypeFltMulti,    connectorDirOut, connectorTypeAudio,   {{ -3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "HP"},
+    {moduleTypeFltMulti,    connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // PitchVar
+    {moduleTypeFltMulti,    connectorDirIn,  connectorTypeControl, {{  3,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // Pitch
     // 50 ConstSwT
-    {moduleTypeConstSwT,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 50 Out
+    {moduleTypeConstSwT,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 50 Out
     // 51 FltNord
-    {moduleTypeFltNord,     connectorDirIn,  connectorTypeAudio,   {{ -3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 51 In
-    {moduleTypeFltNord,     connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // Out
-    {moduleTypeFltNord,     connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },    // PitchVar
-    {moduleTypeFltNord,     connectorDirIn,  connectorTypeControl, {{  3,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },    // Pitch
-    {moduleTypeFltNord,     connectorDirIn,  connectorTypeControl, {{ 25,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },    // FMLin
-    {moduleTypeFltNord,     connectorDirIn,  connectorTypeControl, {{ 47,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },    // Res
+    {moduleTypeFltNord,     connectorDirIn,  connectorTypeAudio,   {{ -3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 51 In
+    {moduleTypeFltNord,     connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // Out
+    {moduleTypeFltNord,     connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // PitchVar
+    {moduleTypeFltNord,     connectorDirIn,  connectorTypeControl, {{  3,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // Pitch
+    {moduleTypeFltNord,     connectorDirIn,  connectorTypeControl, {{ 25,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // FMLin
+    {moduleTypeFltNord,     connectorDirIn,  connectorTypeControl, {{ 47,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // Res
     // 52 EnvMulti
-    {moduleTypeEnvMulti,    connectorDirIn,  connectorTypeLogic,   {{  3,   10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Gate",          labelLocRight},    // 52 Gate
-    {moduleTypeEnvMulti,    connectorDirIn,  connectorTypeControl, {{-10,    7}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocRight},    // 52 In - input 1 on the G2 (2026-10-25)
-    {moduleTypeEnvMulti,    connectorDirIn,  connectorTypeControl, {{ 17,   10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "AM",            labelLocRight},    // 52 AM
-    {moduleTypeEnvMulti,    connectorDirOut, connectorTypeControl, {{ -3,   14}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "Env",           labelLocLeft },    // 52 Env
-    {moduleTypeEnvMulti,    connectorDirOut, connectorTypeControl, {{ -3,    7}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   },    // 52 Out
+    {moduleTypeEnvMulti,    connectorDirIn,  connectorTypeLogic,   {{  3,   10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Gate"},    // 52 Gate
+    {moduleTypeEnvMulti,    connectorDirIn,  connectorTypeControl, {{-10,    7}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},    // 52 In - input 1 on the G2 (2026-10-25)
+    {moduleTypeEnvMulti,    connectorDirIn,  connectorTypeControl, {{ 17,   10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "AM"},    // 52 AM
+    {moduleTypeEnvMulti,    connectorDirOut, connectorTypeControl, {{ -3,   14}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "Env"},    // 52 Env
+    {moduleTypeEnvMulti,    connectorDirOut, connectorTypeControl, {{ -3,    7}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},    // 52 Out
     // 53 SandH
-    {moduleTypeSandH,       connectorDirIn,  connectorTypeControl, {{ 80,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight},    // 53 In
-    {moduleTypeSandH,       connectorDirIn,  connectorTypeLogic,   {{ 60,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl",          labelLocLeft },    // 53 Ctrl
-    {moduleTypeSandH,       connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 53 Out
+    {moduleTypeSandH,       connectorDirIn,  connectorTypeControl, {{ 80,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 53 In
+    {moduleTypeSandH,       connectorDirIn,  connectorTypeLogic,   {{ 60,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl"},    // 53 Ctrl
+    {moduleTypeSandH,       connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 53 Out
     // 54 FltStatic
-    {moduleTypeFltStatic,   connectorDirIn,  connectorTypeAudio,   {{ -3,    7}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   },    // 54 In
-    {moduleTypeFltStatic,   connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 54 Out
+    {moduleTypeFltStatic,   connectorDirIn,  connectorTypeAudio,   {{ -3,    7}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},    // 54 In
+    {moduleTypeFltStatic,   connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 54 Out
     // 55 EnvD
-    {moduleTypeEnvD,        connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Trig",          labelLocRight},    // 55 Trig
-    {moduleTypeEnvD,        connectorDirIn,  connectorTypeControl, {{ 17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "AM",            labelLocRight},    // 55 AM
-    {moduleTypeEnvD,        connectorDirIn,  connectorTypeControl, {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocRight},    // 55 In
-    {moduleTypeEnvD,        connectorDirOut, connectorTypeControl, {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Env",           labelLocLeft },    // 55 Env
-    {moduleTypeEnvD,        connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 55 Out
+    {moduleTypeEnvD,        connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Trig"},    // 55 Trig
+    {moduleTypeEnvD,        connectorDirIn,  connectorTypeControl, {{ 17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "AM"},    // 55 AM
+    {moduleTypeEnvD,        connectorDirIn,  connectorTypeControl, {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 55 In
+    {moduleTypeEnvD,        connectorDirOut, connectorTypeControl, {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Env"},    // 55 Env
+    {moduleTypeEnvD,        connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 55 Out
     // 56 Resonator
-    {moduleTypeResonator,   connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight},    // 56 In1
-    {moduleTypeResonator,   connectorDirIn,  connectorTypeControl, {{ 10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight},    // 56 In2
-    {moduleTypeResonator,   connectorDirIn,  connectorTypeControl, {{ -3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocRight},    // 56 In3
-    {moduleTypeResonator,   connectorDirOut, connectorTypeControl, {{-10,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocRight},    // 56 Out1
-    {moduleTypeResonator,   connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocRight},    // 56 Out2
+    {moduleTypeResonator,   connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 56 In1
+    {moduleTypeResonator,   connectorDirIn,  connectorTypeControl, {{ 10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 56 In2
+    {moduleTypeResonator,   connectorDirIn,  connectorTypeControl, {{ -3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 56 In3
+    {moduleTypeResonator,   connectorDirOut, connectorTypeControl, {{-10,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 56 Out1
+    {moduleTypeResonator,   connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 56 Out2
     // 57 Automate
     // 58 Drumsynth
-    {moduleTypeDrumSynth,   connectorDirIn,  connectorTypeLogic,   {{  3,   15}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Trig",          labelLocUp   }, // 58 Trig
-    {moduleTypeDrumSynth,   connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Vel",           labelLocUp   }, // 58 Velocity - input 1, the bottom one
-    {moduleTypeDrumSynth,   connectorDirIn,  connectorTypeControl, {{  3,  -14}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Pitch",         labelLocUp   }, // 58 Pitch M - input 2
-    {moduleTypeDrumSynth,   connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // 58 Out
+    {moduleTypeDrumSynth,   connectorDirIn,  connectorTypeLogic,   {{  3,   15}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Trig"}, // 58 Trig
+    {moduleTypeDrumSynth,   connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Vel"}, // 58 Velocity - input 1, the bottom one
+    {moduleTypeDrumSynth,   connectorDirIn,  connectorTypeControl, {{  3,  -14}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Pitch"}, // 58 Pitch M - input 2
+    {moduleTypeDrumSynth,   connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 58 Out
     // 59 CompLev
-    {moduleTypeCompLev,     connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "A",             labelLocLeft }, // 59 A
-    {moduleTypeCompLev,     connectorDirOut, connectorTypeLogic,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "A>=C",          labelLocLeft }, // 59 Out
+    {moduleTypeCompLev,     connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "A"}, // 59 A
+    {moduleTypeCompLev,     connectorDirOut, connectorTypeLogic,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "A>=C"}, // 59 Out
     // 57
-    {moduleTypeAutomate,    connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "In",            labelLocUp   }, // 57 In
-    {moduleTypeAutomate,    connectorDirOut, connectorTypeLogic,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Out",           labelLocUp   }, // 57 Out
+    {moduleTypeAutomate,    connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "In"}, // 57 In
+    {moduleTypeAutomate,    connectorDirOut, connectorTypeLogic,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Out"}, // 57 Out
     // 60 Mux8-1X
-    {moduleTypeMux8to1X,    connectorDirIn,  connectorTypeControl, {{ 10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1",             labelLocUp   }, // 60 In1
-    {moduleTypeMux8to1X,    connectorDirIn,  connectorTypeControl, {{ 18,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2",             labelLocUp   }, // 60 In2
-    {moduleTypeMux8to1X,    connectorDirIn,  connectorTypeControl, {{ 26,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "3",             labelLocUp   }, // 60 In3
-    {moduleTypeMux8to1X,    connectorDirIn,  connectorTypeControl, {{ 34,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "4",             labelLocUp   }, // 60 In4
-    {moduleTypeMux8to1X,    connectorDirIn,  connectorTypeControl, {{ 42,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "5",             labelLocUp   }, // 60 In5
-    {moduleTypeMux8to1X,    connectorDirIn,  connectorTypeControl, {{ 50,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "6",             labelLocUp   }, // 60 In6
-    {moduleTypeMux8to1X,    connectorDirIn,  connectorTypeControl, {{ 58,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "7",             labelLocUp   }, // 60 In7
-    {moduleTypeMux8to1X,    connectorDirIn,  connectorTypeControl, {{ 66,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "8",             labelLocUp   }, // 60 In8
-    {moduleTypeMux8to1X,    connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl",          labelLocUp   }, // 60 Ctrl
-    {moduleTypeMux8to1X,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocLeft }, // 60 Out
+    {moduleTypeMux8to1X,    connectorDirIn,  connectorTypeControl, {{ 10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1"}, // 60 In1
+    {moduleTypeMux8to1X,    connectorDirIn,  connectorTypeControl, {{ 18,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2"}, // 60 In2
+    {moduleTypeMux8to1X,    connectorDirIn,  connectorTypeControl, {{ 26,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "3"}, // 60 In3
+    {moduleTypeMux8to1X,    connectorDirIn,  connectorTypeControl, {{ 34,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "4"}, // 60 In4
+    {moduleTypeMux8to1X,    connectorDirIn,  connectorTypeControl, {{ 42,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "5"}, // 60 In5
+    {moduleTypeMux8to1X,    connectorDirIn,  connectorTypeControl, {{ 50,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "6"}, // 60 In6
+    {moduleTypeMux8to1X,    connectorDirIn,  connectorTypeControl, {{ 58,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "7"}, // 60 In7
+    {moduleTypeMux8to1X,    connectorDirIn,  connectorTypeControl, {{ 66,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "8"}, // 60 In8
+    {moduleTypeMux8to1X,    connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl"}, // 60 Ctrl
+    {moduleTypeMux8to1X,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 60 Out
     // 61 Clip
-    {moduleTypeClip,        connectorDirIn,  connectorTypeControl, {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // 61 In
-    {moduleTypeClip,        connectorDirIn,  connectorTypeControl, {{ 33,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   }, // 61 Mod
-    {moduleTypeClip,        connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocLeft }, // 61 Out
+    {moduleTypeClip,        connectorDirIn,  connectorTypeControl, {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 61 In
+    {moduleTypeClip,        connectorDirIn,  connectorTypeControl, {{ 33,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL}, // 61 Mod
+    {moduleTypeClip,        connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 61 Out
     // 62 OverDrive
-    {moduleTypeOverdrive,   connectorDirIn,  connectorTypeControl, {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // 62 In
-    {moduleTypeOverdrive,   connectorDirIn,  connectorTypeControl, {{ 33,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   }, // 62 Mod
-    {moduleTypeOverdrive,   connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocLeft }, // 62 Out
+    {moduleTypeOverdrive,   connectorDirIn,  connectorTypeControl, {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 62 In
+    {moduleTypeOverdrive,   connectorDirIn,  connectorTypeControl, {{ 33,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL}, // 62 Mod
+    {moduleTypeOverdrive,   connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 62 Out
     // 63 Scratch
-    {moduleTypeScratch,     connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   }, // 63 In
-    {moduleTypeScratch,     connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--",            labelLocRight}, // 63 Mod
-    {moduleTypeScratch,     connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocLeft }, // 63 Out
+    {moduleTypeScratch,     connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL}, // 63 In
+    {moduleTypeScratch,     connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--"}, // 63 Mod
+    {moduleTypeScratch,     connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 63 Out
     // 64 Gate
-    {moduleTypeGate,        connectorDirIn,  connectorTypeLogic,   {{ 16,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight}, // 64 In1_1
-    {moduleTypeGate,        connectorDirIn,  connectorTypeLogic,   {{ 16,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight}, // 64 In1_2
-    {moduleTypeGate,        connectorDirIn,  connectorTypeLogic,   {{ 66,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight}, // 64 In2_1
-    {moduleTypeGate,        connectorDirIn,  connectorTypeLogic,   {{ 66,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight}, // 64 In2_2
-    {moduleTypeGate,        connectorDirOut, connectorTypeLogic,   {{ 40,    2}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorMiddleLeft,  NULL,            labelLocLeft }, // 64 Out1
-    {moduleTypeGate,        connectorDirOut, connectorTypeLogic,   {{ 90,    2}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorMiddleLeft,  NULL,            labelLocLeft }, // 64 Out2
+    {moduleTypeGate,        connectorDirIn,  connectorTypeLogic,   {{ 16,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL}, // 64 In1_1
+    {moduleTypeGate,        connectorDirIn,  connectorTypeLogic,   {{ 16,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL}, // 64 In1_2
+    {moduleTypeGate,        connectorDirIn,  connectorTypeLogic,   {{ 66,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL}, // 64 In2_1
+    {moduleTypeGate,        connectorDirIn,  connectorTypeLogic,   {{ 66,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL}, // 64 In2_2
+    {moduleTypeGate,        connectorDirOut, connectorTypeLogic,   {{ 40,    2}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorMiddleLeft,  NULL}, // 64 Out1
+    {moduleTypeGate,        connectorDirOut, connectorTypeLogic,   {{ 90,    2}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorMiddleLeft,  NULL}, // 64 Out2
     // 65 Unknown
 
     // 66 Mix2-1B
-    {moduleTypeMix2to1B,    connectorDirIn,  connectorTypeControl, {{ 32,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1",             labelLocUp   },    // 66 In1
-    {moduleTypeMix2to1B,    connectorDirIn,  connectorTypeControl, {{ 67,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2",             labelLocUp   },    // 66 In2
-    {moduleTypeMix2to1B,    connectorDirIn,  connectorTypeControl, {{  3,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Chain",         labelLocRight},    // 66 Chain
-    {moduleTypeMix2to1B,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocLeft },    // 66 Out
+    {moduleTypeMix2to1B,    connectorDirIn,  connectorTypeControl, {{ 32,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1"},    // 66 In1
+    {moduleTypeMix2to1B,    connectorDirIn,  connectorTypeControl, {{ 67,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2"},    // 66 In2
+    {moduleTypeMix2to1B,    connectorDirIn,  connectorTypeControl, {{  3,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Chain"},    // 66 Chain
+    {moduleTypeMix2to1B,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 66 Out
     // 67 Unknown
     // 68 ClkGen
-    {moduleTypeClkGen,      connectorDirIn,  connectorTypeLogic,   {{  3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Reset",         labelLocRight},        // 68 Reset
-    {moduleTypeClkGen,      connectorDirOut, connectorTypeLogic,   {{ -3,  -21}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "1/96",          labelLocLeft },        // 68 1/96
-    {moduleTypeClkGen,      connectorDirOut, connectorTypeLogic,   {{ -3,  -12}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "1/16",          labelLocLeft },        // 68 1/16
-    {moduleTypeClkGen,      connectorDirOut, connectorTypeLogic,   {{ -3,  -30}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "ClkActive",     labelLocLeft },        // 68 ClkActive
-    {moduleTypeClkGen,      connectorDirOut, connectorTypeLogic,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Sync",          labelLocLeft },        // 68 Sync
+    {moduleTypeClkGen,      connectorDirIn,  connectorTypeLogic,   {{  3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Reset"},        // 68 Reset
+    {moduleTypeClkGen,      connectorDirOut, connectorTypeLogic,   {{ -3,  -21}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "1/96"},        // 68 1/96
+    {moduleTypeClkGen,      connectorDirOut, connectorTypeLogic,   {{ -3,  -12}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "1/16"},        // 68 1/16
+    {moduleTypeClkGen,      connectorDirOut, connectorTypeLogic,   {{ -3,  -30}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "ClkActive"},        // 68 ClkActive
+    {moduleTypeClkGen,      connectorDirOut, connectorTypeLogic,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Sync"},        // 68 Sync
     // 69 ClkDiv
-    {moduleTypeClkDiv,      connectorDirIn,  connectorTypeLogic,   {{ 20,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Clock",         labelLocRight},        // 69 Clock
-    {moduleTypeClkDiv,      connectorDirIn,  connectorTypeLogic,   {{ 40,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Reset",         labelLocRight},        // 69 Reset
-    {moduleTypeClkDiv,      connectorDirOut, connectorTypeLogic,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocLeft },        // 69 Out
+    {moduleTypeClkDiv,      connectorDirIn,  connectorTypeLogic,   {{ 20,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Clock"},        // 69 Clock
+    {moduleTypeClkDiv,      connectorDirIn,  connectorTypeLogic,   {{ 40,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Reset"},        // 69 Reset
+    {moduleTypeClkDiv,      connectorDirOut, connectorTypeLogic,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},        // 69 Out
     // 70 Unknown
     // 71 EnvFollow
-    {moduleTypeEnvFollow,   connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocRight},    // 71 In
-    {moduleTypeEnvFollow,   connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocLeft },    // 71 Out
+    {moduleTypeEnvFollow,   connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},    // 71 In
+    {moduleTypeEnvFollow,   connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 71 Out
     // 72 NoteScaler
-    {moduleTypeNoteScaler,  connectorDirIn,  connectorTypeControl, {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocRight},    // 72 In
-    {moduleTypeNoteScaler,  connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocLeft },    // 72 Out
+    {moduleTypeNoteScaler,  connectorDirIn,  connectorTypeControl, {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 72 In
+    {moduleTypeNoteScaler,  connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 72 Out
     // 73 Unknown
     // 74 WaveWrap
-    {moduleTypeWaveWrap,    connectorDirIn,  connectorTypeControl, {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocRight},    // 74 In - connector 0 (2026-09-27)
-    {moduleTypeWaveWrap,    connectorDirIn,  connectorTypeControl, {{ 30,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight},    // 74 Mod
-    {moduleTypeWaveWrap,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocLeft },    // 74 Out
+    {moduleTypeWaveWrap,    connectorDirIn,  connectorTypeControl, {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 74 In - connector 0 (2026-09-27)
+    {moduleTypeWaveWrap,    connectorDirIn,  connectorTypeControl, {{ 30,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 74 Mod
+    {moduleTypeWaveWrap,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 74 Out
     // 75 NoteQuant
-    {moduleTypeNoteQuant,   connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocRight},    // 75 In
-    {moduleTypeNoteQuant,   connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocLeft },    // 75 Out
+    {moduleTypeNoteQuant,   connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},    // 75 In
+    {moduleTypeNoteQuant,   connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 75 Out
     // 76 SwOnOffT
-    {moduleTypeSwOnOffT,    connectorDirIn,  connectorTypeControl, {{-20,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 76 In
-    {moduleTypeSwOnOffT,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 76 Out
-    {moduleTypeSwOnOffT,    connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight},    // 76 Ctrl
+    {moduleTypeSwOnOffT,    connectorDirIn,  connectorTypeControl, {{-20,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 76 In
+    {moduleTypeSwOnOffT,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 76 Out
+    {moduleTypeSwOnOffT,    connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 76 Ctrl
     // 77 Unknown
     // 78 Sw1-8
-    {moduleTypeSw1to8,      connectorDirIn,  connectorTypeControl, {{ 15,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },     // 78 In
-    {moduleTypeSw1to8,      connectorDirOut, connectorTypeControl, {{ 28,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1",             labelLocLeft },     // 78 Out1
-    {moduleTypeSw1to8,      connectorDirOut, connectorTypeControl, {{ 36,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2",             labelLocLeft },     // 78 Out2
-    {moduleTypeSw1to8,      connectorDirOut, connectorTypeControl, {{ 44,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "3",             labelLocLeft },     // 78 Out3
-    {moduleTypeSw1to8,      connectorDirOut, connectorTypeControl, {{ 52,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "4",             labelLocLeft },     // 78 Out4
-    {moduleTypeSw1to8,      connectorDirOut, connectorTypeControl, {{ 60,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "5",             labelLocLeft },     // 78 Out5
-    {moduleTypeSw1to8,      connectorDirOut, connectorTypeControl, {{ 68,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "6",             labelLocLeft },     // 78 Out6
-    {moduleTypeSw1to8,      connectorDirOut, connectorTypeControl, {{ 76,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "7",             labelLocLeft },     // 78 Out7
-    {moduleTypeSw1to8,      connectorDirOut, connectorTypeControl, {{ 84,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "8",             labelLocLeft },     // 78 Out8
-    {moduleTypeSw1to8,      connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl",          labelLocUp   },     // 78 Ctrl
+    {moduleTypeSw1to8,      connectorDirIn,  connectorTypeControl, {{ 15,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},     // 78 In
+    {moduleTypeSw1to8,      connectorDirOut, connectorTypeControl, {{ 28,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1"},     // 78 Out1
+    {moduleTypeSw1to8,      connectorDirOut, connectorTypeControl, {{ 36,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2"},     // 78 Out2
+    {moduleTypeSw1to8,      connectorDirOut, connectorTypeControl, {{ 44,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "3"},     // 78 Out3
+    {moduleTypeSw1to8,      connectorDirOut, connectorTypeControl, {{ 52,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "4"},     // 78 Out4
+    {moduleTypeSw1to8,      connectorDirOut, connectorTypeControl, {{ 60,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "5"},     // 78 Out5
+    {moduleTypeSw1to8,      connectorDirOut, connectorTypeControl, {{ 68,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "6"},     // 78 Out6
+    {moduleTypeSw1to8,      connectorDirOut, connectorTypeControl, {{ 76,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "7"},     // 78 Out7
+    {moduleTypeSw1to8,      connectorDirOut, connectorTypeControl, {{ 84,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "8"},     // 78 Out8
+    {moduleTypeSw1to8,      connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl"},     // 78 Ctrl
     // 79 Sw4-1
-    {moduleTypeSw4to1,      connectorDirIn,  connectorTypeControl, {{ 25,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1",             labelLocLeft },     // 79 In1
-    {moduleTypeSw4to1,      connectorDirIn,  connectorTypeControl, {{ 40,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2",             labelLocLeft },     // 79 In2
-    {moduleTypeSw4to1,      connectorDirIn,  connectorTypeControl, {{ 55,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "3",             labelLocLeft },     // 79 In3
-    {moduleTypeSw4to1,      connectorDirIn,  connectorTypeControl, {{ 70,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "4",             labelLocLeft },     // 79 In4
-    {moduleTypeSw4to1,      connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },     // 79 Out
-    {moduleTypeSw4to1,      connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl",          labelLocUp   },     // 79 Ctrl
+    {moduleTypeSw4to1,      connectorDirIn,  connectorTypeControl, {{ 25,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1"},     // 79 In1
+    {moduleTypeSw4to1,      connectorDirIn,  connectorTypeControl, {{ 40,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2"},     // 79 In2
+    {moduleTypeSw4to1,      connectorDirIn,  connectorTypeControl, {{ 55,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "3"},     // 79 In3
+    {moduleTypeSw4to1,      connectorDirIn,  connectorTypeControl, {{ 70,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "4"},     // 79 In4
+    {moduleTypeSw4to1,      connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},     // 79 Out
+    {moduleTypeSw4to1,      connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl"},     // 79 Ctrl
     // 80 Unknown
     // 81 LevAmp
-    {moduleTypeLevAmp,      connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   },    // 81 In
-    {moduleTypeLevAmp,      connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 81 Out
+    {moduleTypeLevAmp,      connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},    // 81 In
+    {moduleTypeLevAmp,      connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 81 Out
     // 82 Rect
-    {moduleTypeRect,        connectorDirIn,  connectorTypeControl, {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 82 In
-    {moduleTypeRect,        connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 82 Out
+    {moduleTypeRect,        connectorDirIn,  connectorTypeControl, {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 82 In
+    {moduleTypeRect,        connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 82 Out
     // 83 ShpStatic
-    {moduleTypeShpStatic,   connectorDirIn,  connectorTypeControl, {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 82 In
-    {moduleTypeShpStatic,   connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 82 Out
+    {moduleTypeShpStatic,   connectorDirIn,  connectorTypeControl, {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 82 In
+    {moduleTypeShpStatic,   connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 82 Out
     // 84 EnvADR
-    {moduleTypeEnvADR,      connectorDirIn,  connectorTypeLogic,   {{  3,   13}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     NULL,            labelLocRight},    // 84 Trig/Gate
-    {moduleTypeEnvADR,      connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocRight},    // 84 In
-    {moduleTypeEnvADR,      connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "AM",            labelLocRight},    // 84 AM
-    {moduleTypeEnvADR,      connectorDirOut, connectorTypeControl, {{ -3,  -12}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Env",           labelLocLeft },    // 84 Env
-    {moduleTypeEnvADR,      connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 84 Out
-    {moduleTypeEnvADR,      connectorDirOut, connectorTypeLogic,   {{ -3,  -21}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "End",           labelLocLeft },    // 84 End
+    {moduleTypeEnvADR,      connectorDirIn,  connectorTypeLogic,   {{  3,   13}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     NULL},    // 84 Trig/Gate
+    {moduleTypeEnvADR,      connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},    // 84 In
+    {moduleTypeEnvADR,      connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "AM"},    // 84 AM
+    {moduleTypeEnvADR,      connectorDirOut, connectorTypeControl, {{ -3,  -12}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Env"},    // 84 Env
+    {moduleTypeEnvADR,      connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 84 Out
+    {moduleTypeEnvADR,      connectorDirOut, connectorTypeLogic,   {{ -3,  -21}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "End"},    // 84 End
     // 85 WindSw
-    {moduleTypeWindSw,      connectorDirIn,  connectorTypeControl, {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocRight},    // 85 In
-    {moduleTypeWindSw,      connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl",          labelLocUp   },    // 85 In
-    {moduleTypeWindSw,      connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 85 Out
-    {moduleTypeWindSw,      connectorDirOut, connectorTypeLogic,   {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 85 Gate
+    {moduleTypeWindSw,      connectorDirIn,  connectorTypeControl, {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 85 In
+    {moduleTypeWindSw,      connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl"},    // 85 In
+    {moduleTypeWindSw,      connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 85 Out
+    {moduleTypeWindSw,      connectorDirOut, connectorTypeLogic,   {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 85 Gate
     // 86 8Counter
-    {moduleType8Counter,    connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Clk",           labelLocRight},    // 86 Clock
-    {moduleType8Counter,    connectorDirIn,  connectorTypeLogic,   {{ 10,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rst",           labelLocRight},    // 86 Reset
-    {moduleType8Counter,    connectorDirOut, connectorTypeLogic,   {{ 20,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1",             labelLocUp   },    // 86 Out1
-    {moduleType8Counter,    connectorDirOut, connectorTypeLogic,   {{ 30,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2",             labelLocUp   },    // 86 Out2
-    {moduleType8Counter,    connectorDirOut, connectorTypeLogic,   {{ 40,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "3",             labelLocUp   },    // 86 Out3
-    {moduleType8Counter,    connectorDirOut, connectorTypeLogic,   {{ 50,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "4",             labelLocUp   },    // 86 Out4
-    {moduleType8Counter,    connectorDirOut, connectorTypeLogic,   {{ 60,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "5",             labelLocUp   },    // 86 Out5
-    {moduleType8Counter,    connectorDirOut, connectorTypeLogic,   {{ 70,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "6",             labelLocUp   },    // 86 Out6
-    {moduleType8Counter,    connectorDirOut, connectorTypeLogic,   {{ 80,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "7",             labelLocUp   },    // 86 Out7
-    {moduleType8Counter,    connectorDirOut, connectorTypeLogic,   {{ 90,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "8",             labelLocUp   },    // 86 Out8
+    {moduleType8Counter,    connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Clk"},    // 86 Clock
+    {moduleType8Counter,    connectorDirIn,  connectorTypeLogic,   {{ 10,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rst"},    // 86 Reset
+    {moduleType8Counter,    connectorDirOut, connectorTypeLogic,   {{ 20,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1"},    // 86 Out1
+    {moduleType8Counter,    connectorDirOut, connectorTypeLogic,   {{ 30,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2"},    // 86 Out2
+    {moduleType8Counter,    connectorDirOut, connectorTypeLogic,   {{ 40,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "3"},    // 86 Out3
+    {moduleType8Counter,    connectorDirOut, connectorTypeLogic,   {{ 50,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "4"},    // 86 Out4
+    {moduleType8Counter,    connectorDirOut, connectorTypeLogic,   {{ 60,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "5"},    // 86 Out5
+    {moduleType8Counter,    connectorDirOut, connectorTypeLogic,   {{ 70,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "6"},    // 86 Out6
+    {moduleType8Counter,    connectorDirOut, connectorTypeLogic,   {{ 80,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "7"},    // 86 Out7
+    {moduleType8Counter,    connectorDirOut, connectorTypeLogic,   {{ 90,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "8"},    // 86 Out8
     // 87 FltLP
-    {moduleTypeFltLP,       connectorDirIn,  connectorTypeAudio,   {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 87 In
-    {moduleTypeFltLP,       connectorDirIn,  connectorTypeControl, {{ 28,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },    // 87 Mod
-    {moduleTypeFltLP,       connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 87 Out
+    {moduleTypeFltLP,       connectorDirIn,  connectorTypeAudio,   {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 87 In
+    {moduleTypeFltLP,       connectorDirIn,  connectorTypeControl, {{ 28,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 87 Mod
+    {moduleTypeFltLP,       connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 87 Out
     // 88 Sw1-4
-    {moduleTypeSw1to4,      connectorDirIn,  connectorTypeControl, {{ 30,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },    // 88 In
-    {moduleTypeSw1to4,      connectorDirOut, connectorTypeControl, {{ 50,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1",             labelLocLeft },    // 88 Out1
-    {moduleTypeSw1to4,      connectorDirOut, connectorTypeControl, {{ 60,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2",             labelLocLeft },    // 88 Out2
-    {moduleTypeSw1to4,      connectorDirOut, connectorTypeControl, {{ 70,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "3",             labelLocLeft },    // 88 Out3
-    {moduleTypeSw1to4,      connectorDirOut, connectorTypeControl, {{ 80,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "4",             labelLocLeft },    // 88 Out4
-    {moduleTypeSw1to4,      connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl",          labelLocUp   },    // 88 Ctrl
+    {moduleTypeSw1to4,      connectorDirIn,  connectorTypeControl, {{ 30,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 88 In
+    {moduleTypeSw1to4,      connectorDirOut, connectorTypeControl, {{ 50,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1"},    // 88 Out1
+    {moduleTypeSw1to4,      connectorDirOut, connectorTypeControl, {{ 60,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2"},    // 88 Out2
+    {moduleTypeSw1to4,      connectorDirOut, connectorTypeControl, {{ 70,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "3"},    // 88 Out3
+    {moduleTypeSw1to4,      connectorDirOut, connectorTypeControl, {{ 80,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "4"},    // 88 Out4
+    {moduleTypeSw1to4,      connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl"},    // 88 Ctrl
     // 89 Flanger
-    {moduleTypeFlanger,     connectorDirIn,  connectorTypeAudio,   {{ -3,  -13}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 89 In
-    {moduleTypeFlanger,     connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 89 Out
+    {moduleTypeFlanger,     connectorDirIn,  connectorTypeAudio,   {{ -3,  -13}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 89 In
+    {moduleTypeFlanger,     connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 89 Out
     // 90 Sw1-2
-    {moduleTypeSw1to2,      connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   },    // 88 In
-    {moduleTypeSw1to2,      connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 88 Out2
-    {moduleTypeSw1to2,      connectorDirOut, connectorTypeControl, {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 88 Out1
-    {moduleTypeSw1to2,      connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl",          labelLocUp   },    // 88 Ctrl
+    {moduleTypeSw1to2,      connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},    // 88 In
+    {moduleTypeSw1to2,      connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 88 Out2
+    {moduleTypeSw1to2,      connectorDirOut, connectorTypeControl, {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 88 Out1
+    {moduleTypeSw1to2,      connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl"},    // 88 Ctrl
     // 91 FlipFlop
-    {moduleTypeFlipFlop,    connectorDirIn,  connectorTypeLogic,   {{ 30,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Clk",           labelLocLeft },    // 91 Clock
-    {moduleTypeFlipFlop,    connectorDirIn,  connectorTypeLogic,   {{ 35,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "In",            labelLocLeft },    // 91 In - the G2's input 1 (CT 2026-10-25)
-    {moduleTypeFlipFlop,    connectorDirIn,  connectorTypeLogic,   {{ 15,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rst",           labelLocLeft },    // 91 Reset - input 2
-    {moduleTypeFlipFlop,    connectorDirOut, connectorTypeLogic,   {{ 70,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "NotQ",          labelLocRight},    // 91 NotQ
-    {moduleTypeFlipFlop,    connectorDirOut, connectorTypeLogic,   {{ 80,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Q",             labelLocRight},    // 91 Q
+    {moduleTypeFlipFlop,    connectorDirIn,  connectorTypeLogic,   {{ 30,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Clk"},    // 91 Clock
+    {moduleTypeFlipFlop,    connectorDirIn,  connectorTypeLogic,   {{ 35,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "In"},    // 91 In - the G2's input 1 (CT 2026-10-25)
+    {moduleTypeFlipFlop,    connectorDirIn,  connectorTypeLogic,   {{ 15,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rst"},    // 91 Reset - input 2
+    {moduleTypeFlipFlop,    connectorDirOut, connectorTypeLogic,   {{ 70,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "NotQ"},    // 91 NotQ
+    {moduleTypeFlipFlop,    connectorDirOut, connectorTypeLogic,   {{ 80,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Q"},    // 91 Q
     // 92 FltClassic
-    {moduleTypeFltClassic,  connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   },    // 92
-    {moduleTypeFltClassic,  connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },
-    {moduleTypeFltClassic,  connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },
-    {moduleTypeFltClassic,  connectorDirIn,  connectorTypeControl, {{  3,   15}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     NULL,            labelLocUp   },
+    {moduleTypeFltClassic,  connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},    // 92
+    {moduleTypeFltClassic,  connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},
+    {moduleTypeFltClassic,  connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},
+    {moduleTypeFltClassic,  connectorDirIn,  connectorTypeControl, {{  3,   15}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     NULL},
     // 93 Unknown
     // 94 StChorus
-    {moduleTypeStChorus,    connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   },        // 94
-    {moduleTypeStChorus,    connectorDirOut, connectorTypeAudio,   {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocLeft },
-    {moduleTypeStChorus,    connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocLeft },
+    {moduleTypeStChorus,    connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},        // 94
+    {moduleTypeStChorus,    connectorDirOut, connectorTypeAudio,   {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},
+    {moduleTypeStChorus,    connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},
     // 95 Unknown
     // 96 OscD
-    {moduleTypeOscD,        connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--",            labelLocRight},    // 96 Pitch
-    {moduleTypeOscD,        connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 96 Out
+    {moduleTypeOscD,        connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--"},    // 96 Pitch
+    {moduleTypeOscD,        connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 96 Out
     // 97 OscA
-    {moduleTypeOscA,        connectorDirIn,  connectorTypeControl, {{  3,  -13}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight},    // 97 Pitch
-    {moduleTypeOscA,        connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--",            labelLocRight},    // 97  PitchVar
-    {moduleTypeOscA,        connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 97 Out
+    {moduleTypeOscA,        connectorDirIn,  connectorTypeControl, {{  3,  -13}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 97 Pitch
+    {moduleTypeOscA,        connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--"},    // 97  PitchVar
+    {moduleTypeOscA,        connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 97 Out
     // 98 FreqShift
-    {moduleTypeFreqShift,   connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   },    // 98 In - input 0 on the G2 (2026-10-25)
-    {moduleTypeFreqShift,   connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--",            labelLocRight},    // 98 Mod
-    {moduleTypeFreqShift,   connectorDirOut, connectorTypeAudio,   {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Down",          labelLocLeft },    //98 Down
-    {moduleTypeFreqShift,   connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Up",            labelLocLeft },    // 98 Up
+    {moduleTypeFreqShift,   connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},    // 98 In - input 0 on the G2 (2026-10-25)
+    {moduleTypeFreqShift,   connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--"},    // 98 Mod
+    {moduleTypeFreqShift,   connectorDirOut, connectorTypeAudio,   {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Down"},    //98 Down
+    {moduleTypeFreqShift,   connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Up"},    // 98 Up
     // 99 Unknown
     // 100 Sw2-1
-    {moduleTypeSw2to1,      connectorDirIn,  connectorTypeControl, {{ 30,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1",             labelLocLeft },  // 100 In1
-    {moduleTypeSw2to1,      connectorDirIn,  connectorTypeControl, {{ 40,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2",             labelLocLeft },  // 100 In2
-    {moduleTypeSw2to1,      connectorDirOut, connectorTypeControl, {{ 60,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocLeft },  // 100 Out
-    {moduleTypeSw2to1,      connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl",          labelLocUp   },  // 100 Ctrl
+    {moduleTypeSw2to1,      connectorDirIn,  connectorTypeControl, {{ 30,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1"},  // 100 In1
+    {moduleTypeSw2to1,      connectorDirIn,  connectorTypeControl, {{ 40,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2"},  // 100 In2
+    {moduleTypeSw2to1,      connectorDirOut, connectorTypeControl, {{ 60,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},  // 100 Out
+    {moduleTypeSw2to1,      connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl"},  // 100 Ctrl
     // 101 Unknown
     // 102 FltPhase
-    {moduleTypeFltPhase,    connectorDirIn,  connectorTypeAudio,   {{ -3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },        // 102 In
-    {moduleTypeFltPhase,    connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },        // 102 PitchVar
-    {moduleTypeFltPhase,    connectorDirIn,  connectorTypeControl, {{ 35,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },        // 102 Spr
-    {moduleTypeFltPhase,    connectorDirIn,  connectorTypeControl, {{ 55,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },        // 102 FM
-    {moduleTypeFltPhase,    connectorDirIn,  connectorTypeControl, {{  3,  -12}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },        // 102 Pitch
-    {moduleTypeFltPhase,    connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },        // 102 Out
+    {moduleTypeFltPhase,    connectorDirIn,  connectorTypeAudio,   {{ -3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},        // 102 In
+    {moduleTypeFltPhase,    connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},        // 102 PitchVar
+    {moduleTypeFltPhase,    connectorDirIn,  connectorTypeControl, {{ 35,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},        // 102 Spr
+    {moduleTypeFltPhase,    connectorDirIn,  connectorTypeControl, {{ 55,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},        // 102 FM
+    {moduleTypeFltPhase,    connectorDirIn,  connectorTypeControl, {{  3,  -12}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},        // 102 Pitch
+    {moduleTypeFltPhase,    connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},        // 102 Out
     // 103 EqPeak
-    {moduleTypeEqPeak,      connectorDirIn,  connectorTypeAudio,   {{ -3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },        // 103 In
-    {moduleTypeEqPeak,      connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },        // 103 Out
+    {moduleTypeEqPeak,      connectorDirIn,  connectorTypeAudio,   {{ -3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},        // 103 In
+    {moduleTypeEqPeak,      connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},        // 103 Out
     // 104 Unknown
     // 105 ValSw2-1
-    {moduleTypeValSw2to1,   connectorDirIn,  connectorTypeControl, {{-24,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 105 In1
-    {moduleTypeValSw2to1,   connectorDirIn,  connectorTypeControl, {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "On",            labelLocLeft },    // 105 In2
-    {moduleTypeValSw2to1,   connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl",          labelLocUp   },    // 105 Ctrl
-    {moduleTypeValSw2to1,   connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 105 Out
+    {moduleTypeValSw2to1,   connectorDirIn,  connectorTypeControl, {{-24,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 105 In1
+    {moduleTypeValSw2to1,   connectorDirIn,  connectorTypeControl, {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "On"},    // 105 In2
+    {moduleTypeValSw2to1,   connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl"},    // 105 Ctrl
+    {moduleTypeValSw2to1,   connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 105 Out
     // 106 OscNoise
-    {moduleTypeOscNoise,    connectorDirIn,  connectorTypeControl, {{  3,  -13}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },    // 1106 Pitch
-    {moduleTypeOscNoise,    connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--",            labelLocRight},    // 106  PitchVar
+    {moduleTypeOscNoise,    connectorDirIn,  connectorTypeControl, {{  3,  -13}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 1106 Pitch
+    {moduleTypeOscNoise,    connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--"},    // 106  PitchVar
     // §8.1 - the jack pairs with the ATTENUATOR, as the PitchVar jack above pairs with Pitch. It sat
     // at 70, linking right to the dial at 77 - which was labelled WidthM and is really Width. With the
     // labels put right (2026-09-19) it moves left of the dial at 61, the modulation amount it feeds.
-    {moduleTypeOscNoise,    connectorDirIn,  connectorTypeControl, {{ 53,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight},    // 106  Width
-    {moduleTypeOscNoise,    connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 106 Out
+    {moduleTypeOscNoise,    connectorDirIn,  connectorTypeControl, {{ 53,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"},    // 106  Width
+    {moduleTypeOscNoise,    connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 106 Out
     // 107 Unknown
     // 108 Vocoder
-    {moduleTypeVocoder,     connectorDirIn,  connectorTypeAudio,   {{  3,  -35}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl",          labelLocRight},        // 108 Ctrl
-    {moduleTypeVocoder,     connectorDirIn,  connectorTypeAudio,   {{ -3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },        // 108 In
-    {moduleTypeVocoder,     connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },        // 108 Out
+    {moduleTypeVocoder,     connectorDirIn,  connectorTypeAudio,   {{  3,  -35}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl"},        // 108 Ctrl
+    {moduleTypeVocoder,     connectorDirIn,  connectorTypeAudio,   {{ -3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},        // 108 In
+    {moduleTypeVocoder,     connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},        // 108 Out
     // 109 Unknown
     // 110 Unknown
     // 111 Unknown
     // 112 LevAdd
-    {moduleTypeLevAdd,      connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   },  // 112 In
-    {moduleTypeLevAdd,      connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },  // 112 Out
+    {moduleTypeLevAdd,      connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},  // 112 In
+    {moduleTypeLevAdd,      connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},  // 112 Out
     // 113 Fade1-2
-    {moduleTypeFade1to2,    connectorDirIn,  connectorTypeControl, {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },  // 113 In
-    {moduleTypeFade1to2,    connectorDirIn,  connectorTypeControl, {{ 33,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },  // 113 Ctrl
-    {moduleTypeFade1to2,    connectorDirOut, connectorTypeControl, {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },  // 113 Out1
-    {moduleTypeFade1to2,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },  // 113 Out2
+    {moduleTypeFade1to2,    connectorDirIn,  connectorTypeControl, {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},  // 113 In
+    {moduleTypeFade1to2,    connectorDirIn,  connectorTypeControl, {{ 33,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},  // 113 Ctrl
+    {moduleTypeFade1to2,    connectorDirOut, connectorTypeControl, {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},  // 113 Out1
+    {moduleTypeFade1to2,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},  // 113 Out2
     // 114 Fade2-1
-    {moduleTypeFade2to1,    connectorDirIn,  connectorTypeControl, {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },  // 114 In1
-    {moduleTypeFade2to1,    connectorDirIn,  connectorTypeControl, {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },  // 114 In2
-    {moduleTypeFade2to1,    connectorDirIn,  connectorTypeControl, {{ 33,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },  // 114 Ctrl
-    {moduleTypeFade2to1,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },  // 114 Out
+    {moduleTypeFade2to1,    connectorDirIn,  connectorTypeControl, {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},  // 114 In1
+    {moduleTypeFade2to1,    connectorDirIn,  connectorTypeControl, {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},  // 114 In2
+    {moduleTypeFade2to1,    connectorDirIn,  connectorTypeControl, {{ 33,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},  // 114 Ctrl
+    {moduleTypeFade2to1,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},  // 114 Out
     // 115 LevScaler
-    {moduleTypeLevScaler,   connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Note",          labelLocRight},  // 115 Note
-    {moduleTypeLevScaler,   connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   },  // 115 In
-    {moduleTypeLevScaler,   connectorDirOut, connectorTypeControl, {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Level",         labelLocUp   },  // 115 Level
-    {moduleTypeLevScaler,   connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },  // 115 Out
+    {moduleTypeLevScaler,   connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Note"},  // 115 Note
+    {moduleTypeLevScaler,   connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},  // 115 In
+    {moduleTypeLevScaler,   connectorDirOut, connectorTypeControl, {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Level"},  // 115 Level
+    {moduleTypeLevScaler,   connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},  // 115 Out
     // 116 Mix8-1A
-    {moduleTypeMix8to1A,    connectorDirIn,  connectorTypeControl, {{ 16,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1",             labelLocUp   },  // 116 In1
-    {moduleTypeMix8to1A,    connectorDirIn,  connectorTypeControl, {{ 25,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2",             labelLocUp   },  // 116 In2
-    {moduleTypeMix8to1A,    connectorDirIn,  connectorTypeControl, {{ 34,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "3",             labelLocUp   },  // 116 In3
-    {moduleTypeMix8to1A,    connectorDirIn,  connectorTypeControl, {{ 43,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "4",             labelLocUp   },  // 116 In4
-    {moduleTypeMix8to1A,    connectorDirIn,  connectorTypeControl, {{ 52,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "5",             labelLocUp   },  // 116 In5
-    {moduleTypeMix8to1A,    connectorDirIn,  connectorTypeControl, {{ 61,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "6",             labelLocUp   },  // 116 In6
-    {moduleTypeMix8to1A,    connectorDirIn,  connectorTypeControl, {{ 70,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "7",             labelLocUp   },  // 116 In7
-    {moduleTypeMix8to1A,    connectorDirIn,  connectorTypeControl, {{ 79,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "8",             labelLocUp   },  // 116 In8
-    {moduleTypeMix8to1A,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },  // 116 Out
+    {moduleTypeMix8to1A,    connectorDirIn,  connectorTypeControl, {{ 16,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1"},  // 116 In1
+    {moduleTypeMix8to1A,    connectorDirIn,  connectorTypeControl, {{ 25,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2"},  // 116 In2
+    {moduleTypeMix8to1A,    connectorDirIn,  connectorTypeControl, {{ 34,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "3"},  // 116 In3
+    {moduleTypeMix8to1A,    connectorDirIn,  connectorTypeControl, {{ 43,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "4"},  // 116 In4
+    {moduleTypeMix8to1A,    connectorDirIn,  connectorTypeControl, {{ 52,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "5"},  // 116 In5
+    {moduleTypeMix8to1A,    connectorDirIn,  connectorTypeControl, {{ 61,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "6"},  // 116 In6
+    {moduleTypeMix8to1A,    connectorDirIn,  connectorTypeControl, {{ 70,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "7"},  // 116 In7
+    {moduleTypeMix8to1A,    connectorDirIn,  connectorTypeControl, {{ 79,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "8"},  // 116 In8
+    {moduleTypeMix8to1A,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},  // 116 Out
     // 117 LevMod
-    {moduleTypeLevMod,      connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocRight},  // 117 In
-    {moduleTypeLevMod,      connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Mod",           labelLocUp   },  // 117 Mod
-    {moduleTypeLevMod,      connectorDirIn,  connectorTypeControl, {{ 21,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight},  // 117 ModDepth
-    {moduleTypeLevMod,      connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },  // 115 Out
+    {moduleTypeLevMod,      connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},  // 117 In
+    {moduleTypeLevMod,      connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Mod"},  // 117 Mod
+    {moduleTypeLevMod,      connectorDirIn,  connectorTypeControl, {{ 21,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"},  // 117 ModDepth
+    {moduleTypeLevMod,      connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},  // 115 Out
     // 118 Digitizer
-    {moduleTypeDigitizer,   connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocRight},  // 118 In
-    {moduleTypeDigitizer,   connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--",            labelLocRight},  // 118 Rate M
-    {moduleTypeDigitizer,   connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },  // 118 Out
+    {moduleTypeDigitizer,   connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},  // 118 In
+    {moduleTypeDigitizer,   connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--"},  // 118 Rate M
+    {moduleTypeDigitizer,   connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},  // 118 Out
     // 119 EnvADDSR
-    {moduleTypeEnvADDSR,    connectorDirIn,  connectorTypeLogic,   {{  3,   15}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Gate",          labelLocRight},  // 119 Gate
-    {moduleTypeEnvADDSR,    connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "AM",            labelLocRight},  // 119 AM
-    {moduleTypeEnvADDSR,    connectorDirIn,  connectorTypeControl, {{-17,   10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   },  // 119 In
-    {moduleTypeEnvADDSR,    connectorDirOut, connectorTypeControl, {{ -3,   24}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "Env",           labelLocLeft },  // 119 Env
-    {moduleTypeEnvADDSR,    connectorDirOut, connectorTypeControl, {{ -3,   10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   },  // 119 Out
+    {moduleTypeEnvADDSR,    connectorDirIn,  connectorTypeLogic,   {{  3,   15}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Gate"},  // 119 Gate
+    {moduleTypeEnvADDSR,    connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "AM"},  // 119 AM
+    {moduleTypeEnvADDSR,    connectorDirIn,  connectorTypeControl, {{-17,   10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},  // 119 In
+    {moduleTypeEnvADDSR,    connectorDirOut, connectorTypeControl, {{ -3,   24}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "Env"},  // 119 Env
+    {moduleTypeEnvADDSR,    connectorDirOut, connectorTypeControl, {{ -3,   10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},  // 119 Out
     // 120 Unknown
     // 121 SeqNote
-    {moduleTypeSeqNote,     connectorDirIn,  connectorTypeLogic,   {{  3,  -31}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Clock",         labelLocUp   },    // 121 Clk
-    {moduleTypeSeqNote,     connectorDirIn,  connectorTypeLogic,   {{  3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Reset",         labelLocUp   },    // 121 Rst
-    {moduleTypeSeqNote,     connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Loop",          labelLocUp   },    // 121 Loop
-    {moduleTypeSeqNote,     connectorDirIn,  connectorTypeLogic,   {{-14,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "Park",          labelLocRight},    // 121 Park
-    {moduleTypeSeqNote,     connectorDirIn,  connectorTypeControl, {{ 14,  -38}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocLeft },    // 121 Note
-    {moduleTypeSeqNote,     connectorDirIn,  connectorTypeLogic,   {{ 14,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocLeft },    // 121 Trig
-    {moduleTypeSeqNote,     connectorDirIn,  connectorTypeControl, {{ 42,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "RecVal",        labelLocDown },    // 121 RecVal
-    {moduleTypeSeqNote,     connectorDirIn,  connectorTypeLogic,   {{ 58,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "RecEnable",     labelLocDown },    // 121 RecEnable
-    {moduleTypeSeqNote,     connectorDirOut, connectorTypeLogic,   {{ -3,   20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "Link",          labelLocUp   },    // 121 Link
-    {moduleTypeSeqNote,     connectorDirOut, connectorTypeControl, {{ -3,  -38}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 121 Note
-    {moduleTypeSeqNote,     connectorDirOut, connectorTypeLogic,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 121 Trig
+    {moduleTypeSeqNote,     connectorDirIn,  connectorTypeLogic,   {{  3,  -31}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Clock"},    // 121 Clk
+    {moduleTypeSeqNote,     connectorDirIn,  connectorTypeLogic,   {{  3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Reset"},    // 121 Rst
+    {moduleTypeSeqNote,     connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Loop"},    // 121 Loop
+    {moduleTypeSeqNote,     connectorDirIn,  connectorTypeLogic,   {{-14,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "Park"},    // 121 Park
+    {moduleTypeSeqNote,     connectorDirIn,  connectorTypeControl, {{ 14,  -38}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 121 Note
+    {moduleTypeSeqNote,     connectorDirIn,  connectorTypeLogic,   {{ 14,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 121 Trig
+    {moduleTypeSeqNote,     connectorDirIn,  connectorTypeControl, {{ 42,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "RecVal"},    // 121 RecVal
+    {moduleTypeSeqNote,     connectorDirIn,  connectorTypeLogic,   {{ 58,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "RecEnable"},    // 121 RecEnable
+    {moduleTypeSeqNote,     connectorDirOut, connectorTypeLogic,   {{ -3,   20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "Link"},    // 121 Link
+    {moduleTypeSeqNote,     connectorDirOut, connectorTypeControl, {{ -3,  -38}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 121 Note
+    {moduleTypeSeqNote,     connectorDirOut, connectorTypeLogic,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 121 Trig
 
     // 122 Unknown
     // 123 Mix4-1C
-    {moduleTypeMix4to1C,    connectorDirIn,  connectorTypeControl, {{ 12,   20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "1",             labelLocUp   },    // 123 In1
-    {moduleTypeMix4to1C,    connectorDirIn,  connectorTypeControl, {{ 32,   20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "2",             labelLocUp   },    // 123 In2
-    {moduleTypeMix4to1C,    connectorDirIn,  connectorTypeControl, {{ 52,   20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "3",             labelLocUp   },    // 123 In3
-    {moduleTypeMix4to1C,    connectorDirIn,  connectorTypeControl, {{ 72,   20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "4",             labelLocUp   },    // 123 In4
-    {moduleTypeMix4to1C,    connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "Chain",         labelLocLeft },    // 123 Chain
-    {moduleTypeMix4to1C,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 123 Out
+    {moduleTypeMix4to1C,    connectorDirIn,  connectorTypeControl, {{ 12,   20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "1"},    // 123 In1
+    {moduleTypeMix4to1C,    connectorDirIn,  connectorTypeControl, {{ 32,   20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "2"},    // 123 In2
+    {moduleTypeMix4to1C,    connectorDirIn,  connectorTypeControl, {{ 52,   20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "3"},    // 123 In3
+    {moduleTypeMix4to1C,    connectorDirIn,  connectorTypeControl, {{ 72,   20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "4"},    // 123 In4
+    {moduleTypeMix4to1C,    connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "Chain"},    // 123 Chain
+    {moduleTypeMix4to1C,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 123 Out
     // 124 Mux8-1
-    {moduleTypeMux8to1,     connectorDirIn,  connectorTypeControl, {{ 22,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1",             labelLocUp   },    // 60 In1
-    {moduleTypeMux8to1,     connectorDirIn,  connectorTypeControl, {{ 29,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2",             labelLocUp   },    // 60 In2
-    {moduleTypeMux8to1,     connectorDirIn,  connectorTypeControl, {{ 36,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "3",             labelLocUp   },    // 60 In3
-    {moduleTypeMux8to1,     connectorDirIn,  connectorTypeControl, {{ 43,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "4",             labelLocUp   },    // 60 In4
-    {moduleTypeMux8to1,     connectorDirIn,  connectorTypeControl, {{ 50,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "5",             labelLocUp   },    // 60 In5
-    {moduleTypeMux8to1,     connectorDirIn,  connectorTypeControl, {{ 57,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "6",             labelLocUp   },    // 60 In6
-    {moduleTypeMux8to1,     connectorDirIn,  connectorTypeControl, {{ 64,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "7",             labelLocUp   },    // 60 In7
-    {moduleTypeMux8to1,     connectorDirIn,  connectorTypeControl, {{ 71,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "8",             labelLocUp   },    // 60 In8
-    {moduleTypeMux8to1,     connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl",          labelLocUp   },    // 60 Ctrl
-    {moduleTypeMux8to1,     connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocLeft },    // 60 Out
+    {moduleTypeMux8to1,     connectorDirIn,  connectorTypeControl, {{ 22,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1"},    // 60 In1
+    {moduleTypeMux8to1,     connectorDirIn,  connectorTypeControl, {{ 29,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2"},    // 60 In2
+    {moduleTypeMux8to1,     connectorDirIn,  connectorTypeControl, {{ 36,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "3"},    // 60 In3
+    {moduleTypeMux8to1,     connectorDirIn,  connectorTypeControl, {{ 43,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "4"},    // 60 In4
+    {moduleTypeMux8to1,     connectorDirIn,  connectorTypeControl, {{ 50,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "5"},    // 60 In5
+    {moduleTypeMux8to1,     connectorDirIn,  connectorTypeControl, {{ 57,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "6"},    // 60 In6
+    {moduleTypeMux8to1,     connectorDirIn,  connectorTypeControl, {{ 64,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "7"},    // 60 In7
+    {moduleTypeMux8to1,     connectorDirIn,  connectorTypeControl, {{ 71,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "8"},    // 60 In8
+    {moduleTypeMux8to1,     connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl"},    // 60 Ctrl
+    {moduleTypeMux8to1,     connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 60 Out
     // 125 WahWah
-    {moduleTypeWahWah,      connectorDirIn,  connectorTypeAudio,   {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 112 In
-    {moduleTypeWahWah,      connectorDirIn,  connectorTypeControl, {{ 28,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },    // 112 Sweep
-    {moduleTypeWahWah,      connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 112 Out
+    {moduleTypeWahWah,      connectorDirIn,  connectorTypeAudio,   {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 112 In
+    {moduleTypeWahWah,      connectorDirIn,  connectorTypeControl, {{ 28,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 112 Sweep
+    {moduleTypeWahWah,      connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 112 Out
     // 126 Name
     // 127 Fx-In
-    {moduleTypeFxtoIn,      connectorDirOut, connectorTypeAudio,   {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },        // 127
-    {moduleTypeFxtoIn,      connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },
+    {moduleTypeFxtoIn,      connectorDirOut, connectorTypeAudio,   {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},        // 127
+    {moduleTypeFxtoIn,      connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},
     // 128 MinMax
-    {moduleTypeMinMax,      connectorDirIn,  connectorTypeControl, {{-17,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "A",             labelLocLeft },    // 128 In A
-    {moduleTypeMinMax,      connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "B",             labelLocLeft },    // 128 In B
-    {moduleTypeMinMax,      connectorDirOut, connectorTypeControl, {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Min",           labelLocLeft },    // 128 Min Out
-    {moduleTypeMinMax,      connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Max",           labelLocLeft },    // 128 Max Out
+    {moduleTypeMinMax,      connectorDirIn,  connectorTypeControl, {{-17,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "A"},    // 128 In A
+    {moduleTypeMinMax,      connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "B"},    // 128 In B
+    {moduleTypeMinMax,      connectorDirOut, connectorTypeControl, {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Min"},    // 128 Min Out
+    {moduleTypeMinMax,      connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Max"},    // 128 Max Out
     // 128 Unknown
     // 130 BinCounter
-    {moduleTypeBinCounter,  connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Clk",           labelLocRight},        // 130 Clk
-    {moduleTypeBinCounter,  connectorDirIn,  connectorTypeLogic,   {{ 17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rst",           labelLocRight},        // 130 Rst
-    {moduleTypeBinCounter,  connectorDirOut, connectorTypeLogic,   {{ 30,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "001",           labelLocUp   },        // 130 Out 001
-    {moduleTypeBinCounter,  connectorDirOut, connectorTypeLogic,   {{ 38,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "002",           labelLocUp   },        // 130 Out 002
-    {moduleTypeBinCounter,  connectorDirOut, connectorTypeLogic,   {{ 46,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "004",           labelLocUp   },        // 130 Out 004
-    {moduleTypeBinCounter,  connectorDirOut, connectorTypeLogic,   {{ 54,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "008",           labelLocUp   },        // 130 Out 008
-    {moduleTypeBinCounter,  connectorDirOut, connectorTypeLogic,   {{ 62,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "016",           labelLocUp   },        // 130 Out 016
-    {moduleTypeBinCounter,  connectorDirOut, connectorTypeLogic,   {{ 70,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "032",           labelLocUp   },        // 130 Out 032
-    {moduleTypeBinCounter,  connectorDirOut, connectorTypeLogic,   {{ 78,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "064",           labelLocUp   },        // 130 Out 064
-    {moduleTypeBinCounter,  connectorDirOut, connectorTypeLogic,   {{ 86,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "128",           labelLocUp   },        // 130 Out 128
+    {moduleTypeBinCounter,  connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Clk"},        // 130 Clk
+    {moduleTypeBinCounter,  connectorDirIn,  connectorTypeLogic,   {{ 17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rst"},        // 130 Rst
+    {moduleTypeBinCounter,  connectorDirOut, connectorTypeLogic,   {{ 30,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "001"},        // 130 Out 001
+    {moduleTypeBinCounter,  connectorDirOut, connectorTypeLogic,   {{ 38,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "002"},        // 130 Out 002
+    {moduleTypeBinCounter,  connectorDirOut, connectorTypeLogic,   {{ 46,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "004"},        // 130 Out 004
+    {moduleTypeBinCounter,  connectorDirOut, connectorTypeLogic,   {{ 54,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "008"},        // 130 Out 008
+    {moduleTypeBinCounter,  connectorDirOut, connectorTypeLogic,   {{ 62,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "016"},        // 130 Out 016
+    {moduleTypeBinCounter,  connectorDirOut, connectorTypeLogic,   {{ 70,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "032"},        // 130 Out 032
+    {moduleTypeBinCounter,  connectorDirOut, connectorTypeLogic,   {{ 78,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "064"},        // 130 Out 064
+    {moduleTypeBinCounter,  connectorDirOut, connectorTypeLogic,   {{ 86,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "128"},        // 130 Out 128
     // 131 ADConv
-    {moduleTypeADConv,      connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Input",         labelLocRight},        // 131 Input
-    {moduleTypeADConv,      connectorDirOut, connectorTypeLogic,   {{ 30,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D0",            labelLocUp   },        // 131 Out D0
-    {moduleTypeADConv,      connectorDirOut, connectorTypeLogic,   {{ 38,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D1",            labelLocUp   },        // 131 Out D1
-    {moduleTypeADConv,      connectorDirOut, connectorTypeLogic,   {{ 46,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D2",            labelLocUp   },        // 131 Out D2
-    {moduleTypeADConv,      connectorDirOut, connectorTypeLogic,   {{ 54,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D3",            labelLocUp   },        // 131 Out D3
-    {moduleTypeADConv,      connectorDirOut, connectorTypeLogic,   {{ 62,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D4",            labelLocUp   },        // 131 Out D4
-    {moduleTypeADConv,      connectorDirOut, connectorTypeLogic,   {{ 70,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D5",            labelLocUp   },        // 131 Out D5
-    {moduleTypeADConv,      connectorDirOut, connectorTypeLogic,   {{ 78,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D6",            labelLocUp   },        // 131 Out D6
-    {moduleTypeADConv,      connectorDirOut, connectorTypeLogic,   {{ 86,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D7",            labelLocUp   },        // 131 Out D7
+    {moduleTypeADConv,      connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Input"},        // 131 Input
+    {moduleTypeADConv,      connectorDirOut, connectorTypeLogic,   {{ 30,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D0"},        // 131 Out D0
+    {moduleTypeADConv,      connectorDirOut, connectorTypeLogic,   {{ 38,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D1"},        // 131 Out D1
+    {moduleTypeADConv,      connectorDirOut, connectorTypeLogic,   {{ 46,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D2"},        // 131 Out D2
+    {moduleTypeADConv,      connectorDirOut, connectorTypeLogic,   {{ 54,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D3"},        // 131 Out D3
+    {moduleTypeADConv,      connectorDirOut, connectorTypeLogic,   {{ 62,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D4"},        // 131 Out D4
+    {moduleTypeADConv,      connectorDirOut, connectorTypeLogic,   {{ 70,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D5"},        // 131 Out D5
+    {moduleTypeADConv,      connectorDirOut, connectorTypeLogic,   {{ 78,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D6"},        // 131 Out D6
+    {moduleTypeADConv,      connectorDirOut, connectorTypeLogic,   {{ 86,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D7"},        // 131 Out D7
     // 132 DAConv
-    {moduleTypeDAConv,      connectorDirIn,  connectorTypeLogic,   {{ 30,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D0",            labelLocUp   },        // 132 In D0
-    {moduleTypeDAConv,      connectorDirIn,  connectorTypeLogic,   {{ 38,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D1",            labelLocUp   },        // 132 In D1
-    {moduleTypeDAConv,      connectorDirIn,  connectorTypeLogic,   {{ 46,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D2",            labelLocUp   },        // 132 In D2
-    {moduleTypeDAConv,      connectorDirIn,  connectorTypeLogic,   {{ 54,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D3",            labelLocUp   },        // 132 In D3
-    {moduleTypeDAConv,      connectorDirIn,  connectorTypeLogic,   {{ 62,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D4",            labelLocUp   },        // 132 In D4
-    {moduleTypeDAConv,      connectorDirIn,  connectorTypeLogic,   {{ 70,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D5",            labelLocUp   },        // 132 In D5
-    {moduleTypeDAConv,      connectorDirIn,  connectorTypeLogic,   {{ 78,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D6",            labelLocUp   },        // 132 In D6
-    {moduleTypeDAConv,      connectorDirIn,  connectorTypeLogic,   {{ 86,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D7",            labelLocUp   },        // 132 In D7
-    {moduleTypeDAConv,      connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Out",           labelLocUp   },        // 132 Output
+    {moduleTypeDAConv,      connectorDirIn,  connectorTypeLogic,   {{ 30,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D0"},        // 132 In D0
+    {moduleTypeDAConv,      connectorDirIn,  connectorTypeLogic,   {{ 38,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D1"},        // 132 In D1
+    {moduleTypeDAConv,      connectorDirIn,  connectorTypeLogic,   {{ 46,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D2"},        // 132 In D2
+    {moduleTypeDAConv,      connectorDirIn,  connectorTypeLogic,   {{ 54,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D3"},        // 132 In D3
+    {moduleTypeDAConv,      connectorDirIn,  connectorTypeLogic,   {{ 62,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D4"},        // 132 In D4
+    {moduleTypeDAConv,      connectorDirIn,  connectorTypeLogic,   {{ 70,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D5"},        // 132 In D5
+    {moduleTypeDAConv,      connectorDirIn,  connectorTypeLogic,   {{ 78,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D6"},        // 132 In D6
+    {moduleTypeDAConv,      connectorDirIn,  connectorTypeLogic,   {{ 86,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "D7"},        // 132 In D7
+    {moduleTypeDAConv,      connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Out"},        // 132 Output
     // 133 Unknown
     // 134 FltHP
-    {moduleTypeFltHP,       connectorDirIn,  connectorTypeAudio,   {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },        // 134 In
-    {moduleTypeFltHP,       connectorDirIn,  connectorTypeControl, {{ 28,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },        // 134 Mod
-    {moduleTypeFltHP,       connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },        // 134 Out
+    {moduleTypeFltHP,       connectorDirIn,  connectorTypeAudio,   {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},        // 134 In
+    {moduleTypeFltHP,       connectorDirIn,  connectorTypeControl, {{ 28,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},        // 134 Mod
+    {moduleTypeFltHP,       connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},        // 134 Out
     // 135 Unknown
     // 136 Unknown
     // 137 Unknown
     // 138 Unknown
     // 139 T&H
-    {moduleTypeTandH,       connectorDirIn,  connectorTypeControl, {{ 80,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   }, // 139 In
-    {moduleTypeTandH,       connectorDirIn,  connectorTypeLogic,   {{ 60,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl",          labelLocLeft }, // 139 Ctrl
-    {moduleTypeTandH,       connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // 139 Out
+    {moduleTypeTandH,       connectorDirIn,  connectorTypeControl, {{ 80,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL}, // 139 In
+    {moduleTypeTandH,       connectorDirIn,  connectorTypeLogic,   {{ 60,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl"}, // 139 Ctrl
+    {moduleTypeTandH,       connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 139 Out
     // 140 Mix4-1S
-    {moduleTypeMix4to1S,    connectorDirOut, connectorTypeControl, {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // 140 OutL
-    {moduleTypeMix4to1S,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // 140 OutR
-    {moduleTypeMix4to1S,    connectorDirIn,  connectorTypeControl, {{  9,   20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "L",             labelLocUp   }, // 140 In1L
-    {moduleTypeMix4to1S,    connectorDirIn,  connectorTypeControl, {{ 16,   20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "R",             labelLocUp   }, // 140 In1R
-    {moduleTypeMix4to1S,    connectorDirIn,  connectorTypeControl, {{ 29,   20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "L",             labelLocUp   }, // 140 In2L
-    {moduleTypeMix4to1S,    connectorDirIn,  connectorTypeControl, {{ 36,   20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "R",             labelLocUp   }, // 140 In2R
-    {moduleTypeMix4to1S,    connectorDirIn,  connectorTypeControl, {{ 49,   20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "L",             labelLocUp   }, // 140 In3L
-    {moduleTypeMix4to1S,    connectorDirIn,  connectorTypeControl, {{ 56,   20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "R",             labelLocUp   }, // 140 In3R
-    {moduleTypeMix4to1S,    connectorDirIn,  connectorTypeControl, {{ 69,   20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "L",             labelLocUp   }, // 140 In4L
-    {moduleTypeMix4to1S,    connectorDirIn,  connectorTypeControl, {{ 76,   20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "R",             labelLocUp   }, // 140 In4R
-    {moduleTypeMix4to1S,    connectorDirIn,  connectorTypeControl, {{-10,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "Chain",         labelLocLeft }, // 140 ChainL
-    {moduleTypeMix4to1S,    connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   }, // 140 ChainR
+    {moduleTypeMix4to1S,    connectorDirOut, connectorTypeControl, {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 140 OutL
+    {moduleTypeMix4to1S,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 140 OutR
+    {moduleTypeMix4to1S,    connectorDirIn,  connectorTypeControl, {{  9,   20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "L"}, // 140 In1L
+    {moduleTypeMix4to1S,    connectorDirIn,  connectorTypeControl, {{ 16,   20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "R"}, // 140 In1R
+    {moduleTypeMix4to1S,    connectorDirIn,  connectorTypeControl, {{ 29,   20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "L"}, // 140 In2L
+    {moduleTypeMix4to1S,    connectorDirIn,  connectorTypeControl, {{ 36,   20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "R"}, // 140 In2R
+    {moduleTypeMix4to1S,    connectorDirIn,  connectorTypeControl, {{ 49,   20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "L"}, // 140 In3L
+    {moduleTypeMix4to1S,    connectorDirIn,  connectorTypeControl, {{ 56,   20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "R"}, // 140 In3R
+    {moduleTypeMix4to1S,    connectorDirIn,  connectorTypeControl, {{ 69,   20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "L"}, // 140 In4L
+    {moduleTypeMix4to1S,    connectorDirIn,  connectorTypeControl, {{ 76,   20}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "R"}, // 140 In4R
+    {moduleTypeMix4to1S,    connectorDirIn,  connectorTypeControl, {{-10,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "Chain"}, // 140 ChainL
+    {moduleTypeMix4to1S,    connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL}, // 140 ChainR
     // 141 CtrlSend
-    {moduleTypeCtrlSend,    connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Send",          labelLocRight}, // 141 Send In
-    {moduleTypeCtrlSend,    connectorDirOut, connectorTypeLogic,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocRight}, // 141 Send Out
-    {moduleTypeCtrlSend,    connectorDirIn,  connectorTypeControl, {{ 37,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight}, // 141 Value
+    {moduleTypeCtrlSend,    connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Send"}, // 141 Send In
+    {moduleTypeCtrlSend,    connectorDirOut, connectorTypeLogic,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 141 Send Out
+    {moduleTypeCtrlSend,    connectorDirIn,  connectorTypeControl, {{ 37,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"}, // 141 Value
     // 142 PCSend
-    {moduleTypePCSend,      connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Send",          labelLocRight}, // 142 Send In
-    {moduleTypePCSend,      connectorDirOut, connectorTypeLogic,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocRight}, // 142 Send Out
-    {moduleTypePCSend,      connectorDirIn,  connectorTypeControl, {{ 37,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight}, // 142 Program
+    {moduleTypePCSend,      connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Send"}, // 142 Send In
+    {moduleTypePCSend,      connectorDirOut, connectorTypeLogic,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 142 Send Out
+    {moduleTypePCSend,      connectorDirIn,  connectorTypeControl, {{ 37,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"}, // 142 Program
     // 143 NoteSend
-    {moduleTypeNoteSend,    connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Gate",          labelLocRight}, // 143 Gate
-    {moduleTypeNoteSend,    connectorDirIn,  connectorTypeControl, {{ 21,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight}, // 143 Velocity
-    {moduleTypeNoteSend,    connectorDirIn,  connectorTypeControl, {{ 37,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight}, // 143 Note
+    {moduleTypeNoteSend,    connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Gate"}, // 143 Gate
+    {moduleTypeNoteSend,    connectorDirIn,  connectorTypeControl, {{ 21,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"}, // 143 Velocity
+    {moduleTypeNoteSend,    connectorDirIn,  connectorTypeControl, {{ 37,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"}, // 143 Note
     // 144 SeqEvent
-    {moduleTypeSeqEvent,    connectorDirIn,  connectorTypeLogic,   {{  3,  -31}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Clock",         labelLocUp   }, // 144 Clk
-    {moduleTypeSeqEvent,    connectorDirIn,  connectorTypeLogic,   {{  3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Reset",         labelLocUp   }, // 144 Rst
-    {moduleTypeSeqEvent,    connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Loop",          labelLocUp   }, // 144 Lp
-    {moduleTypeSeqEvent,    connectorDirIn,  connectorTypeLogic,   {{-14,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "Park",          labelLocRight}, // 144 Park
-    {moduleTypeSeqEvent,    connectorDirIn,  connectorTypeLogic,   {{ 14,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight}, // 144 Trig1
-    {moduleTypeSeqEvent,    connectorDirIn,  connectorTypeLogic,   {{ 14,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight}, // 144 Trig1
-    {moduleTypeSeqEvent,    connectorDirOut, connectorTypeLogic,   {{ -3,  -31}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Link",          labelLocUp   }, // 144 Link
-    {moduleTypeSeqEvent,    connectorDirOut, connectorTypeLogic,   {{ -3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocLeft }, // 144 Out1
-    {moduleTypeSeqEvent,    connectorDirOut, connectorTypeLogic,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocLeft }, // 144 Out2
+    {moduleTypeSeqEvent,    connectorDirIn,  connectorTypeLogic,   {{  3,  -31}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Clock"}, // 144 Clk
+    {moduleTypeSeqEvent,    connectorDirIn,  connectorTypeLogic,   {{  3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Reset"}, // 144 Rst
+    {moduleTypeSeqEvent,    connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Loop"}, // 144 Lp
+    {moduleTypeSeqEvent,    connectorDirIn,  connectorTypeLogic,   {{-14,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "Park"}, // 144 Park
+    {moduleTypeSeqEvent,    connectorDirIn,  connectorTypeLogic,   {{ 14,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL}, // 144 Trig1
+    {moduleTypeSeqEvent,    connectorDirIn,  connectorTypeLogic,   {{ 14,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL}, // 144 Trig1
+    {moduleTypeSeqEvent,    connectorDirOut, connectorTypeLogic,   {{ -3,  -31}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Link"}, // 144 Link
+    {moduleTypeSeqEvent,    connectorDirOut, connectorTypeLogic,   {{ -3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 144 Out1
+    {moduleTypeSeqEvent,    connectorDirOut, connectorTypeLogic,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 144 Out2
     // 145 SeqVal
-    {moduleTypeSeqVal,      connectorDirIn,  connectorTypeLogic,   {{  3,  -31}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Clock",         labelLocUp   }, // 145 Clk
-    {moduleTypeSeqVal,      connectorDirIn,  connectorTypeLogic,   {{  3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Reset",         labelLocUp   }, // 145 Rst
-    {moduleTypeSeqVal,      connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Loop",          labelLocUp   }, // 145 Lp
-    {moduleTypeSeqVal,      connectorDirIn,  connectorTypeLogic,   {{-14,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "Park",          labelLocRight}, // 145 Park
-    {moduleTypeSeqVal,      connectorDirIn,  connectorTypeControl, {{ 14,  -38}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight}, // 145 Val
-    {moduleTypeSeqVal,      connectorDirIn,  connectorTypeLogic,   {{ 14,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight}, // 145 Trig1
-    {moduleTypeSeqVal,      connectorDirOut, connectorTypeLogic,   {{ -3,  -60}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Link",          labelLocUp   }, // 145 Link
-    {moduleTypeSeqVal,      connectorDirOut, connectorTypeControl, {{ -3,  -38}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocLeft }, // 145 Val
-    {moduleTypeSeqVal,      connectorDirOut, connectorTypeLogic,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocLeft }, // 145 Trig
+    {moduleTypeSeqVal,      connectorDirIn,  connectorTypeLogic,   {{  3,  -31}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Clock"}, // 145 Clk
+    {moduleTypeSeqVal,      connectorDirIn,  connectorTypeLogic,   {{  3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Reset"}, // 145 Rst
+    {moduleTypeSeqVal,      connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Loop"}, // 145 Lp
+    {moduleTypeSeqVal,      connectorDirIn,  connectorTypeLogic,   {{-14,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "Park"}, // 145 Park
+    {moduleTypeSeqVal,      connectorDirIn,  connectorTypeControl, {{ 14,  -38}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL}, // 145 Val
+    {moduleTypeSeqVal,      connectorDirIn,  connectorTypeLogic,   {{ 14,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL}, // 145 Trig1
+    {moduleTypeSeqVal,      connectorDirOut, connectorTypeLogic,   {{ -3,  -60}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Link"}, // 145 Link
+    {moduleTypeSeqVal,      connectorDirOut, connectorTypeControl, {{ -3,  -38}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 145 Val
+    {moduleTypeSeqVal,      connectorDirOut, connectorTypeLogic,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 145 Trig
 
     // 146 SeqLev
-    {moduleTypeSeqLev,      connectorDirIn,  connectorTypeLogic,   {{  3,  -31}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Clock",         labelLocUp   },    // 145 Clk
-    {moduleTypeSeqLev,      connectorDirIn,  connectorTypeLogic,   {{  3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Reset",         labelLocUp   },    // 145 Rst
-    {moduleTypeSeqLev,      connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Loop",          labelLocUp   },    // 145 Lp
-    {moduleTypeSeqLev,      connectorDirIn,  connectorTypeLogic,   {{-14,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "Park",          labelLocRight},    // 145 Park
-    {moduleTypeSeqLev,      connectorDirIn,  connectorTypeControl, {{ 14,  -38}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight},    // 145 Val
-    {moduleTypeSeqLev,      connectorDirIn,  connectorTypeLogic,   {{ 14,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight},    // 145 Trig1
-    {moduleTypeSeqLev,      connectorDirOut, connectorTypeLogic,   {{ -3,  -60}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Link",          labelLocUp   },    // 145 Link
-    {moduleTypeSeqLev,      connectorDirOut, connectorTypeControl, {{ -3,  -38}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocLeft },    // 145 Val
-    {moduleTypeSeqLev,      connectorDirOut, connectorTypeLogic,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocLeft },    // 145 Trig
+    {moduleTypeSeqLev,      connectorDirIn,  connectorTypeLogic,   {{  3,  -31}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Clock"},    // 145 Clk
+    {moduleTypeSeqLev,      connectorDirIn,  connectorTypeLogic,   {{  3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Reset"},    // 145 Rst
+    {moduleTypeSeqLev,      connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Loop"},    // 145 Lp
+    {moduleTypeSeqLev,      connectorDirIn,  connectorTypeLogic,   {{-14,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "Park"},    // 145 Park
+    {moduleTypeSeqLev,      connectorDirIn,  connectorTypeControl, {{ 14,  -38}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 145 Val
+    {moduleTypeSeqLev,      connectorDirIn,  connectorTypeLogic,   {{ 14,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 145 Trig1
+    {moduleTypeSeqLev,      connectorDirOut, connectorTypeLogic,   {{ -3,  -60}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Link"},    // 145 Link
+    {moduleTypeSeqLev,      connectorDirOut, connectorTypeControl, {{ -3,  -38}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 145 Val
+    {moduleTypeSeqLev,      connectorDirOut, connectorTypeLogic,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 145 Trig
 
     // 147 CtrRcv
-    {moduleTypeCtrlRcv,     connectorDirOut, connectorTypeLogic,   {{ 80,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rcv",           labelLocUp   },        // 147 Rcv
-    {moduleTypeCtrlRcv,     connectorDirOut, connectorTypeControl, {{ 92,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Val",           labelLocUp   },        // 147 Value
+    {moduleTypeCtrlRcv,     connectorDirOut, connectorTypeLogic,   {{ 80,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rcv"},        // 147 Rcv
+    {moduleTypeCtrlRcv,     connectorDirOut, connectorTypeControl, {{ 92,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Val"},        // 147 Value
     // 148 NoteRcv
-    {moduleTypeNoteRcv,     connectorDirOut, connectorTypeLogic,   {{ 74,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rcv",           labelLocUp   },        // 148 Rcv
-    {moduleTypeNoteRcv,     connectorDirOut, connectorTypeControl, {{ 81,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Vel",           labelLocUp   },        // 148 Vel
-    {moduleTypeNoteRcv,     connectorDirOut, connectorTypeControl, {{ 88,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "RVel",          labelLocUp   },        // 148 Release vel
+    {moduleTypeNoteRcv,     connectorDirOut, connectorTypeLogic,   {{ 74,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rcv"},        // 148 Rcv
+    {moduleTypeNoteRcv,     connectorDirOut, connectorTypeControl, {{ 81,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Vel"},        // 148 Vel
+    {moduleTypeNoteRcv,     connectorDirOut, connectorTypeControl, {{ 88,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "RVel"},        // 148 Release vel
     // 149 NoteZone
     // 150 Compress
-    {moduleTypeCompress,    connectorDirIn,  connectorTypeAudio,   {{-10,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   },        // 150
-    {moduleTypeCompress,    connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   },
-    {moduleTypeCompress,    connectorDirIn,  connectorTypeAudio,   {{  3,    7}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     NULL,            labelLocUp   },
-    {moduleTypeCompress,    connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },
-    {moduleTypeCompress,    connectorDirOut, connectorTypeAudio,   {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },
+    {moduleTypeCompress,    connectorDirIn,  connectorTypeAudio,   {{-10,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},        // 150
+    {moduleTypeCompress,    connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},
+    {moduleTypeCompress,    connectorDirIn,  connectorTypeAudio,   {{  3,    7}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     NULL},
+    {moduleTypeCompress,    connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},
+    {moduleTypeCompress,    connectorDirOut, connectorTypeAudio,   {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},
 
     // 151 Unknown
     // 152 KeyQuant
-    {moduleTypeKeyQuant,    connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocRight},        // 152 In
-    {moduleTypeKeyQuant,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocRight},        // 152 Out
+    {moduleTypeKeyQuant,    connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},        // 152 In
+    {moduleTypeKeyQuant,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},        // 152 Out
     // 153 Unknown
     // 154 SeqCtr
-    {moduleTypeSeqCtr,      connectorDirIn,  connectorTypeControl, {{  3,  -40}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl",          labelLocUp   },    // 154 Ctrl
-    {moduleTypeSeqCtr,      connectorDirIn,  connectorTypeControl, {{ 14,  -40}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight},    // 154 Val
-    {moduleTypeSeqCtr,      connectorDirIn,  connectorTypeLogic,   {{ 14,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight},    // 154 Trig
-    {moduleTypeSeqCtr,      connectorDirOut, connectorTypeControl, {{ -3,  -40}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocLeft },    // 154 Val
-    {moduleTypeSeqCtr,      connectorDirOut, connectorTypeLogic,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocLeft },    // 154 Trig
+    {moduleTypeSeqCtr,      connectorDirIn,  connectorTypeControl, {{  3,  -40}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl"},    // 154 Ctrl
+    {moduleTypeSeqCtr,      connectorDirIn,  connectorTypeControl, {{ 14,  -40}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 154 Val
+    {moduleTypeSeqCtr,      connectorDirIn,  connectorTypeLogic,   {{ 14,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 154 Trig
+    {moduleTypeSeqCtr,      connectorDirOut, connectorTypeControl, {{ -3,  -40}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 154 Val
+    {moduleTypeSeqCtr,      connectorDirOut, connectorTypeLogic,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 154 Trig
     // 155 Unknown
     // 156 NoteDet
-    {moduleTypeNoteDet,     connectorDirOut, connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Gate",          labelLocUp   },   // 156 Gate
-    {moduleTypeNoteDet,     connectorDirOut, connectorTypeControl, {{ 20,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Vel",           labelLocUp   },   // 156 Vel
-    {moduleTypeNoteDet,     connectorDirOut, connectorTypeControl, {{ 37,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "RVel",          labelLocUp   },   // 156 Release vel
+    {moduleTypeNoteDet,     connectorDirOut, connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Gate"},   // 156 Gate
+    {moduleTypeNoteDet,     connectorDirOut, connectorTypeControl, {{ 20,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Vel"},   // 156 Vel
+    {moduleTypeNoteDet,     connectorDirOut, connectorTypeControl, {{ 37,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "RVel"},   // 156 Release vel
     // 157 LevConv
-    {moduleTypeLevConv,     connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   },   // 157 In
-    {moduleTypeLevConv,     connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },   // 157 Out
+    {moduleTypeLevConv,     connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},   // 157 In
+    {moduleTypeLevConv,     connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},   // 157 Out
     // 158 Glide
-    {moduleTypeGlide,       connectorDirIn,  connectorTypeControl, {{ 80,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },   // 139 In
-    {moduleTypeGlide,       connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Glide on",      labelLocRight},   // 158 Glide On
-    {moduleTypeGlide,       connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },   // 139 Out
+    {moduleTypeGlide,       connectorDirIn,  connectorTypeControl, {{ 80,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},   // 139 In
+    {moduleTypeGlide,       connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Glide on"},   // 158 Glide On
+    {moduleTypeGlide,       connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},   // 139 Out
     // 159 CompSig
-    {moduleTypeCompSig,     connectorDirIn,  connectorTypeControl, {{-17,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "A",             labelLocLeft },   // 159 A
-    {moduleTypeCompSig,     connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "B",             labelLocLeft },   // 159 B
-    {moduleTypeCompSig,     connectorDirOut, connectorTypeLogic,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "A>=B",          labelLocLeft },   // 159 Cmp
+    {moduleTypeCompSig,     connectorDirIn,  connectorTypeControl, {{-17,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "A"},   // 159 A
+    {moduleTypeCompSig,     connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "B"},   // 159 B
+    {moduleTypeCompSig,     connectorDirOut, connectorTypeLogic,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "A>=B"},   // 159 Cmp
     // 160 ZeroCnt
-    {moduleTypeZeroCnt,     connectorDirIn,  connectorTypeControl, {{ 80,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },   // 160 In
-    {moduleTypeZeroCnt,     connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },   // 160 Out
+    {moduleTypeZeroCnt,     connectorDirIn,  connectorTypeControl, {{ 80,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},   // 160 In
+    {moduleTypeZeroCnt,     connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},   // 160 Out
     // 161 MixFader
-    {moduleTypeMixFader,    connectorDirIn,  connectorTypeAudio,   {{  8,   19}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "1",             labelLocUp   },   // 161 In1
-    {moduleTypeMixFader,    connectorDirIn,  connectorTypeAudio,   {{ 18,   19}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "2",             labelLocUp   },   // 161 In2
-    {moduleTypeMixFader,    connectorDirIn,  connectorTypeAudio,   {{ 28,   19}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "3",             labelLocUp   },   // 161 In3
-    {moduleTypeMixFader,    connectorDirIn,  connectorTypeAudio,   {{ 38,   19}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "4",             labelLocUp   },   // 161 In4
-    {moduleTypeMixFader,    connectorDirIn,  connectorTypeAudio,   {{ 48,   19}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "5",             labelLocUp   },   // 161 In5
-    {moduleTypeMixFader,    connectorDirIn,  connectorTypeAudio,   {{ 58,   19}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "6",             labelLocUp   },   // 161 In6
-    {moduleTypeMixFader,    connectorDirIn,  connectorTypeAudio,   {{ 68,   19}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "7",             labelLocUp   },   // 161 In7
-    {moduleTypeMixFader,    connectorDirIn,  connectorTypeAudio,   {{ 78,   19}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "8",             labelLocUp   },   // 161 In8
-    {moduleTypeMixFader,    connectorDirIn,  connectorTypeAudio,   {{ -3,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "Chain",         labelLocLeft },   // 161 Chain
-    {moduleTypeMixFader,    connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },   // 161 Out
+    {moduleTypeMixFader,    connectorDirIn,  connectorTypeAudio,   {{  8,   19}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "1"},   // 161 In1
+    {moduleTypeMixFader,    connectorDirIn,  connectorTypeAudio,   {{ 18,   19}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "2"},   // 161 In2
+    {moduleTypeMixFader,    connectorDirIn,  connectorTypeAudio,   {{ 28,   19}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "3"},   // 161 In3
+    {moduleTypeMixFader,    connectorDirIn,  connectorTypeAudio,   {{ 38,   19}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "4"},   // 161 In4
+    {moduleTypeMixFader,    connectorDirIn,  connectorTypeAudio,   {{ 48,   19}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "5"},   // 161 In5
+    {moduleTypeMixFader,    connectorDirIn,  connectorTypeAudio,   {{ 58,   19}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "6"},   // 161 In6
+    {moduleTypeMixFader,    connectorDirIn,  connectorTypeAudio,   {{ 68,   19}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "7"},   // 161 In7
+    {moduleTypeMixFader,    connectorDirIn,  connectorTypeAudio,   {{ 78,   19}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "8"},   // 161 In8
+    {moduleTypeMixFader,    connectorDirIn,  connectorTypeAudio,   {{ -3,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "Chain"},   // 161 Chain
+    {moduleTypeMixFader,    connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},   // 161 Out
     // 162 FltComb
-    {moduleTypeFltComb,     connectorDirIn,  connectorTypeAudio,   {{ -3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },   // 162 In
-    {moduleTypeFltComb,     connectorDirIn,  connectorTypeControl, {{  3,  -12}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },   // 162 Pitch
-    {moduleTypeFltComb,     connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },   // 162 PitchVar
-    {moduleTypeFltComb,     connectorDirIn,  connectorTypeControl, {{ 55,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },   // 162 FM
-    {moduleTypeFltComb,     connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },   // 162 Out
+    {moduleTypeFltComb,     connectorDirIn,  connectorTypeAudio,   {{ -3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},   // 162 In
+    {moduleTypeFltComb,     connectorDirIn,  connectorTypeControl, {{  3,  -12}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},   // 162 Pitch
+    {moduleTypeFltComb,     connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},   // 162 PitchVar
+    {moduleTypeFltComb,     connectorDirIn,  connectorTypeControl, {{ 55,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},   // 162 FM
+    {moduleTypeFltComb,     connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},   // 162 Out
     // 163 OscShpA
-    {moduleTypeOscShpA,     connectorDirIn,  connectorTypeControl, {{  3,  -18}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },   // 163 Pitch
-    {moduleTypeOscShpA,     connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--",            labelLocRight},   // 163 PitchVar
-    {moduleTypeOscShpA,     connectorDirIn,  connectorTypeAudio,   {{  3,    7}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Sync",          labelLocRight},   // 163 Sync
-    {moduleTypeOscShpA,     connectorDirIn,  connectorTypeAudio,   {{ 55,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight},   // FM
-    {moduleTypeOscShpA,     connectorDirIn,  connectorTypeAudio,   {{ 73,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight},   // 163 Shape
-    {moduleTypeOscShpA,     connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },   // Out
+    {moduleTypeOscShpA,     connectorDirIn,  connectorTypeControl, {{  3,  -18}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},   // 163 Pitch
+    {moduleTypeOscShpA,     connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--"},   // 163 PitchVar
+    {moduleTypeOscShpA,     connectorDirIn,  connectorTypeAudio,   {{  3,    7}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Sync"},   // 163 Sync
+    {moduleTypeOscShpA,     connectorDirIn,  connectorTypeAudio,   {{ 55,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"},   // FM
+    {moduleTypeOscShpA,     connectorDirIn,  connectorTypeAudio,   {{ 73,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"},   // 163 Shape
+    {moduleTypeOscShpA,     connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},   // Out
     // 164 OscDual
-    {moduleTypeOscDual,     connectorDirIn,  connectorTypeControl, {{  3,  -18}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight},   // 164 Pitch
-    {moduleTypeOscDual,     connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--",            labelLocRight},   // 164 PitchVar
-    {moduleTypeOscDual,     connectorDirIn,  connectorTypeAudio,   {{  3,    7}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Sync",          labelLocRight},   // 164 Sync
-    {moduleTypeOscDual,     connectorDirIn,  connectorTypeAudio,   {{ 33, 15.5}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "-",             labelLocRight},   // 164 PW
-    {moduleTypeOscDual,     connectorDirIn,  connectorTypeAudio,   {{ 33, 30.5}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "-",             labelLocRight},   // 164 Phase
-    {moduleTypeOscDual,     connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },   // 164 Out
+    {moduleTypeOscDual,     connectorDirIn,  connectorTypeControl, {{  3,  -18}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},   // 164 Pitch
+    {moduleTypeOscDual,     connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--"},   // 164 PitchVar
+    {moduleTypeOscDual,     connectorDirIn,  connectorTypeAudio,   {{  3,    7}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Sync"},   // 164 Sync
+    {moduleTypeOscDual,     connectorDirIn,  connectorTypeAudio,   {{ 33, 15.5}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "-"},   // 164 PW
+    {moduleTypeOscDual,     connectorDirIn,  connectorTypeAudio,   {{ 33, 30.5}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "-"},   // 164 Phase
+    {moduleTypeOscDual,     connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},   // 164 Out
     // 165 DXRouter
-    {moduleTypeDXRouter,    connectorDirIn,  connectorTypeAudio,   {{  5,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1",             labelLocLeft },   // 164 In1
-    {moduleTypeDXRouter,    connectorDirOut, connectorTypeAudio,   {{ 11,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocLeft },   // 164 Out1
-    {moduleTypeDXRouter,    connectorDirIn,  connectorTypeAudio,   {{ 19,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2",             labelLocLeft },   // 164 In2
-    {moduleTypeDXRouter,    connectorDirOut, connectorTypeAudio,   {{ 25,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocLeft },   // 164 Out2
-    {moduleTypeDXRouter,    connectorDirIn,  connectorTypeAudio,   {{ 33,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "3",             labelLocLeft },   // 164 In3
-    {moduleTypeDXRouter,    connectorDirOut, connectorTypeAudio,   {{ 39,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocLeft },   // 164 Out3
-    {moduleTypeDXRouter,    connectorDirIn,  connectorTypeAudio,   {{ 47,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "4",             labelLocLeft },   // 164 In4
-    {moduleTypeDXRouter,    connectorDirOut, connectorTypeAudio,   {{ 53,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocLeft },   // 164 Out4
-    {moduleTypeDXRouter,    connectorDirIn,  connectorTypeAudio,   {{ 61,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "5",             labelLocLeft },   // 164 In5
-    {moduleTypeDXRouter,    connectorDirOut, connectorTypeAudio,   {{ 67,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocLeft },   // 164 Out5
-    {moduleTypeDXRouter,    connectorDirIn,  connectorTypeAudio,   {{ 75,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "6",             labelLocLeft },   // 164 In6
-    {moduleTypeDXRouter,    connectorDirOut, connectorTypeAudio,   {{ 81,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocLeft },   // 164 Out6
-    {moduleTypeDXRouter,    connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },   // 164 Out
+    {moduleTypeDXRouter,    connectorDirIn,  connectorTypeAudio,   {{  5,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1"},   // 164 In1
+    {moduleTypeDXRouter,    connectorDirOut, connectorTypeAudio,   {{ 11,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},   // 164 Out1
+    {moduleTypeDXRouter,    connectorDirIn,  connectorTypeAudio,   {{ 19,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2"},   // 164 In2
+    {moduleTypeDXRouter,    connectorDirOut, connectorTypeAudio,   {{ 25,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},   // 164 Out2
+    {moduleTypeDXRouter,    connectorDirIn,  connectorTypeAudio,   {{ 33,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "3"},   // 164 In3
+    {moduleTypeDXRouter,    connectorDirOut, connectorTypeAudio,   {{ 39,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},   // 164 Out3
+    {moduleTypeDXRouter,    connectorDirIn,  connectorTypeAudio,   {{ 47,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "4"},   // 164 In4
+    {moduleTypeDXRouter,    connectorDirOut, connectorTypeAudio,   {{ 53,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},   // 164 Out4
+    {moduleTypeDXRouter,    connectorDirIn,  connectorTypeAudio,   {{ 61,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "5"},   // 164 In5
+    {moduleTypeDXRouter,    connectorDirOut, connectorTypeAudio,   {{ 67,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},   // 164 Out5
+    {moduleTypeDXRouter,    connectorDirIn,  connectorTypeAudio,   {{ 75,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "6"},   // 164 In6
+    {moduleTypeDXRouter,    connectorDirOut, connectorTypeAudio,   {{ 81,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},   // 164 Out6
+    {moduleTypeDXRouter,    connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},   // 164 Out
     // 166 Unknown
     // 167 PShift
-    {moduleTypePShift,      connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   },    // 167 In - input 0 on the G2 (2026-10-25)
-    {moduleTypePShift,      connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--",            labelLocRight},    // 167 PitchVar
-    {moduleTypePShift,      connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 167 Out
+    {moduleTypePShift,      connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},    // 167 In - input 0 on the G2 (2026-10-25)
+    {moduleTypePShift,      connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--"},    // 167 PitchVar
+    {moduleTypePShift,      connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 167 Out
     // 168 Unknown
     // 169 ModAHD
-    {moduleTypeModAHD,      connectorDirIn,  connectorTypeLogic,   {{  3,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Trig",          labelLocUp   },    // 169 Trig
-    {moduleTypeModAHD,      connectorDirIn,  connectorTypeControl, {{ 20,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },    // 169 Attack M
-    {moduleTypeModAHD,      connectorDirIn,  connectorTypeControl, {{ 40,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },    // 169 Hold M
-    {moduleTypeModAHD,      connectorDirIn,  connectorTypeControl, {{ 60,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },    // 169 Delay M
-    {moduleTypeModAHD,      connectorDirIn,  connectorTypeControl, {{ -3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 169 In
-    {moduleTypeModAHD,      connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },    // 169 AM
-    {moduleTypeModAHD,      connectorDirOut, connectorTypeControl, {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Env",           labelLocLeft },    // 169 Env
-    {moduleTypeModAHD,      connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 169 Out
+    {moduleTypeModAHD,      connectorDirIn,  connectorTypeLogic,   {{  3,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Trig"},    // 169 Trig
+    {moduleTypeModAHD,      connectorDirIn,  connectorTypeControl, {{ 20,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 169 Attack M
+    {moduleTypeModAHD,      connectorDirIn,  connectorTypeControl, {{ 40,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 169 Hold M
+    {moduleTypeModAHD,      connectorDirIn,  connectorTypeControl, {{ 60,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 169 Delay M
+    {moduleTypeModAHD,      connectorDirIn,  connectorTypeControl, {{ -3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 169 In
+    {moduleTypeModAHD,      connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 169 AM
+    {moduleTypeModAHD,      connectorDirOut, connectorTypeControl, {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Env"},    // 169 Env
+    {moduleTypeModAHD,      connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 169 Out
     // 170 2-In
-    {moduleType2toIn,       connectorDirOut, connectorTypeAudio,   {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 170 OutL
-    {moduleType2toIn,       connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 170 OutR
+    {moduleType2toIn,       connectorDirOut, connectorTypeAudio,   {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 170 OutL
+    {moduleType2toIn,       connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 170 OutR
     // 171 4-In
-    {moduleType4toIn,       connectorDirOut, connectorTypeAudio,   {{-24,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "1",             labelLocUp   },    // 170 Out1
-    {moduleType4toIn,       connectorDirOut, connectorTypeAudio,   {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "2",             labelLocUp   },    // 170 Out2
-    {moduleType4toIn,       connectorDirOut, connectorTypeAudio,   {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "3",             labelLocUp   },    // 170 Out3
-    {moduleType4toIn,       connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "4",             labelLocUp   },    // 170 Out4
+    {moduleType4toIn,       connectorDirOut, connectorTypeAudio,   {{-24,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "1"},    // 170 Out1
+    {moduleType4toIn,       connectorDirOut, connectorTypeAudio,   {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "2"},    // 170 Out2
+    {moduleType4toIn,       connectorDirOut, connectorTypeAudio,   {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "3"},    // 170 Out3
+    {moduleType4toIn,       connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "4"},    // 170 Out4
     // 172 DlySingleA
-    {moduleTypeDlySingleA,  connectorDirIn,  connectorTypeAudio,   {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 172 In
-    {moduleTypeDlySingleA,  connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 172 Out
+    {moduleTypeDlySingleA,  connectorDirIn,  connectorTypeAudio,   {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 172 In
+    {moduleTypeDlySingleA,  connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 172 Out
     // 173 DlySingleB
-    {moduleTypeDlySingleB,  connectorDirIn,  connectorTypeAudio,   {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 173 In
-    {moduleTypeDlySingleB,  connectorDirIn,  connectorTypeAudio,   {{ 33,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },    // 173 Mod
-    {moduleTypeDlySingleB,  connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 173 Out
+    {moduleTypeDlySingleB,  connectorDirIn,  connectorTypeAudio,   {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 173 In
+    {moduleTypeDlySingleB,  connectorDirIn,  connectorTypeAudio,   {{ 33,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},    // 173 Mod
+    {moduleTypeDlySingleB,  connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 173 Out
     // 174 DelayDual
-    {moduleTypeDelayDual,   connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   },    // 174 In
-    {moduleTypeDelayDual,   connectorDirIn,  connectorTypeAudio,   {{ 12,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight},    // 174 Time Mod 1
-    {moduleTypeDelayDual,   connectorDirIn,  connectorTypeAudio,   {{ 46,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight},    // 174 Time Mod 2
-    {moduleTypeDelayDual,   connectorDirOut, connectorTypeAudio,   {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 174 Out1
-    {moduleTypeDelayDual,   connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 174 Out2
+    {moduleTypeDelayDual,   connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},    // 174 In
+    {moduleTypeDelayDual,   connectorDirIn,  connectorTypeAudio,   {{ 12,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"},    // 174 Time Mod 1
+    {moduleTypeDelayDual,   connectorDirIn,  connectorTypeAudio,   {{ 46,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"},    // 174 Time Mod 2
+    {moduleTypeDelayDual,   connectorDirOut, connectorTypeAudio,   {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 174 Out1
+    {moduleTypeDelayDual,   connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 174 Out2
     // 175 DelayQuad
-    {moduleTypeDelayQuad,   connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL /* In */,   labelLocLeft },    // 174 In
-    {moduleTypeDelayQuad,   connectorDirIn,  connectorTypeAudio,   {{ 12,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight},    // 175 Time1
-    {moduleTypeDelayQuad,   connectorDirIn,  connectorTypeAudio,   {{ 29,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight},    // 175 Time2
-    {moduleTypeDelayQuad,   connectorDirIn,  connectorTypeAudio,   {{ 46,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight},    // 175 Time3
-    {moduleTypeDelayQuad,   connectorDirIn,  connectorTypeAudio,   {{ 63,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight},    // 175 Time4
-    {moduleTypeDelayQuad,   connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL /* Main */, labelLocUp   },    // 175 Out Main
-    {moduleTypeDelayQuad,   connectorDirOut, connectorTypeAudio,   {{ 28,   26}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     NULL,            labelLocUp   },    // 175 Out1
-    {moduleTypeDelayQuad,   connectorDirOut, connectorTypeAudio,   {{ 45,   26}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     NULL,            labelLocUp   },    // 175 Out2
-    {moduleTypeDelayQuad,   connectorDirOut, connectorTypeAudio,   {{ 62,   26}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     NULL,            labelLocUp   },    // 175 Out3
-    {moduleTypeDelayQuad,   connectorDirOut, connectorTypeAudio,   {{ 79,   26}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     NULL,            labelLocUp   },    // 175 Out4
+    {moduleTypeDelayQuad,   connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL /* In */},    // 174 In
+    {moduleTypeDelayQuad,   connectorDirIn,  connectorTypeAudio,   {{ 12,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"},    // 175 Time1
+    {moduleTypeDelayQuad,   connectorDirIn,  connectorTypeAudio,   {{ 29,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"},    // 175 Time2
+    {moduleTypeDelayQuad,   connectorDirIn,  connectorTypeAudio,   {{ 46,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"},    // 175 Time3
+    {moduleTypeDelayQuad,   connectorDirIn,  connectorTypeAudio,   {{ 63,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"},    // 175 Time4
+    {moduleTypeDelayQuad,   connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL /* Main */},    // 175 Out Main
+    {moduleTypeDelayQuad,   connectorDirOut, connectorTypeAudio,   {{ 28,   26}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     NULL},    // 175 Out1
+    {moduleTypeDelayQuad,   connectorDirOut, connectorTypeAudio,   {{ 45,   26}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     NULL},    // 175 Out2
+    {moduleTypeDelayQuad,   connectorDirOut, connectorTypeAudio,   {{ 62,   26}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     NULL},    // 175 Out3
+    {moduleTypeDelayQuad,   connectorDirOut, connectorTypeAudio,   {{ 79,   26}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     NULL},    // 175 Out4
     // 176 DelayA
-    {moduleTypeDelayA,      connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   },    // 177
-    {moduleTypeDelayA,      connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },
+    {moduleTypeDelayA,      connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},    // 177
+    {moduleTypeDelayA,      connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},
     // 177 DelayB
-    {moduleTypeDelayB,      connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   },    // 177
-    {moduleTypeDelayB,      connectorDirIn,  connectorTypeControl, {{ 29,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight},    // 169 E
-    {moduleTypeDelayB,      connectorDirIn,  connectorTypeControl, {{ 63,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight},    // 169 E
-    {moduleTypeDelayB,      connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },
+    {moduleTypeDelayB,      connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},    // 177
+    {moduleTypeDelayB,      connectorDirIn,  connectorTypeControl, {{ 29,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"},    // 169 E
+    {moduleTypeDelayB,      connectorDirIn,  connectorTypeControl, {{ 63,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"},    // 169 E
+    {moduleTypeDelayB,      connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},
     // 178 DlyClock
-    {moduleTypeDlyClock,    connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocLeft },  // 178 In
-    {moduleTypeDlyClock,    connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Clk",           labelLocRight},  // 178 Clk
-    {moduleTypeDlyClock,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },  // 178 Out
+    {moduleTypeDlyClock,    connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},  // 178 In
+    {moduleTypeDlyClock,    connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Clk"},  // 178 Clk
+    {moduleTypeDlyClock,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},  // 178 Out
     // 179 DlyShiftReg
-    {moduleTypeDlyShiftReg, connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocLeft },  // 179 In
-    {moduleTypeDlyShiftReg, connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Clk",           labelLocRight},  // 179 Clk
-    {moduleTypeDlyShiftReg, connectorDirOut, connectorTypeControl, {{-59,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "1",             labelLocUp   },  // 179 Out1
-    {moduleTypeDlyShiftReg, connectorDirOut, connectorTypeControl, {{-51,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "2",             labelLocUp   },  // 179 Out2
-    {moduleTypeDlyShiftReg, connectorDirOut, connectorTypeControl, {{-43,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "3",             labelLocUp   },  // 179 Out3
-    {moduleTypeDlyShiftReg, connectorDirOut, connectorTypeControl, {{-35,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "4",             labelLocUp   },  // 179 Out4
-    {moduleTypeDlyShiftReg, connectorDirOut, connectorTypeControl, {{-27,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "5",             labelLocUp   },  // 179 Out5
-    {moduleTypeDlyShiftReg, connectorDirOut, connectorTypeControl, {{-19,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "6",             labelLocUp   },  // 179 Out6
-    {moduleTypeDlyShiftReg, connectorDirOut, connectorTypeControl, {{-11,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "7",             labelLocUp   },  // 179 Out7
-    {moduleTypeDlyShiftReg, connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "8",             labelLocUp   },  // 179 Out8
+    {moduleTypeDlyShiftReg, connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},  // 179 In
+    {moduleTypeDlyShiftReg, connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Clk"},  // 179 Clk
+    {moduleTypeDlyShiftReg, connectorDirOut, connectorTypeControl, {{-59,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "1"},  // 179 Out1
+    {moduleTypeDlyShiftReg, connectorDirOut, connectorTypeControl, {{-51,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "2"},  // 179 Out2
+    {moduleTypeDlyShiftReg, connectorDirOut, connectorTypeControl, {{-43,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "3"},  // 179 Out3
+    {moduleTypeDlyShiftReg, connectorDirOut, connectorTypeControl, {{-35,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "4"},  // 179 Out4
+    {moduleTypeDlyShiftReg, connectorDirOut, connectorTypeControl, {{-27,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "5"},  // 179 Out5
+    {moduleTypeDlyShiftReg, connectorDirOut, connectorTypeControl, {{-19,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "6"},  // 179 Out6
+    {moduleTypeDlyShiftReg, connectorDirOut, connectorTypeControl, {{-11,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "7"},  // 179 Out7
+    {moduleTypeDlyShiftReg, connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "8"},  // 179 Out8
     // 180 Operator
-    {moduleTypeOperator,    connectorDirIn,  connectorTypeControl, {{  3,   31}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Freq",          labelLocUp   },  // 180 Freq
-    {moduleTypeOperator,    connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   },  // 180 FM
-    {moduleTypeOperator,    connectorDirIn,  connectorTypeLogic,   {{  3,   45}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Gate",          labelLocUp   },  // 180 Gate
-    {moduleTypeOperator,    connectorDirIn,  connectorTypeControl, {{  3,   57}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Note",          labelLocUp   },  // 180 Note
-    {moduleTypeOperator,    connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--",            labelLocRight},  // 180 Amod
-    {moduleTypeOperator,    connectorDirIn,  connectorTypeControl, {{  3,   69}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Vel",           labelLocUp   },  // 180 Vel
-    {moduleTypeOperator,    connectorDirIn,  connectorTypeControl, {{  3,   19}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Pitch",         labelLocUp   },  // 180 Pitch
-    {moduleTypeOperator,    connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },  // 180 Out
+    {moduleTypeOperator,    connectorDirIn,  connectorTypeControl, {{  3,   31}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Freq"},  // 180 Freq
+    {moduleTypeOperator,    connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},  // 180 FM
+    {moduleTypeOperator,    connectorDirIn,  connectorTypeLogic,   {{  3,   45}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Gate"},  // 180 Gate
+    {moduleTypeOperator,    connectorDirIn,  connectorTypeControl, {{  3,   57}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Note"},  // 180 Note
+    {moduleTypeOperator,    connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--"},  // 180 Amod
+    {moduleTypeOperator,    connectorDirIn,  connectorTypeControl, {{  3,   69}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Vel"},  // 180 Vel
+    {moduleTypeOperator,    connectorDirIn,  connectorTypeControl, {{  3,   19}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Pitch"},  // 180 Pitch
+    {moduleTypeOperator,    connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},  // 180 Out
     // 181 DlyEight
-    {moduleTypeDlyEight,    connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   },  // 181 In
-    {moduleTypeDlyEight,    connectorDirOut, connectorTypeAudio,   {{-59,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "1",             labelLocUp   },  // 181 Out1
-    {moduleTypeDlyEight,    connectorDirOut, connectorTypeAudio,   {{-51,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "2",             labelLocUp   },  // 181 Out2
-    {moduleTypeDlyEight,    connectorDirOut, connectorTypeAudio,   {{-43,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "3",             labelLocUp   },  // 181 Out3
-    {moduleTypeDlyEight,    connectorDirOut, connectorTypeAudio,   {{-35,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "4",             labelLocUp   },  // 181 Out4
-    {moduleTypeDlyEight,    connectorDirOut, connectorTypeAudio,   {{-27,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "5",             labelLocUp   },  // 181 Out5
-    {moduleTypeDlyEight,    connectorDirOut, connectorTypeAudio,   {{-19,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "6",             labelLocUp   },  // 181 Out6
-    {moduleTypeDlyEight,    connectorDirOut, connectorTypeAudio,   {{-11,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "7",             labelLocUp   },  // 181 Out7
-    {moduleTypeDlyEight,    connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "8",             labelLocUp   },  // 181 Out8
+    {moduleTypeDlyEight,    connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},  // 181 In
+    {moduleTypeDlyEight,    connectorDirOut, connectorTypeAudio,   {{-59,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "1"},  // 181 Out1
+    {moduleTypeDlyEight,    connectorDirOut, connectorTypeAudio,   {{-51,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "2"},  // 181 Out2
+    {moduleTypeDlyEight,    connectorDirOut, connectorTypeAudio,   {{-43,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "3"},  // 181 Out3
+    {moduleTypeDlyEight,    connectorDirOut, connectorTypeAudio,   {{-35,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "4"},  // 181 Out4
+    {moduleTypeDlyEight,    connectorDirOut, connectorTypeAudio,   {{-27,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "5"},  // 181 Out5
+    {moduleTypeDlyEight,    connectorDirOut, connectorTypeAudio,   {{-19,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "6"},  // 181 Out6
+    {moduleTypeDlyEight,    connectorDirOut, connectorTypeAudio,   {{-11,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "7"},  // 181 Out7
+    {moduleTypeDlyEight,    connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "8"},  // 181 Out8
     // 182 DlyStereo
-    {moduleTypeDlyStereo,   connectorDirIn,  connectorTypeAudio,   {{ -3,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   },  // 181 In
-    {moduleTypeDlyStereo,   connectorDirOut, connectorTypeAudio,   {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocLeft },  // 181 Out1
-    {moduleTypeDlyStereo,   connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocLeft },  // 181 Out2
+    {moduleTypeDlyStereo,   connectorDirIn,  connectorTypeAudio,   {{ -3,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},  // 181 In
+    {moduleTypeDlyStereo,   connectorDirOut, connectorTypeAudio,   {{-10,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},  // 181 Out1
+    {moduleTypeDlyStereo,   connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},  // 181 Out2
     // 183 OscPM
-    {moduleTypeOscPM,       connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--",            labelLocRight},  // 9 OscC PitchVar
-    {moduleTypeOscPM,       connectorDirIn,  connectorTypeAudio,   {{ 59,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Sync",          labelLocUp   },  // Sync
-    {moduleTypeOscPM,       connectorDirIn,  connectorTypeAudio,   {{ 70,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight},  // Phase M
-    {moduleTypeOscPM,       connectorDirIn,  connectorTypeControl, {{  3,  -13}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight},  // Pitch
-    {moduleTypeOscPM,       connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },  // Out
+    {moduleTypeOscPM,       connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "--"},  // 9 OscC PitchVar
+    {moduleTypeOscPM,       connectorDirIn,  connectorTypeAudio,   {{ 59,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Sync"},  // Sync
+    {moduleTypeOscPM,       connectorDirIn,  connectorTypeAudio,   {{ 70,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"},  // Phase M
+    {moduleTypeOscPM,       connectorDirIn,  connectorTypeControl, {{  3,  -13}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},  // Pitch
+    {moduleTypeOscPM,       connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},  // Out
     // 184 Mix1-1A
-    {moduleTypeMix1to1A,    connectorDirIn,  connectorTypeControl, {{ -3,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocRight},  // 184 In
-    {moduleTypeMix1to1A,    connectorDirIn,  connectorTypeControl, {{  3,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Chain",         labelLocRight},  // 184 Chain
-    {moduleTypeMix1to1A,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocRight},  // 184 Out
+    {moduleTypeMix1to1A,    connectorDirIn,  connectorTypeControl, {{ -3,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},  // 184 In
+    {moduleTypeMix1to1A,    connectorDirIn,  connectorTypeControl, {{  3,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Chain"},  // 184 Chain
+    {moduleTypeMix1to1A,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},  // 184 Out
     // 185 Mix1-1S
-    {moduleTypeMix1to1S,    connectorDirIn,  connectorTypeControl, {{-12,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "L",             labelLocLeft },  // 185 InL
-    {moduleTypeMix1to1S,    connectorDirIn,  connectorTypeControl, {{ -3,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "R",             labelLocLeft },  // 185 InR
-    {moduleTypeMix1to1S,    connectorDirIn,  connectorTypeControl, {{  3,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "L",             labelLocRight},  // 185 Chain L
-    {moduleTypeMix1to1S,    connectorDirIn,  connectorTypeControl, {{ 12,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "R Chain",       labelLocRight},  // 185 Chain R
-    {moduleTypeMix1to1S,    connectorDirOut, connectorTypeControl, {{-12,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "L",             labelLocLeft },  // 185 Out L
-    {moduleTypeMix1to1S,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "R",             labelLocLeft },  // 185 Out R
+    {moduleTypeMix1to1S,    connectorDirIn,  connectorTypeControl, {{-14,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "L"},  // 185 InL
+    {moduleTypeMix1to1S,    connectorDirIn,  connectorTypeControl, {{ -3,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    "R"},  // 185 InR
+    {moduleTypeMix1to1S,    connectorDirIn,  connectorTypeControl, {{  3,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "L"},  // 185 Chain L
+    {moduleTypeMix1to1S,    connectorDirIn,  connectorTypeControl, {{ 13,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "R Chain"},  // 185 Chain R
+    {moduleTypeMix1to1S,    connectorDirOut, connectorTypeControl, {{-14,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "L"},  // 185 Out L
+    {moduleTypeMix1to1S,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "R"},  // 185 Out R
     // 186 Sw1-2M
-    {moduleTypeSw1to2M,     connectorDirIn,  connectorTypeControl, {{ 30,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },  // 186 In
-    {moduleTypeSw1to2M,     connectorDirOut, connectorTypeControl, {{ 60,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2",             labelLocLeft },  // 186 Out2
-    {moduleTypeSw1to2M,     connectorDirOut, connectorTypeControl, {{ 50,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1",             labelLocLeft },  // 186 Out1
-    {moduleTypeSw1to2M,     connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl",          labelLocUp   },  // 186 Ctrl
+    {moduleTypeSw1to2M,     connectorDirIn,  connectorTypeControl, {{ 30,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},  // 186 In
+    {moduleTypeSw1to2M,     connectorDirOut, connectorTypeControl, {{ 60,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2"},  // 186 Out2
+    {moduleTypeSw1to2M,     connectorDirOut, connectorTypeControl, {{ 50,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1"},  // 186 Out1
+    {moduleTypeSw1to2M,     connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl"},  // 186 Ctrl
     // 187 Sw2-1M
-    {moduleTypeSw2to1M,     connectorDirIn,  connectorTypeControl, {{ 30,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1",             labelLocLeft },  // 187 InOff
-    {moduleTypeSw2to1M,     connectorDirIn,  connectorTypeControl, {{ 50,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2",             labelLocLeft },  // 187 InOn
-    {moduleTypeSw2to1M,     connectorDirOut, connectorTypeControl, {{ 60,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocLeft },  // 187 Out
-    {moduleTypeSw2to1M,     connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl",          labelLocUp   },  // 187 Ctrl
+    {moduleTypeSw2to1M,     connectorDirIn,  connectorTypeControl, {{ 30,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1"},  // 187 InOff
+    {moduleTypeSw2to1M,     connectorDirIn,  connectorTypeControl, {{ 50,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2"},  // 187 InOn
+    {moduleTypeSw2to1M,     connectorDirOut, connectorTypeControl, {{ 60,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},  // 187 Out
+    {moduleTypeSw2to1M,     connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Ctrl"},  // 187 Ctrl
     // 188 ConstSwM
-    {moduleTypeConstSwM,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocLeft },  // 188 Out
+    {moduleTypeConstSwM,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},  // 188 Out
     // 189 NoiseGate
-    {moduleTypeNoiseGate,   connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   },  // 189 In
-    {moduleTypeNoiseGate,   connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },  // 189 In
-    {moduleTypeNoiseGate,   connectorDirOut, connectorTypeControl, {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Env",           labelLocLeft },  // 189 Env
+    {moduleTypeNoiseGate,   connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},  // 189 In
+    {moduleTypeNoiseGate,   connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},  // 189 In
+    {moduleTypeNoiseGate,   connectorDirOut, connectorTypeControl, {{-17,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Env"},  // 189 Env
     // 190 LfoB
-    {moduleTypeLfoB,        connectorDirIn,  connectorTypeControl, {{ 15,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rate",          labelLocUp   },  // 190 Rate
-    {moduleTypeLfoB,        connectorDirIn,  connectorTypeControl, {{ 22,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },  // 190 Ratevar
-    {moduleTypeLfoB,        connectorDirIn,  connectorTypeControl, {{  3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rst",           labelLocUp   },  // 190 Reset
-    {moduleTypeLfoB,        connectorDirIn,  connectorTypeControl, {{ 57,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,          labelLocUp   },  // 190 PhaseM
-    {moduleTypeLfoB,        connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },  // 190 Out
-    {moduleTypeLfoB,        connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   },  // 190 Sync
+    {moduleTypeLfoB,        connectorDirIn,  connectorTypeControl, {{ 15,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rate"},  // 190 Rate
+    {moduleTypeLfoB,        connectorDirIn,  connectorTypeControl, {{ 22,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},  // 190 Ratevar
+    {moduleTypeLfoB,        connectorDirIn,  connectorTypeControl, {{  3,  -17}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rst"},  // 190 Reset
+    {moduleTypeLfoB,        connectorDirIn,  connectorTypeControl, {{ 57,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},  // 190 PhaseM
+    {moduleTypeLfoB,        connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},  // 190 Out
+    {moduleTypeLfoB,        connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},  // 190 Sync
     // 191 Unknown
     // 192 Phaser
-    {moduleTypePhaser,      connectorDirIn,  connectorTypeAudio,   {{-18,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 192 In
-    {moduleTypePhaser,      connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 192 Out
+    {moduleTypePhaser,      connectorDirIn,  connectorTypeAudio,   {{-18,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 192 In
+    {moduleTypePhaser,      connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 192 Out
     // 193 Mix4-1A
-    {moduleTypeMix4to1A,    connectorDirIn,  connectorTypeControl, {{ 25,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1",             labelLocUp   },    // 193 In1
-    {moduleTypeMix4to1A,    connectorDirIn,  connectorTypeControl, {{ 40,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2",             labelLocUp   },    // 193 In2
-    {moduleTypeMix4to1A,    connectorDirIn,  connectorTypeControl, {{ 55,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "3",             labelLocUp   },    // 193 In3
-    {moduleTypeMix4to1A,    connectorDirIn,  connectorTypeControl, {{ 70,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "4",             labelLocUp   },    // 193 In4
-    {moduleTypeMix4to1A,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 193 Out
+    {moduleTypeMix4to1A,    connectorDirIn,  connectorTypeControl, {{ 25,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1"},    // 193 In1
+    {moduleTypeMix4to1A,    connectorDirIn,  connectorTypeControl, {{ 40,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2"},    // 193 In2
+    {moduleTypeMix4to1A,    connectorDirIn,  connectorTypeControl, {{ 55,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "3"},    // 193 In3
+    {moduleTypeMix4to1A,    connectorDirIn,  connectorTypeControl, {{ 70,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "4"},    // 193 In4
+    {moduleTypeMix4to1A,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 193 Out
     // 194 Mix2-1A
-    {moduleTypeMix2to1A,    connectorDirIn,  connectorTypeControl, {{ 32,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1",             labelLocUp   },    // 194 In1
-    {moduleTypeMix2to1A,    connectorDirIn,  connectorTypeControl, {{ 67,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2",             labelLocUp   },    // 194 In2
-    {moduleTypeMix2to1A,    connectorDirIn,  connectorTypeControl, {{  3,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Chain",         labelLocRight},    // 185 Chain L
-    {moduleTypeMix2to1A,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 194 Out
+    {moduleTypeMix2to1A,    connectorDirIn,  connectorTypeControl, {{ 32,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "1"},    // 194 In1
+    {moduleTypeMix2to1A,    connectorDirIn,  connectorTypeControl, {{ 67,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "2"},    // 194 In2
+    {moduleTypeMix2to1A,    connectorDirIn,  connectorTypeControl, {{  3,    6}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Chain"},    // 185 Chain L
+    {moduleTypeMix2to1A,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 194 Out
     // 195 ModAmt
-    {moduleTypeModAmt,      connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   },    // 194 In1
-    {moduleTypeModAmt,      connectorDirIn,  connectorTypeControl, {{ 37,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight},    // 194 In2
-    {moduleTypeModAmt,      connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },    // 194 Out
+    {moduleTypeModAmt,      connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL},    // 194 In1
+    {moduleTypeModAmt,      connectorDirIn,  connectorTypeControl, {{ 37,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"},    // 194 In2
+    {moduleTypeModAmt,      connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},    // 194 Out
 
     // 196 OscPerc
-    {moduleTypeOscPerc,     connectorDirIn,  connectorTypeControl, {{  3,  -13}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight},      // 196 Pitch
-    {moduleTypeOscPerc,     connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight},      // 196  PitchVar
-    {moduleTypeOscPerc,     connectorDirIn,  connectorTypeAudio,   {{  3,    7}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Trig",          labelLocRight},      // 196 Trig
-    {moduleTypeOscPerc,     connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },      // 196 Out
+    {moduleTypeOscPerc,     connectorDirIn,  connectorTypeControl, {{  3,  -13}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},      // 196 Pitch
+    {moduleTypeOscPerc,     connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL},      // 196  PitchVar
+    {moduleTypeOscPerc,     connectorDirIn,  connectorTypeAudio,   {{  3,    7}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopLeft,     "Trig"},      // 196 Trig
+    {moduleTypeOscPerc,     connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},      // 196 Out
 
     // 197 Status
-    {moduleTypeStatus,      connectorDirOut, connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Patch Active",  labelLocUp   }, // 197 Patch Active
-    {moduleTypeStatus,      connectorDirOut, connectorTypeLogic,   {{ 37,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Var. Active",   labelLocUp   }, // 197 Var Active
-    {moduleTypeStatus,      connectorDirOut, connectorTypeControl, {{ 71,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Voice No.",     labelLocUp   }, // 197 Voice No.
+    {moduleTypeStatus,      connectorDirOut, connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Patch Active"}, // 197 Patch Active
+    {moduleTypeStatus,      connectorDirOut, connectorTypeLogic,   {{ 37,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Var. Active"}, // 197 Var Active
+    {moduleTypeStatus,      connectorDirOut, connectorTypeControl, {{ 71,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Voice No."}, // 197 Voice No.
     // 198 PitchTrack
-    {moduleTypePitchTrack,  connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Input",         labelLocRight}, // 198 Input
-    {moduleTypePitchTrack,  connectorDirOut, connectorTypeLogic,   {{-30,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Period",        labelLocUp   }, // 198 Period
-    {moduleTypePitchTrack,  connectorDirOut, connectorTypeControl, {{-19,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Pitch",         labelLocUp   }, // 198 Pitch (the manual's order, reference §70.7)
-    {moduleTypePitchTrack,  connectorDirOut, connectorTypeLogic,   {{ -8,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Gate",          labelLocUp   }, // 198 Gate
+    {moduleTypePitchTrack,  connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Input"}, // 198 Input
+    {moduleTypePitchTrack,  connectorDirOut, connectorTypeLogic,   {{-30,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Period"}, // 198 Period
+    {moduleTypePitchTrack,  connectorDirOut, connectorTypeControl, {{-19,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Pitch"}, // 198 Pitch (the manual's order, reference §70.7)
+    {moduleTypePitchTrack,  connectorDirOut, connectorTypeLogic,   {{ -8,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, "Gate"}, // 198 Gate
     // 199 MonoKey
-    {moduleTypeMonoKey,     connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Pitch",         labelLocUp   }, // 199 Pitch
-    {moduleTypeMonoKey,     connectorDirOut, connectorTypeLogic,   {{ 20,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Gate",          labelLocUp   }, // 198 Gate
-    {moduleTypeMonoKey,     connectorDirOut, connectorTypeControl, {{ 37,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Vel",           labelLocUp   }, // 199 Vel
+    {moduleTypeMonoKey,     connectorDirOut, connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Pitch"}, // 199 Pitch
+    {moduleTypeMonoKey,     connectorDirOut, connectorTypeLogic,   {{ 20,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Gate"}, // 198 Gate
+    {moduleTypeMonoKey,     connectorDirOut, connectorTypeControl, {{ 37,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Vel"}, // 199 Vel
     // 200 RandomA
-    {moduleTypeRandomA,     connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocUp   }, // 200 Pitch
-    {moduleTypeRandomA,     connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // 200 Vel
+    {moduleTypeRandomA,     connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL}, // 200 Pitch
+    {moduleTypeRandomA,     connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 200 Vel
     // 201 Red2Blue -- ???
-    {moduleTypeRed2Blue,    connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   }, // 201 In
-    {moduleTypeRed2Blue,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // 201 Out
+    {moduleTypeRed2Blue,    connectorDirIn,  connectorTypeAudio,   {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL}, // 201 In
+    {moduleTypeRed2Blue,    connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 201 Out
     // 202 RandomB
-    {moduleTypeRandomB,     connectorDirIn,  connectorTypeControl, {{  3,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight}, // 200 Rate
-    {moduleTypeRandomB,     connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL,            labelLocRight}, // 202 RateVar
-    {moduleTypeRandomB,     connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // 202 Out
+    {moduleTypeRandomB,     connectorDirIn,  connectorTypeControl, {{  3,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL}, // 200 Rate
+    {moduleTypeRandomB,     connectorDirIn,  connectorTypeControl, {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  NULL}, // 202 RateVar
+    {moduleTypeRandomB,     connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 202 Out
     // 203 Blue2Red -- ???
-    {moduleTypeBlue2Red,    connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL,            labelLocUp   }, // 203 In
-    {moduleTypeBlue2Red,    connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // 203 Out
+    {moduleTypeBlue2Red,    connectorDirIn,  connectorTypeControl, {{ -3,    3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorTopRight,    NULL}, // 203 In
+    {moduleTypeBlue2Red,    connectorDirOut, connectorTypeAudio,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 203 Out
     // 204 RndClkA
-    {moduleTypeRndClkA,     connectorDirIn,  connectorTypeLogic,   {{  3,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Clk",           labelLocRight}, // 204 Clk
-    {moduleTypeRndClkA,     connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rst",           labelLocRight}, // 204 Rst
-    {moduleTypeRndClkA,     connectorDirIn,  connectorTypeControl, {{ 68,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Seed",          labelLocUp   }, // 204 Seed
-    {moduleTypeRndClkA,     connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // 204 Out
+    {moduleTypeRndClkA,     connectorDirIn,  connectorTypeLogic,   {{  3,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Clk"}, // 204 Clk
+    {moduleTypeRndClkA,     connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rst"}, // 204 Rst
+    {moduleTypeRndClkA,     connectorDirIn,  connectorTypeControl, {{ 68,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Seed"}, // 204 Seed
+    {moduleTypeRndClkA,     connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 204 Out
     // 205 RndTrig
-    {moduleTypeRndTrig,     connectorDirIn,  connectorTypeLogic,   {{  3,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Clk",           labelLocRight}, // 205 Clk
-    {moduleTypeRndTrig,     connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rst",           labelLocRight}, // 205 Rst
-    {moduleTypeRndTrig,     connectorDirIn,  connectorTypeControl, {{ 76,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Seed",          labelLocUp   }, // 205 Seed
-    {moduleTypeRndTrig,     connectorDirIn,  connectorTypeControl, {{ 53,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight}, // 205 Prob
-    {moduleTypeRndTrig,     connectorDirOut, connectorTypeLogic,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // 205 Out
+    {moduleTypeRndTrig,     connectorDirIn,  connectorTypeLogic,   {{  3,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Clk"}, // 205 Clk
+    {moduleTypeRndTrig,     connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rst"}, // 205 Rst
+    {moduleTypeRndTrig,     connectorDirIn,  connectorTypeControl, {{ 76,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Seed"}, // 205 Seed
+    {moduleTypeRndTrig,     connectorDirIn,  connectorTypeControl, {{ 53,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"}, // 205 Prob
+    {moduleTypeRndTrig,     connectorDirOut, connectorTypeLogic,   {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 205 Out
     // 206 RndClkB
-    {moduleTypeRndClkB,     connectorDirIn,  connectorTypeLogic,   {{  3,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Clk",           labelLocRight}, // 206 Clk
-    {moduleTypeRndClkB,     connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rst",           labelLocRight}, // 206 Rst
-    {moduleTypeRndClkB,     connectorDirIn,  connectorTypeControl, {{ 76,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Seed",          labelLocUp   }, // 206 Seed
-    {moduleTypeRndClkB,     connectorDirIn,  connectorTypeControl, {{ 53,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight}, // 206 Step input
-    {moduleTypeRndClkB,     connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   }, // 206 Out
+    {moduleTypeRndClkB,     connectorDirIn,  connectorTypeLogic,   {{  3,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Clk"}, // 206 Clk
+    {moduleTypeRndClkB,     connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rst"}, // 206 Rst
+    {moduleTypeRndClkB,     connectorDirIn,  connectorTypeControl, {{ 76,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Seed"}, // 206 Seed
+    {moduleTypeRndClkB,     connectorDirIn,  connectorTypeControl, {{ 53,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"}, // 206 Step input
+    {moduleTypeRndClkB,     connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL}, // 206 Out
     // 207 Unknown
     // 208 RndPattern
-    {moduleTypeRndPattern,  connectorDirIn,  connectorTypeLogic,   {{  3,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Clk",           labelLocRight},  // 208 Clk
-    {moduleTypeRndPattern,  connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rst",           labelLocRight},  // 208 Rst
-    {moduleTypeRndPattern,  connectorDirIn,  connectorTypeControl, {{ 53,  -18}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight},  // 208 A
-    {moduleTypeRndPattern,  connectorDirIn,  connectorTypeControl, {{ 69,  -18}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight},  // 208 B
-    {moduleTypeRndPattern,  connectorDirIn,  connectorTypeControl, {{ 53,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-",             labelLocRight},  // 208 Step input
-    {moduleTypeRndPattern,  connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL,            labelLocUp   },  // 208 Out
+    {moduleTypeRndPattern,  connectorDirIn,  connectorTypeLogic,   {{  3,  -10}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Clk"},  // 208 Clk
+    {moduleTypeRndPattern,  connectorDirIn,  connectorTypeLogic,   {{  3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "Rst"},  // 208 Rst
+    {moduleTypeRndPattern,  connectorDirIn,  connectorTypeControl, {{ 53,  -18}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"},  // 208 A
+    {moduleTypeRndPattern,  connectorDirIn,  connectorTypeControl, {{ 69,  -18}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"},  // 208 B
+    {moduleTypeRndPattern,  connectorDirIn,  connectorTypeControl, {{ 53,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomLeft,  "-"},  // 208 Step input
+    {moduleTypeRndPattern,  connectorDirOut, connectorTypeControl, {{ -3,   -3}, {CONNECTOR_SIZE, CONNECTOR_SIZE}}, anchorBottomRight, NULL},  // 208 Out
 };
 
 // moduleType, paramType, offsetX, offsetY, label, range, defaultValue, string map

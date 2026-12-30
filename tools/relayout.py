@@ -21,7 +21,8 @@ MM = "anchorMiddle"
 KEEP = object()
 
 def at(x, y, anchor, label=KEEP, loc=KEEP):
-    """A row's new place. label is a C literal ('"Mod"' or 'NULL'); KEEP leaves a field alone."""
+    """A row's new place. label is a C literal ('"Mod"' or 'NULL'); KEEP leaves a field alone.
+    loc is from before labelPlacement.c placed the labels, and does nothing now."""
     return (x, y, anchor, label, loc)
 
 IN_TOP_RIGHT  = at(-3, 3, TR)     # the main input
@@ -252,7 +253,7 @@ def apply(lines, table, spec, enum_of):
         fld = FIELD.search(lines[i])
         cur = LOC.search(lines[i])
         if (pos and float(pos.group(1)) == x and float(pos.group(2)) == y and fld and fld.group(1) == anchor
-                and (label is KEEP or fld.group(3) == label) and (loc is KEEP or (cur and cur.group(0) == loc))):
+                and (label is KEEP or fld.group(3) == label) and (loc is KEEP or cur is None or cur.group(0) == loc)):
             continue
         new = POS.sub("{{%s, %s}" % (x, y), lines[i], count=1)
         new = FIELD.sub(lambda f: "%s,%s%s" % (anchor, f.group(2), f.group(3) if label is KEEP else label), new, count=1)

@@ -161,6 +161,11 @@ First family done: the Level group, all 16, 2026-09-13. Open question for the ow
 with one or two dials, left-aligning leaves the middle empty; the alternative is to fill the grid
 from the right, towards the I/O column.
 
+## Socket labels (2026-12-30, CT)
+Placed by the program and not by the tables: over the socket where that is clear, otherwise beside it, otherwise under it, a row
+alike - `code-notes/labelPlacement.c.md`. Where a rule above says to label a jack to its left, right or up, this replaces it. Leave a
+text line's room over a socket that has a label.
+
 ## Captions and buttons (2026-12-22, CT)
 - Captions are centred over their jack, dial or button.
 - Standard buttons are drawn 1.5 units larger on every side than their table size (`MODULE_BUTTON_GROW`) and are

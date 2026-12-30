@@ -1439,12 +1439,23 @@ int32_t radio_button_at(tRectangle groupRect, uint32_t buttonCount, tCoord coord
 }
 
 // notes §14
+// The whole of a selector's buttons, one row or two. xPercent is where its table row puts it - notes §15-§17
+tRectangle radio_group_bounds(tCoord at, uint32_t range, double xPercent) {
+    double   textHeight       = (double)STANDARD_BUTTON_TEXT_HEIGHT;
+    uint32_t columns          = radio_columns(range);
+    double   buttonMargin     = draw_button_bounds((tRectangle){{0.0, 0.0}, {0.0, 0.0}}).size.w / 2.0;
+    double   buttonWidth      = get_text_width(RADIO_WIDEST_CAPTION, textHeight, eCache) + RADIO_BUTTON_PADDING + (2.0 * buttonMargin);
+    double   availablePercent = RADIO_FACE_WIDTH_PERCENT - xPercent;
+
+    if ((availablePercent > 0.0) && (columns > 0u)) {
+        buttonWidth = fmin(buttonWidth, scale_from_percent(availablePercent) / (double)columns);
+    }
+    return (tRectangle){at, {buttonWidth * (double)columns, (textHeight + (2.0 * buttonMargin)) * (double)radio_rows(range)}};
+}
+
 tRectangle render_paramType1RadioEdit(tModule * module, tRectangle rectangle, char * label, char * buff, int buffSize, double paramValue, uint32_t range, uint32_t morphrange, tRgb colour, uint32_t paramIndex, uint32_t paramRef, const char ** strMap) {
     double     textHeight       = (double)STANDARD_BUTTON_TEXT_HEIGHT;
     uint32_t   columns          = radio_columns(range);
-    uint32_t   rows             = radio_rows(range);
-    double     buttonWidth      = 0.0;
-    double     rowHeight        = 0.0;
     tRectangle groupRect        = {{rectangle.coord.x, rectangle.coord.y}, {0.0, 0.0}};
     tRectangle drawnBounds      = {0};
     uint32_t   i                = 0;
@@ -1455,22 +1466,8 @@ tRectangle render_paramType1RadioEdit(tModule * module, tRectangle rectangle, ch
     // notes §15
     double     buttonMargin     = draw_button_bounds((tRectangle){{0.0, 0.0}, {0.0, 0.0}}).size.w / 2.0;
 
-    // notes §16
-    buttonWidth      = get_text_width(RADIO_WIDEST_CAPTION, textHeight, eCache) + RADIO_BUTTON_PADDING + (2.0 * buttonMargin);
-    rowHeight        = textHeight + (2.0 * buttonMargin);
 
-    // notes §17
-    double     availablePercent = RADIO_FACE_WIDTH_PERCENT - paramLocationList[paramRef].rectangle.coord.x;
-
-    if (availablePercent > 0.0) {
-        double maxButtonWidth = scale_from_percent(availablePercent) / (double)columns;
-
-        if (buttonWidth > maxButtonWidth) {
-            buttonWidth = maxButtonWidth;
-        }
-    }
-    groupRect.size.w = buttonWidth * (double)columns;
-    groupRect.size.h = rowHeight * (double)rows;
+    groupRect = radio_group_bounds(rectangle.coord, range, paramLocationList[paramRef].rectangle.coord.x);
 
     if (strlen(label) > 0) {
         set_rgb_colour((tRgb)RGB_BLACK);

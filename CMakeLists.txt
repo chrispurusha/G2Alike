@@ -108,6 +108,7 @@ set(G2_SOURCES
     src/globalVars.c
     src/graphics.c
     src/helpPanel.c
+    src/labelPlacement.c
     src/main.c
     src/menuActions.c
     src/menus.c

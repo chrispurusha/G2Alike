@@ -319,14 +319,7 @@ resource list's.
 
 ## 32. in `render_connector_common()`
 
-PAST THE CONNECTOR, not by a text height. This used to add STANDARD_TEXT_HEIGHT, which
-is a measurement of the LABEL and says nothing about how tall the thing it has to clear
-is — so the glyphs landed on the bottom of the connector circle. labelLocLeft and
-labelLocRight already step over the connector by its own size.w; this is the same rule
-on the other axis, and it stays correct whatever CONNECTOR_SIZE or the zoom become.
-
-labelLocUp is left as it is: going UP, the distance to clear is the label's own height,
-because coord.y is the top of the text box.
+Where a label goes is `labelPlacement.c`'s since 2026-12-30.
 
 ## 33. in `render_connector_common()`
 
@@ -1445,5 +1438,9 @@ sixty times a second (sound-engine-notes §237), and is drawn about thirty times
 
 A ring and not a bar, because it needs no room of its own: no face had to be laid out again. No ring means nothing to
 show: the engine is off, does not play the module, or the input has no cable. Control and logic sockets have none.
+Drawn BEFORE the rest of the face (CT, 2026-12-30: "over-laying the text in some cases"), so a dial, button or label beside a
+socket lies over the ring. A label beside an audio socket stands clear of the ring whether one shows or not, so it does not
+move when the engine starts; the line to the dial a socket feeds starts at the ring's edge when one shows.
+
 The top bar's I/O button and View > I/O Lamps (Signal Meters until 2026-12-23) turn them off; the application and the
 plug-in each remember it, the plug-in for the copies loaded after. The backdoor's SIGNALDUMP lists them.

@@ -60,6 +60,10 @@ uint32_t canvas_widget_index(const tCanvasWidget * widget);
 // Returns the rectangle the widget was actually drawn and registered at — see the definition.
 tRectangle render_param_common(tRectangle rectangle, tModule * module, uint32_t paramRef, uint32_t paramIndex);
 // True where a module graph, not a widget, draws this parameter (render_param_common() draws nothing)
+tRectangle centre_on_drawn_height(tRectangle relative, tAnchor anchor, double drawnHeight);
+double param_drawn_height(tRectangle relative, tParamType type);
+double mode_drawn_height(tRectangle relative, tParamType type);
+tRectangle adjust_rectangle(tRectangle moduleBase, tRectangle relative, tAnchor anchor, tModule * module);
 bool param_drawn_by_graph(uint32_t moduleType, uint32_t paramIndex);
 // The value text the last render_param_common() call formatted, as its widget shows it
 const char * render_param_last_value_text(void);

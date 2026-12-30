@@ -37,6 +37,7 @@ extern "C" {
 #include "cableChain.h"
 #include "soundEngine.h"    // sound_engine_module_meter() - see volume_source()
 #include "meterDisplay.h"
+#include "labelPlacement.h"
 #include "nordSample.h"
 #include "misc.h"
 #include "splitView.h"
@@ -1181,11 +1182,9 @@ void render_led_common(tRectangle rectangle, tModule * module, uint32_t ledRef, 
     }
 }
 
-#define CAPTION_INSET      (4.0)
 #define DIAL_LINK_REACH    (8.0)   // percent of the face from a jack to the dial it feeds
 #define DIAL_LINK_GAP      (1.0)   // points short of the dial's box, whose edge the skirt reaches
 
-tRectangle adjust_rectangle(tRectangle moduleBase, tRectangle relative, tAnchor anchor, tModule * module);
 static tRectangle sFaceRect;       // the face whose jacks are being drawn
 
 // notes §103 - a groove from the jack to the dial it feeds
@@ -1197,15 +1196,6 @@ static void draw_dial_link(double x0, double x1, double y) {
     render_line(moduleArea, (tCoord){x0, y}, (tCoord){x1, y}, 2.0);
     set_rgba_colour((tRgba){1.0, 1.0, 1.0, 0.45});
     render_line(moduleArea, (tCoord){x0, y + 1.5}, (tCoord){x1, y + 1.5}, 1.0);
-}
-
-// Over the middle of the jack, kept on the face
-static double caption_over_jack_x(tRectangle jack, const char * caption) {
-    double width = get_text_width(caption, STANDARD_TEXT_HEIGHT, eNoCache);
-    double left  = sFaceRect.coord.x + CAPTION_INSET;
-    double right = sFaceRect.coord.x + sFaceRect.size.w - CAPTION_INSET - width;
-
-    return fmax(left, fmin(right, jack.coord.x + ((jack.size.w - width) / 2.0)));
 }
 
 static bool is_dial(tParamType type) {
@@ -1249,7 +1239,7 @@ static double fed_dial_x(tModule * module, tRectangle jack) {
 
 // notes §109 - the level at an audio socket, as a ring round it: what the engine plays there, or for an
 // input what reaches it down its cable
-#define SIGNAL_RING_WIDTH    (3.0)
+#define SIGNAL_RING_WIDTH    (2.4)
 #define SIGNAL_RING_STEPS    (SIGNAL_METER_YELLOW + 1u)    // the last is the clip mark
 
 bool signal_meter_value(tModule * module, uint32_t connectorIndex, uint32_t * value) {
@@ -1289,7 +1279,7 @@ static void render_signal_ring(tRectangle jack, bool isOutput, tModule * module,
         return;
     }
     tCoord            centre = {jack.coord.x + (jack.size.w / 2.0), jack.coord.y + (jack.size.h / 2.0)};
-    double            inner  = (jack.size.w / 2.0) + (isOutput ? 1.4 : 0.6);   // clear of a square socket's corners
+    double            inner  = (jack.size.w / 2.0) + (isOutput ? 1.2 : 0.6);   // clear of a square socket's corners
     double            outer  = inner + SIGNAL_RING_WIDTH;
     double            level  = (double)(value & ~SIGNAL_METER_CLIP) / (double)SIGNAL_METER_FINE;
     double            green  = (double)SIGNAL_METER_GREEN;
@@ -1298,7 +1288,7 @@ static void render_signal_ring(tRectangle jack, bool isOutput, tModule * module,
     double            end    = value_to_angle(SIGNAL_RING_STEPS, SIGNAL_RING_STEPS + 1u);
 
     set_rgb_colour(kTrack);
-    render_ring_part_angle(moduleArea, centre, inner - 0.4, outer + 0.5, start - 4.0, end + 4.0, 24);
+    render_ring_part_angle(moduleArea, centre, inner - 0.4, outer + 0.4, start - 4.0, end + 4.0, 24);
 
     render_signal_arc(centre, inner, outer, 0.0, fmin(level, green), (tRgb)RGB_GREEN_7);
     render_signal_arc(centre, inner, outer, green, fmin(level, yellow), (tRgb)RGB_YELLOW_7);
@@ -1317,19 +1307,21 @@ void render_connector_common(tRectangle rectangle, tModule * module, tConnectorD
     // notes §31
 
     const char * linkLabel = connectorLocationList[connectorListIndex].label;
-    bool         dialLink  = (linkLabel != NULL) && (connectorLocationList[connectorListIndex].labelLoc == labelLocRight)
-                             && ((strcmp(linkLabel, "-") == 0) || (strcmp(linkLabel, "--") == 0));
+    bool         dialLink  = connector_label_is_dial_link(linkLabel);
+    bool         audio     = (effective_connector_type(type, module->upRate) == connectorTypeAudio);
+    uint32_t     level     = 0;
+    double       linkFrom  = (audio && !gSignalMetersHidden && signal_meter_value(module, connectorIndex, &level)) ? SIGNAL_RING_REACH : 0.0;
 
     if (dialLink && (dial_style() == eDialStyleShaded)) {        // notes §103 - a groove from the jack to the dial it feeds
         double gap = (strcmp(linkLabel, "--") == 0) ? 9.0 : 7.0; // module-layout-rules.md rule 4
         double y   = rectangle.coord.y + (rectangle.size.h / 2.0);
-        double x0  = rectangle.coord.x + rectangle.size.w;
+        double x0  = rectangle.coord.x + rectangle.size.w + linkFrom;
         double x1  = rectangle.coord.x + scale_from_percent(gap) - DIAL_LINK_GAP;
 
         draw_dial_link(x0, x1, y);
     } else if (linkLabel == NULL) {
         if ((dir == connectorDirIn) && (dial_style() == eDialStyleShaded)) {
-            double x0 = rectangle.coord.x + rectangle.size.w;
+            double x0 = rectangle.coord.x + rectangle.size.w + linkFrom;
             double x1 = fed_dial_x(module, rectangle);
 
             if (x1 > x0) {
@@ -1337,31 +1329,11 @@ void render_connector_common(tRectangle rectangle, tModule * module, tConnectorD
             }
         }
     } else {
-        tRectangle textRectangle = rectangle;
-        textRectangle.size.w = BLANK_SIZE;
-        textRectangle.size.h = STANDARD_TEXT_HEIGHT;
+        tRectangle text = connector_label_rectangle(rectangle, sFaceRect, linkLabel, connector_label_gap(type),
+                                                    connector_label_place(module, sFaceRect, connectorListIndex));
 
         set_rgb_colour((tRgb)RGB_BLACK);
-
-        switch (connectorLocationList[connectorListIndex].labelLoc) {
-            case labelLocUp:
-                textRectangle.coord.y -= STANDARD_TEXT_HEIGHT; // May need scaling
-                textRectangle.coord.x  = caption_over_jack_x(rectangle, linkLabel);
-                break;
-            case labelLocDown:
-                // notes §32
-                textRectangle.coord.y += (rectangle.size.h + 2);
-                break;
-            case labelLocLeft:
-                textRectangle.coord.x -= (get_text_width((char *)connectorLocationList[connectorListIndex].label, textRectangle.size.h, eCache) + 2);
-                textRectangle.coord.y += 2;
-                break;
-            case labelLocRight:
-                textRectangle.coord.x += (rectangle.size.w + 2);
-                textRectangle.coord.y += 2;
-                break;
-        }
-        render_text(moduleArea, textRectangle, (char *)connectorLocationList[connectorListIndex].label);
+        render_text(moduleArea, text, (char *)linkLabel);
     }
     // notes §33
     set_rgb_colour(connectorColourMap[effective_connector_type(type, module->upRate)]);  // Note, was using "module->connector[connectorIndex].type", check that this type param is OK
@@ -1380,9 +1352,6 @@ void render_connector_common(tRectangle rectangle, tModule * module, tConnectorD
         module->connector[connectorIndex].rectangle = render_rectangle(moduleArea, (tRectangle){rectangle.coord, {rectangle.size.w, rectangle.size.h}});
     }
 
-    if (effective_connector_type(type, module->upRate) == connectorTypeAudio) {
-        render_signal_ring(rectangle, dir == connectorDirOut, module, connectorIndex);
-    }
     // notes §34
     module->connector[connectorIndex].rectangle.coord.x -= CONNECTOR_HIT_PADDING;
     module->connector[connectorIndex].rectangle.coord.y -= CONNECTOR_HIT_PADDING;
@@ -1449,7 +1418,7 @@ tRectangle adjust_rectangle(tRectangle moduleBase, tRectangle relative, tAnchor 
 }
 
 // notes §36
-static tRectangle centre_on_drawn_height(tRectangle relative, tAnchor anchor, double drawnHeight) {
+tRectangle centre_on_drawn_height(tRectangle relative, tAnchor anchor, double drawnHeight) {
     if ((anchor == anchorMiddle) || (anchor == anchorMiddleLeft) || (anchor == anchorMiddleRight)) {
         relative.coord.y += (relative.size.h - drawnHeight) / 2.0;
     }
@@ -1457,7 +1426,7 @@ static tRectangle centre_on_drawn_height(tRectangle relative, tAnchor anchor, do
 }
 
 // Both heights are percentages of MODULE_WIDTH, the units every row in these tables is written in.
-static double param_drawn_height(tRectangle relative, tParamType type) {
+double param_drawn_height(tRectangle relative, tParamType type) {
     switch (type) {
         case paramTypeCustomData:
         case paramTypeToggle:
@@ -1471,7 +1440,7 @@ static double param_drawn_height(tRectangle relative, tParamType type) {
     }
 }
 
-static double mode_drawn_height(tRectangle relative, tParamType type) {
+double mode_drawn_height(tRectangle relative, tParamType type) {
     switch (type) {
         case paramTypeToggle:
         case paramTypeMenu:
@@ -3566,10 +3535,34 @@ void set_module_name_band_visible(bool visible) {
     sShowNameBand = visible;
 }
 
+// notes §109 - before the rest of the face, so a ring never covers a label, a dial or a button
+static void render_module_signal_rings(tRectangle rectangle, tModule * module) {
+    uint32_t connector = 0;
+
+    for (uint32_t i = module->gotConnectorIndexCache ? module->connectorIndexCache : 0u;
+         (gSignalMetersHidden == false) && (i < array_size_connector_location_list()) && (connector < module_connector_count(module->type)); i++) {
+        const tConnectorLocation * at = &connectorLocationList[i];
+
+        if (at->moduleType != module->type) {
+            continue;
+        }
+
+        if (effective_connector_type(at->type, module->upRate) == connectorTypeAudio) {
+            tRectangle jack = adjust_rectangle(rectangle, at->rectangle, at->anchor, module);
+
+            jack.size.h = jack.size.w;
+            render_signal_ring(jack, at->direction == connectorDirOut, module, connector);
+        }
+        connector++;
+    }
+}
+
 void render_module_common(tRectangle rectangle, tModule * module) {
     if (module == NULL) {
         return;
     }
+    render_module_signal_rings(rectangle, module);
+
     uint32_t param  = 0;
     uint32_t mode   = 0;
     uint32_t volume = 0;

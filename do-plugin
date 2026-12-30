@@ -82,6 +82,7 @@ SOURCES=(
     # The name fields and patch notes being typed into, split out of mouseHandle.c 2026-10-16
     "$HERE/src/textEdit.c"
     # What a meter and a lamp show, smoothed from what was sent - 2026-10-16
+    "$HERE/src/labelPlacement.c"
     "$HERE/src/meterDisplay.c"
     "$HERE/src/synthSettingsResources.c"
     "$HERE/src/perfSettingsResources.c"

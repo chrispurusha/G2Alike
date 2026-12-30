@@ -867,8 +867,7 @@ typedef struct {
     const tConnectorType type;
     const tRectangle     rectangle;
     const tAnchor        anchor;
-    const char *         label;
-    const tLabelLoc      labelLoc;
+    const char *         label;    // labelPlacement.c decides where; "-" and "--" draw a line to the dial fed
 } tConnectorLocation;
 
 typedef struct {
