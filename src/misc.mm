@@ -27,6 +27,7 @@
 #include "prefs.h"
 #include "audioOutput.h"
 #include "midiInput.h"
+#include "midiOutput.h"
 
 // notes §2
 void setup_main_menu(void) {
@@ -42,6 +43,7 @@ void setup_main_menu(void) {
     // has just run and the engine may be switched on before anything else touches audioOutput.
     audio_output_load_settings();
     midi_input_load_settings();
+    midi_output_load_settings();
     load_saved_settings();
 }
 

@@ -625,6 +625,81 @@ static void bus_probe(IComponent * component, int instance) {
     }
 }
 
+// --midi-test: a key down, then up, printing what the patch sends by MIDI
+class PrintedEvents : public IEventList {
+public:
+    int64 blockStart = 0;
+    int   count      = 0;
+
+    tresult PLUGIN_API queryInterface(const TUID, void ** o) override { *o = nullptr; return kNoInterface; }
+    uint32 PLUGIN_API addRef(void) override { return 1; }
+    uint32 PLUGIN_API release(void) override { return 1; }
+    int32 PLUGIN_API getEventCount(void) override { return 0; }
+    tresult PLUGIN_API getEvent(int32, Event &) override { return kResultFalse; }
+    tresult PLUGIN_API addEvent(Event & e) override {
+        count++;
+        printf("  frame %6lld  ", (long long)(blockStart + e.sampleOffset));
+
+        if (e.type == Event::kNoteOnEvent) {
+            printf("note on   ch %2d  note %3d  vel %.0f\n", e.noteOn.channel + 1, e.noteOn.pitch, e.noteOn.velocity * 127.0f);
+        } else if (e.type == Event::kNoteOffEvent) {
+            printf("note off  ch %2d  note %3d\n", e.noteOff.channel + 1, e.noteOff.pitch);
+        } else if (e.type == Event::kLegacyMIDICCOutEvent) {
+            printf("control   ch %2d  number %3d  value %d\n", e.midiCCOut.channel + 1, e.midiCCOut.controlNumber, e.midiCCOut.value);
+        } else {
+            printf("event type %d\n", e.type);
+        }
+        return kResultOk;
+    }
+};
+
+static void midi_probe(IComponent * component) {
+    IAudioProcessor * proc = nullptr;
+
+    printf("event outputs: %d\n", component->getBusCount(kEvent, kOutput));
+
+    if ((component->queryInterface(IAudioProcessor::iid, (void **)&proc) != kResultTrue) || (proc == nullptr)) {
+        return;
+    }
+    ProcessSetup setup = {kRealtime, kSample32, 512, 48000.0};
+
+    proc->setupProcessing(setup);
+    component->setActive(true);
+    proc->setProcessing(true);
+
+    float          left[512]  = {0};
+    float          right[512] = {0};
+    float *        chans[2]   = {left, right};
+    AudioBusBuffers outBus    = {};
+    ProcessData    data       = {};
+    OneNote        on(60, 100);
+    OneNote        off(60, 200);
+    PrintedEvents  sent;
+
+    off.event.type           = Event::kNoteOffEvent;
+    off.event.noteOff.pitch  = 60;
+    off.event.noteOff.noteId = -1;
+    outBus.numChannels       = 2;
+    outBus.channelBuffers32  = (Sample32 **)chans;
+    data.processMode         = kRealtime;
+    data.symbolicSampleSize  = kSample32;
+    data.numSamples          = 512;
+    data.numOutputs          = 1;
+    data.outputs             = &outBus;
+    data.outputEvents        = &sent;
+
+    for (int b = 0; b < 60; b++) {
+        sent.blockStart  = (int64)b * 512;
+        data.inputEvents = (b == 20) ? (IEventList *)&on : ((b == 40) ? (IEventList *)&off : nullptr);
+        proc->process(data);
+        usleep(5000);    // the slot's worker clears a new graph's state in its own time
+    }
+    printf("%d messages; the key went down at frame %d and up at %d\n", sent.count, (20 * 512) + 100, (40 * 512) + 200);
+    proc->setProcessing(false);
+    component->setActive(false);
+    proc->release();
+}
+
 // Renders a few silent blocks, then one with a note-on at `offset`, and returns the first frame of
 // that block whose output is audible - or -1 if none was.
 static int offset_probe(IComponent * component, int32 offset) {
@@ -685,6 +760,7 @@ int main(int argc, const char ** argv) {
     int                        count      = 1;
     int                        offsetTest = -1;
     bool                       busTest    = false;
+    bool                       midiTest   = false;
     int                        reopen     = 0;
     bool                       dumpState  = false;
     bool                       noView     = false;
@@ -746,6 +822,8 @@ int main(int argc, const char ** argv) {
             dumpState = true;
         } else if ((strcmp(argv[i], "--reopen") == 0) && ((i + 1) < argc)) {
             reopen = atoi(argv[++i]);
+        } else if (strcmp(argv[i], "--midi-test") == 0) {
+            midiTest = true;
         } else if (strcmp(argv[i], "--bus-test") == 0) {
             busTest = true;
         } else if ((strcmp(argv[i], "--offset-test") == 0) && ((i + 1) < argc)) {
@@ -913,6 +991,10 @@ int main(int argc, const char ** argv) {
             // ONE PROBE PER INSTANCE: a note left held by an earlier probe would still be sounding.
             if (busTest == true) {
                 bus_probe(in.component, n + 1);
+            }
+
+            if (midiTest == true) {
+                midi_probe(in.component);
             }
 
             if (offsetTest >= 0) {

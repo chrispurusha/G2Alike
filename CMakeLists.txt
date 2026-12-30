@@ -115,6 +115,7 @@ set(G2_SOURCES
     src/meterDisplay.c
     src/midiCcList.c
     src/midiInput.c
+    src/midiOutput.c
     src/moduleGraphics.c
     src/moduleReplace.c
     src/moduleResourcesAccess.c

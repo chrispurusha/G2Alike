@@ -77,6 +77,14 @@ typedef struct {
     uint32_t        cutAt;
 } tEngineChange;
 
+// MIDI the patch sends, on its way out - soundEngine notes §250
+#define ENGINE_MIDI_OUT_SIZE    (1024u)
+typedef struct {
+    _Atomic uint64_t entry[ENGINE_MIDI_OUT_SIZE];
+    _Atomic uint32_t write;
+    _Atomic uint32_t read;
+} tEngineMidiOut;
+
 typedef struct tG2Document {
     //extern double                  gGlobalGuiScale;
     _Atomic uint32_t gLocation;
@@ -267,6 +275,7 @@ typedef struct tG2Document {
     // Moves to other engines at a change of sound (soundEngine notes §244).
     _Atomic uint32_t engineIndex;
     tEngineChange    engineChange;
+    tEngineMidiOut   midiOut;
 
     // selection_validate()'s, per document: what the selection was last checked against
     bool             selectionSeen;

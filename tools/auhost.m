@@ -24,6 +24,7 @@
 #import <AudioToolbox/AudioToolbox.h>
 #import <AudioUnit/AudioUnit.h>
 #import <AudioUnit/AUCocoaUIView.h>
+#import <CoreMIDI/CoreMIDI.h>
 
 #include <stdio.h>
 #include <string.h>
@@ -86,6 +87,82 @@ static float render_peak(AudioUnit au, UInt32 blocks, UInt32 frames) {
     return peak;
 }
 
+// --midi-test: the patch in a saved state, a key down and up, and what it sends by MIDI
+static OSStatus print_midi(void * userData, const AudioTimeStamp * ts, UInt32 output, const MIDIPacketList * list) {
+    const MIDIPacket * p = &list->packet[0];
+
+    (void)output;
+
+    for (UInt32 i = 0; i < list->numPackets; i++) {
+        printf("  frame %6.0f  %02X %3d %3d  (%d bytes)\n", ts->mSampleTime + (double)p->timeStamp, p->data[0], p->data[1],
+               (p->length > 2) ? p->data[2] : 0, p->length);
+        (*(int *)userData)++;
+        p = MIDIPacketNext(p);
+    }
+
+    return noErr;
+}
+
+static int midi_test(AudioUnit au, const char * statePath) {
+    const UInt32          frames  = 512;
+    int                   count   = 0;
+    CFArrayRef            names   = NULL;
+    UInt32                size    = sizeof(names);
+    NSData *              state   = [NSData dataWithContentsOfFile:[NSString stringWithUTF8String:statePath]];
+    CFPropertyListRef     had     = NULL;
+    AUMIDIOutputCallbackStruct to = {print_midi, &count};
+
+    if ((state == nil) || (AudioUnitGetProperty(au, kAudioUnitProperty_MIDIOutputCallbackInfo, kAudioUnitScope_Global, 0, &names, &size) != noErr)) {
+        fprintf(stderr, "no state file, or no MIDI output\n");
+        return 1;
+    }
+    printf("MIDI outputs: %ld, \"%s\"\n", (long)CFArrayGetCount(names), [(__bridge NSString *)CFArrayGetValueAtIndex(names, 0) UTF8String]);
+    CFRelease(names);
+    size = sizeof(had);
+    AudioUnitGetProperty(au, kAudioUnitProperty_ClassInfo, kAudioUnitScope_Global, 0, &had, &size);
+
+    NSMutableDictionary * info    = [(__bridge NSDictionary *)had mutableCopy];
+
+    info[@kAUPresetDataKey] = state;
+
+    CFPropertyListRef     give    = (__bridge CFPropertyListRef)info;
+
+    printf("state: %d, callback: %d\n",
+           (int)AudioUnitSetProperty(au, kAudioUnitProperty_ClassInfo, kAudioUnitScope_Global, 0, &give, sizeof(give)),
+           (int)AudioUnitSetProperty(au, kAudioUnitProperty_MIDIOutputCallback, kAudioUnitScope_Global, 0, &to, sizeof(to)));
+
+    float *           samples = (float *)calloc((size_t)frames * 2, sizeof(float));
+    AudioBufferList * list    = (AudioBufferList *)calloc(1, sizeof(AudioBufferList) + sizeof(AudioBuffer));
+
+    for (UInt32 b = 0; b < 60; b++) {
+        AudioTimeStamp             ts    = {0};
+        AudioUnitRenderActionFlags flags = 0;
+
+        ts.mSampleTime       = (Float64)(b * frames);
+        ts.mFlags            = kAudioTimeStampSampleTimeValid;
+        list->mNumberBuffers = 2;
+
+        for (UInt32 c = 0; c < 2; c++) {
+            list->mBuffers[c].mNumberChannels = 1;
+            list->mBuffers[c].mDataByteSize   = frames * (UInt32)sizeof(float);
+            list->mBuffers[c].mData           = samples + (c * frames);
+        }
+
+        if (b == 20) {
+            MusicDeviceMIDIEvent(au, 0x90, 60, 100, 100);
+        } else if (b == 40) {
+            MusicDeviceMIDIEvent(au, 0x80, 60, 0, 200);
+        }
+        AudioUnitRender(au, &flags, &ts, 0, frames, list);
+        usleep(5000);    // the slot's worker clears a new graph's state in its own time
+    }
+
+    free(samples);
+    free(list);
+    printf("%d messages; the key went down at frame %u and up at %u\n", count, (20 * frames) + 100, (40 * frames) + 200);
+    return (count > 0) ? 0 : 1;
+}
+
 int main(int argc, const char * argv[]) {
     @autoreleasepool {
         const char * type         = "aumu";
@@ -93,6 +170,7 @@ int main(int argc, const char * argv[]) {
         const char * manufacturer = "CPur";
         double       seconds      = 0.0;
         const char * shotPath     = NULL;
+        const char * midiState    = NULL;
 
         for (int i = 1; i < argc; i++) {
             if ((strcmp(argv[i], "--seconds") == 0) && ((i + 1) < argc)) {
@@ -103,6 +181,8 @@ int main(int argc, const char * argv[]) {
                 if (seconds <= 0.0) {
                     seconds = 3.0;
                 }
+            } else if ((strcmp(argv[i], "--midi-test") == 0) && ((i + 1) < argc)) {
+                midiState = argv[++i];
             } else if ((strcmp(argv[i], "--component") == 0) && ((i + 3) < argc)) {
                 type         = argv[++i];
                 subtype      = argv[++i];
@@ -111,6 +191,7 @@ int main(int argc, const char * argv[]) {
                 fprintf(stderr,
                         "usage: auhost [--component TYPE SUBTYPE MANU] [--seconds N] [--shot out.png]\n"
                         "  defaults to aumu G2al CPur, which is \"G2Alike\"\n"
+                        "  --midi-test STATE  play a key into the patch of a saved state and print what it sends\n"
                         "  --seconds N   hold the window open for N seconds, then quit\n"
                         "  --shot PATH   screenshot the window just before quitting; implies --seconds\n");
                 return 2;
@@ -154,6 +235,10 @@ int main(int argc, const char * argv[]) {
         if (err != noErr) {
             fprintf(stderr, "AudioUnitInitialize failed: %d\n", (int)err);
             return 1;
+        }
+
+        if (midiState != NULL) {
+            return midi_test(au, midiState);
         }
 
         // A note, then a few blocks. Middle C at full velocity, which is what the standalone editor's

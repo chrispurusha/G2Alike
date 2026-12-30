@@ -4538,3 +4538,22 @@ falls silent by itself (`voiceSumFades`, from the rest analysis of §206): an LF
 
 A stolen voice waits for its gate to be seen low (reference §15.3a), and while it waited it looked free, so the next note of the chord took it again. A waiting voice now counts as holding the note that
 took it, with that note's age. Notes that arrive together choose the voices that notes a moment apart would.
+
+## 251. MIDI out (2026-12-30)
+
+`midi_out_put()` writes one 64-bit word to a ring of 1024 in the document: a sequence number, the frame, and the message. Any thread may write - voices are rendered on several - and one reader takes them with
+`sound_engine_midi_out_next()`: the plug-in after each render, the application's sender thread, the library's `g2am_midi_out()`. The sequence number tells a finished entry from one being written. A reader that
+has fallen a whole ring behind goes on from the newer half. With no reader the ring just turns over.
+
+`gMidiOutHeld` counts the keys NoteSends hold down on each channel. They are released when the engine's state is cleared, so a change of patch leaves no note hanging on another instrument.
+
+## 252. NoteZone's table (2026-12-30)
+
+NoteZones act on MIDI as it arrives, on the thread it arrives on, so the rebuild publishes each one's six dials as one atomic word. A module keeps its place in the table while it is in the patch. `held` remembers
+where each key was sent and as which note: the release goes there, whatever the dials say by then. A zone may send to a slot whose own zone sends back, so delivery stops four deep.
+
+## 253. A dial that sends (2026-12-30)
+
+`dial_senders()` runs at each rebuild and compares every CtrlSend, PCSend and Automate dial with its last value. A change in the same patch and variation is a dial being moved, by hand or by a morph, and is sent.
+Another patch, another variation or a module added is not: `dial_patch_signature()` changes and the new values are only remembered. An Automate marks its controller in `gCcWatch`; when that controller arrives, a
+rebuild is asked for (as for a variation change, §215) and the dial follows it.

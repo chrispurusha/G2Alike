@@ -256,13 +256,13 @@ static const tEvidence kEvidence[] = {
     {"Zero Crossing Counter", eConfirmed,   "§70.7a",                    "a sine at 41 Hz to 2.6 kHz: within 0.1 unit of the G2, after moving 0 units to E4 (10-26)", "-"},
     {"Level Scaler",          eConfirmed,   "§70.12",                    "Level and Out at nine Note/L/BP/R settings, both slopes to +-8 dB/oct, within 0.3% (10-26)", "-"},
     // MIDI
-    {"CtrlSend",              eConfirmed,   "§62.3",                     "1:2 BCHydro_DZLW's variation switching, within 1-4 ms (10-09)", "This and channels 1-16 leave by MIDI, which the engine has no output for (§62.2)"},
-    {"PCSend",                eNoSound,     "-",                         "-", "nothing leaves by MIDI"},
-    {"CtrlRcv",               eModelled,    "§70.13",                    "-", "in the plug-in only notes arrive"},
+    {"CtrlSend",              eConfirmed,   "§62.3",                     "1:2 BCHydro_DZLW's variation switching, within 1-4 ms (10-09)", "by MIDI, and with nothing cabled, not compared"},
+    {"PCSend",                eModelled,    "§62.4",                     "-", "the output pulse's length is approximate"},
+    {"CtrlRcv",               eModelled,    "§70.13",                    "-", "in the plug-in everything arrives as channel 1"},
     {"NoteRcv",               eModelled,    "§70.13",                    "-", "-"},
-    {"NoteZone",              eNoSound,     "-",                         "-", "nothing leaves by MIDI"},
-    {"Automate",              eNoSound,     "-",                         "-", "nothing leaves by MIDI"},
-    {"NoteSend",              eConfirmed,   "§62, §62.2",                "18 Unreal Dreams' pitches and band balance (09-28); Slot A plays, This and channels 3/5 do not (10-25)", "This and channels 1-16 leave by MIDI, which the engine has no output for"},
+    {"NoteZone",              eModelled,    "§62.6",                     "-", "SChan on This differs from how the manual reads"},
+    {"Automate",              eModelled,    "§62.5",                     "-", "the output pulse's length is approximate"},
+    {"NoteSend",              eConfirmed,   "§62, §62.2",                "18 Unreal Dreams' pitches and band balance (09-28); Slot A plays, This and channels 3/5 do not (10-25)", "by MIDI not compared"},
 };
 
 // notes §2 - the arithmetic each module's model runs in, against 24-bit words
@@ -464,7 +464,7 @@ static const tPrecisionRow kPrecision[] = {
     {"Level Scaler",          ePrecSaturating, "gain and output saturated"},
     // MIDI
     {"CtrlSend",              ePrecSaturating, "the signal saturated as a word, then the controller value"},
-    {"PCSend",                ePrecNone,       "-"},
+    {"PCSend",                ePrecSaturating, "the signal saturated as a word, then the program"},
     {"CtrlRcv",               ePrecNone,       "-"},
     {"NoteRcv",               ePrecNone,       "-"},
     {"NoteZone",              ePrecNone,       "-"},
@@ -1301,7 +1301,7 @@ static const char * kStateMeaning[STATE_COUNT + 1] = {
     "a full model in the reference, not yet compared with a G2",
     "follows the manual's description; a full model is still to come",
     "audible, but something about it is known to be missing - the Open column says what",
-    "nothing to render (a name, or a module whose output leaves by MIDI)",
+    "nothing to render: a name",
     "not modelled: it contributes nothing and is pruned from the chain",
 };
 

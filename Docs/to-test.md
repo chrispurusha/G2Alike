@@ -1322,3 +1322,4 @@ from a capture, so they are the ones most likely to be right.
 - Unplugging the audio interface, and the MIDI keyboard with a key held, while the engine plays (2026-12-30, audioOutput notes §9, midiInput notes §10)
 - Two editors of the plug-in open at once in a host: menus, dragging modules with undo, right-clicks on panels (2026-12-30, g2Plugin notes §28)
 - Chords on a full patch and in Mono with Auto glide (2026-12-30, sound-engine-notes §250): against the G2
+- ***MIDI FROM THE PATCH (2026-12-30)*** - NoteSend, CtrlSend, PCSend, Automate and NoteZone, reference §62.2-§62.6. Checked with test hosts and a virtual port. Still to try: in a host, a track taking the plug-in's MIDI; in the app, Experimental > MIDI Output to an instrument; against the G2, first a NoteZone with SChan on This, then a chain of CtrlSend, PCSend and NoteSend

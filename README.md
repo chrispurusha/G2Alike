@@ -37,7 +37,7 @@ It is free and open source. Donations are gratefully received: see [Support](#su
 **The plug-in**
 
 - The same editor, inside your DAW: the same canvas, tools and menus, but it plays the patch itself and does not talk to a G2.
-- 166 of the G2's 170 modules are modelled, 163 of them checked against a real one. [The list](Docs/engine-module-status.md) says which and how.
+- Every G2 module is there, and nearly all have been checked against a real G2. [The list](Docs/engine-module-status.md) says which and how.
 - All four slots at once, with performance mode's keyboard ranges. Up to 32 copies in one host.
 - **G2Alike Effect**, a second plug-in, puts a track's sound through a patch.
 - Follows the host's tempo and transport, and saves its patches in the host's project.
@@ -52,7 +52,8 @@ It starts empty. Its **Patch** and **Performance** menus open a file into it. If
   assigned to. Hosts do not pass on the MIDI channel, so set a CtrlRcv to 1, This or Keyb.
 - **Clock**: Clk-synced modules and a Clock Generator set to Master run at the host's tempo and stop when it stops. Receiving MIDI clock, in Synth Settings, does nothing here.
 - **Rest**: three seconds after the last sound it all but stops using the processor, and wakes with the next note. A patch that can sound by itself keeps running.
-- **Not yet**: a NoteSend or CtrlSend aimed at MIDI out is dropped.
+- **MIDI out**: what NoteSend, CtrlSend, PCSend, Automate and NoteZone modules send goes to your DAW, which can record it or pass it to another track. In the app, choose a port in **Experimental > MIDI
+  Output**.
 
 **G2Alike Effect**: the track arrives at **In 1/2**, and it opens on a patch that passes it straight through. Notes and controllers work where the host sends them to an effect. Many send none to an
 Audio Unit effect, so use the VST3 for those.

@@ -2794,8 +2794,8 @@ bridge as the FX input (18 Unreal Dreams sends its voices through Bus 1/2 into i
 Added 2026-09-26 from the reference model. A rising Gate sends a note; falling releases the note it sent. Note =
 dial + Note In in semitones (the dial word carries half a semitone, so it rounds), velocity = dial +
 Vel In x 2 per unit, both clipped to 0-127. A NoteSend to "This" or to its own slot plays the engine's
-own voices - which is how 18 Unreal Dreams plays itself from its sequencers; other channels would
-leave by MIDI and are dropped.
+own voices - which is how 18 Unreal Dreams plays itself from its sequencers; other channels
+leave by MIDI (§62.2).
 
 **62.2 To a slot (2026-10-08; This corrected 2026-10-25).** Slot A-D sends the note to that slot's own
 voices, straight into its note queue. **This is not a slot: it is the slot's own MIDI channel, and like
@@ -2807,11 +2807,13 @@ variation either (revert record row 164). Before this date a NoteSend to another
 slot was dropped, and This went through the KEYBOARD's routing, so in a performance it played every slot
 with Keyboard on. Checked offline: 18 Unreal Dreams in slot A (its own output muted), SimpleLead in slot B -
 with the NoteSends on Slot B, B plays A's sequence at -29 dB; on This or on the empty Slot C, silence. A
-slot that is not active renders nothing, as on the instrument, so its notes are not heard. Channels 1-16
-would leave by MIDI and are still dropped.
+slot that is not active renders nothing, as on the instrument, so its notes are not heard.
+
+Since 2026-12-30 channels 1-16 and This do leave by MIDI (sound-engine-notes §251): the plug-ins give them to the host, the
+application sends them to the port chosen in Experimental > MIDI Output. This on a slot whose channel is Off sends nothing.
 
 **62.3 CtrlSend, and controller 70 (2026-10-09).** A CtrlSend sends its controller to a slot (Channel as
-NoteSend's: Slot A-D; This and 1-16 leave by MIDI and are dropped, §62.2) whenever its value changes - the
+NoteSend's: Slot A-D; This and 1-16 leave by MIDI, §62.2) whenever its value changes - the
 Value dial plus the Value input, NoteSend's Vel arithmetic, 0-127 - and on a rising Send input (manual
 p.256). The last value sent starts at 0 (the reference model), so a CtrlSend at 0 sends nothing at start and
 one at any other value sends it at once. Its input is TRUNCATED to a whole word before the >> 14, as the
@@ -2826,6 +2828,23 @@ slot as if it had arrived on that slot's own MIDI channel, so its CtrlRcv module
 controllers too since 2026-12-30 (g2Plugin notes §23). Checked offline
 on 1:2: slot A steps B, C and D a variation every 7.64 s (four bars at 126 BPM), and the whole performance
 sits within 0.2 dB of the G2's capture over 30 s (2026-10-09).
+
+With neither Send nor Value cabled (2026-12-30, the reference model), it sends once each time its dial moves, morphs included, and not when
+the patch loads or the variation changes. A rising Send also raises its output for about 1 ms, so senders can be chained in order:
+bank, then program, then notes. The 1 ms is approximate.
+
+**62.4 PCSend (2026-12-30, the reference model).** As CtrlSend, with a program change in place of the controller. To a slot it does
+nothing. Not compared with a G2.
+
+**62.5 Automate (2026-12-30, the reference model).** Moving Val sends it as controller Ctrl on Ch (1-16 or This). A rising In sends it too, and
+raises Out as a CtrlSend's does. The same controller arriving on Ch sets Val in the playing variation, and is sent on again only with
+Echo on. Not compared with a G2.
+
+**62.6 NoteZone (2026-12-30, the reference model).** Works on MIDI as it arrives; it has no signal. A note on RChan (1-16, This, or Keyb for the
+keys that play the slot) from Min to Max goes to SChan, transposed by Trans - 64; below 0 it plays 0, above 127 it is dropped. Notes+Ctrls
+passes controllers too. To Slot A-D it plays that slot's voices, and its NoteRcv, CtrlRcv and NoteZone modules on This. To This it reaches only those
+modules, in every active slot: no voice plays and nothing leaves by MIDI. The manual reads as if This were the slot's MIDI channel, so
+this is the first thing to check. Not compared with a G2.
 
 **62.1 A NoteSend is a root of the graph (2026-09-28).** The chain is built backwards from the Out
 modules, and a NoteSend feeds none, so until this date it and everything driving it (18's two
@@ -3258,8 +3277,8 @@ been compared with the instrument yet.
   it is set to all), Keyb the keys that play the voices. CtrlRcv: each arrival of its controller sets Val
   to v/128 (127 full) and raises Rcv for one 24 kHz tick; Val is 0 until the first. NoteRcv: Rcv is high
   while its note is held, Vel the last note-on's velocity / 128, RVel the last note-off's; on Keyb it is
-  NoteDet (§69.11). In the plug-in only notes reach them - a VST3 host gives a plug-in no MIDI controller
-  stream beyond the ones it maps to parameters. CtrlSend, PCSend, Automate and NoteZone render nothing.
+  NoteDet (§69.11). In the plug-in every controller reaches them since 2026-12-30, always as channel 1.
+  CtrlSend, PCSend, Automate and NoteZone: §62.3-§62.6.
 
 ## 71. OverDrive
 

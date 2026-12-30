@@ -383,6 +383,7 @@ static void carry_changes(tG2Plugin * g2) {
 
     if ((atomic_exchange(&g2->morphSnapshotDirty, false) == true) || (rateChanged == true) || sound_engine_variation_pending()) {
         update_from_patch_locked();
+        g2_view_request_redraw();    // an Automate's dial may have moved
     }
     pthread_mutex_unlock(&g2->changeLock);
 }
@@ -644,6 +645,17 @@ static bool is_silent(const float * const * channel, uint32_t channels, uint32_t
     return true;
 }
 
+// notes §29 - what the patch has sent by MIDI since this was last called, to the host. `from` is where in the host's
+// block the frames it was rendering start
+static void send_midi(tG2Plugin * g2, uint32_t from) {
+    uint8_t  bytes[3] = {0};
+    uint32_t frame    = 0;
+
+    while (sound_engine_midi_out_next(bytes, &frame) > 0u) {
+        (void)synthlib_plugin_midi_out(g2, bytes[0], bytes[1], bytes[2], from + frame);
+    }
+}
+
 // Renders `frames` into out[0..1] (Out 1/2) and, where the host gave them, the other pairs (Out 3/4 .. 15/16),
 // starting at `from`, in chunks the scratch buffer can hold. The side-chain, where the host fills it,
 // is the patch's In 1/2.
@@ -680,6 +692,7 @@ static void render_span(tG2Plugin * g2, const float * const * in, uint32_t numIn
             g2->silentFrames = ((inSilent == true) && (is_silent(all, 1u, chunk * SOUND_ENGINE_OUT_CHANNELS) == true))
                                ? (g2->silentFrames + (double)chunk) : 0.0;
         }
+        send_midi(g2, from + done);
 
         for (uint32_t c = 0; (c < SOUND_ENGINE_OUT_CHANNELS) && (c < numOut); c++) {
             if (out[c] != NULL) {
@@ -789,6 +802,7 @@ static void g2_process(void * inst,
     uint32_t pos = 0;
 
     program_release_notes(g2);
+    send_midi(g2, 0u);    // sent between the blocks, by a dial
 
     for (uint32_t i = 0; i <= g2->eventCount; i++) {
         uint32_t          at = (i < g2->eventCount) ? ((g2->events[i].offset < frames) ? g2->events[i].offset : frames) : frames;
@@ -824,6 +838,7 @@ static void g2_process(void * inst,
             pos = at;
         }
         play_note(g2, &g2->events[i]);
+        send_midi(g2, (pos < frames) ? pos : (frames - 1u));
     }
     g2->eventCount = 0;
 
@@ -1487,6 +1502,7 @@ static const tSynthLibBus gOutputs[SOUND_ENGINE_OUT_PAIRS] = {
     .outputs           = gOutputs,                                                                         \
     .numOutputs        = SOUND_ENGINE_OUT_PAIRS,                                                           \
     .wantsMidiIn       = true,                                                                             \
+    .wantsMidiOut      = true,    /* notes §29 */                                                          \
     .wantsTransport    = true,    /* notes §18 */                                                          \
     .wantsBypass       = true,    /* notes §25 */                                                          \
     /* Levels, not events: a morph or the output level delivered twice - once here on the UI thread, */    \

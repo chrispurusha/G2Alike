@@ -39,6 +39,7 @@ extern "C" {
 #include "mouseHandle.h"
 #include "soundEngine.h"
 #include "midiInput.h"
+#include "midiOutput.h"
 #include "main.h"
 
 static void signal_handler(int sigraised) {
@@ -99,6 +100,7 @@ int main(int argc, char ** argv) {
     // and that render reads patch data the rest of the shutdown is entitled to tear down.
     sound_engine_stop();
     midi_input_stop();
+    midi_output_stop();
 
     // The G2 is let go of before the process ends (usbComms notes §83)
     if (usb_thread_wait(1000) == false) {

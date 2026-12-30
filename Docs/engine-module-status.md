@@ -38,8 +38,8 @@ loop, or at a threshold. The classification comes from reading each model and is
 | state | meaning | modules |
 |---|---|---|
 | **Confirmed on the G2** | compared with a G2 (a capture, its meters, or a stage patch played against it) and it agrees | 163 |
-| **Modelled** | a full model in the reference, not yet compared with a G2 | 3 |
-| **No sound** | nothing to render (a name, or a module whose output leaves by MIDI) | 4 |
+| **Modelled** | a full model in the reference, not yet compared with a G2 | 6 |
+| **No sound** | nothing to render: a name | 1 |
 | **Total** | every module type the palette offers | 170 |
 
 | Group | Confirmed on the G2 | Modelled | No sound |
@@ -59,8 +59,8 @@ loop, or at a threshold. The classification comes from reading each model and is
 | **Sequencers** | Sequencer Event, Sequencer Values, Sequencer Level, Sequencer Note, Sequencer Controlled | - | - |
 | **Random** | Random A, Random B, Rnd Clock A, Rnd Clock B, Rnd Trig, Rnd Pattern | - | - |
 | **Note** | Note Quantiser, Key Quantiser, Partial Quantiser, Note Scaler, Glide, Pitch Tracker, Zero Crossing Counter, Level Scaler | - | - |
-| **MIDI** | CtrlSend, NoteSend | CtrlRcv, NoteRcv | PCSend, NoteZone, Automate |
-| **Total 170** | **163** | **3** | **4** |
+| **MIDI** | CtrlSend, NoteSend | PCSend, CtrlRcv, NoteRcv, NoteZone, Automate | - |
+| **Total 170** | **163** | **6** | **1** |
 
 ### Oscillators
 
@@ -304,13 +304,13 @@ loop, or at a threshold. The classification comes from reading each model and is
 
 | Module | State | Reference | On the G2 | Open | Fixed point |
 |---|---|---|---|---|---|
-| CtrlSend | Confirmed on the G2 | §62.3 | 1:2 BCHydro_DZLW's variation switching, within 1-4 ms (10-09) | This and channels 1-16 leave by MIDI, which the engine has no output for (§62.2) | Saturating doubles: the signal saturated as a word, then the controller value |
-| PCSend | No sound | - | - | nothing leaves by MIDI | Not affected |
-| NoteSend | Confirmed on the G2 | §62, §62.2 | 18 Unreal Dreams' pitches and band balance (09-28); Slot A plays, This and channels 3/5 do not (10-25) | This and channels 1-16 leave by MIDI, which the engine has no output for | Not affected |
-| CtrlRcv | Modelled | §70.13 | - | in the plug-in only notes arrive | Not affected |
+| CtrlSend | Confirmed on the G2 | §62.3 | 1:2 BCHydro_DZLW's variation switching, within 1-4 ms (10-09) | by MIDI, and with nothing cabled, not compared | Saturating doubles: the signal saturated as a word, then the controller value |
+| PCSend | Modelled | §62.4 | - | the output pulse's length is approximate | Saturating doubles: the signal saturated as a word, then the program |
+| NoteSend | Confirmed on the G2 | §62, §62.2 | 18 Unreal Dreams' pitches and band balance (09-28); Slot A plays, This and channels 3/5 do not (10-25) | by MIDI not compared | Not affected |
+| CtrlRcv | Modelled | §70.13 | - | in the plug-in everything arrives as channel 1 | Not affected |
 | NoteRcv | Modelled | §70.13 | - | - | Not affected |
-| NoteZone | No sound | - | - | nothing leaves by MIDI | Not affected |
-| Automate | No sound | - | - | nothing leaves by MIDI | Not affected |
+| NoteZone | Modelled | §62.6 | - | SChan on This differs from how the manual reads | Not affected |
+| Automate | Modelled | §62.5 | - | the output pulse's length is approximate | Not affected |
 
 ### Fixed point
 
@@ -318,9 +318,9 @@ loop, or at a threshold. The classification comes from reading each model and is
 |---|---|
 | Integer words | 36 |
 | Integer control | 14 |
-| Saturating doubles | 10 |
+| Saturating doubles | 11 |
 | Doubles | 71 |
-| Not affected | 39 |
+| Not affected | 38 |
 
 ## The G2 check queue
 

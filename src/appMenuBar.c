@@ -47,6 +47,7 @@ extern "C" {
 #include "soundEngine.h"
 #include "audioOutput.h"
 #include "midiInput.h"
+#include "midiOutput.h"
 #include "alertDialog.h"
 #include "prefs.h"
 #include "renderBackend.h"
@@ -1011,6 +1012,14 @@ static void action_select_midi_source(int index) {
 
 #ifndef SYNTHLIB_PLUGIN_BUILD    // needs the application's audio-device and MIDI-input layers
 
+static void action_select_midi_output(int index) {
+    midi_output_select((index == 0) ? MIDI_OUTPUT_NONE : (index - 1));   // "None" is offered first
+}
+#endif // SYNTHLIB_PLUGIN_BUILD
+
+
+#ifndef SYNTHLIB_PLUGIN_BUILD    // needs the application's audio-device and MIDI-input layers
+
 static void action_select_midi_channel(int index) {
     midi_input_select_channel((uint32_t)index);   // 0 is Omni, 1..16 a channel
 }
@@ -1451,6 +1460,32 @@ void open_experimental_menu(tCoord anchor) {
         items[i++]     = (tMenuItem){
             midi_input_sends_to_synth() ? "MIDI Plays the G2: On" : "MIDI Plays the G2: Off",
             (tRgb)RGB_GREY_3, action_toggle_midi_to_synth, 0, NULL, 0, 0.0
+        };
+    }
+
+    // Where the patch's own MIDI modules send, when the sound engine plays it. None until it is chosen: a connected G2
+    // sends the same messages from its own socket
+    {
+        static tMenuItem destinations[MAX_MIDI_SOURCE_ITEMS];
+        static char      destinationLabel[MAX_MIDI_SOURCE_ITEMS][80];
+        uint32_t         count = midi_output_count();
+        uint32_t         m     = 0;
+
+        for (m = 0; (m <= count) && (m < (MAX_MIDI_SOURCE_ITEMS - 1)); m++) {
+            int32_t index = (int32_t)m - 1;
+
+            snprintf(destinationLabel[m], sizeof(destinationLabel[m]), "%s%s",
+                     midi_output_is_selected(index) ? "* " : "  ", (index < 0) ? "None" : midi_output_name((uint32_t)index));
+            destinations[m] = (tMenuItem){
+                destinationLabel[m], (tRgb)RGB_GREY_3, action_select_midi_output, (int)m, NULL, 0, 0.0
+            };
+        }
+
+        destinations[m] = (tMenuItem){
+            NULL, (tRgb)RGB_BLACK, NULL, 0, NULL, 0, 0.0
+        };
+        items[i++]      = (tMenuItem){
+            "MIDI Output", (tRgb)RGB_GREY_3, NULL, 0, destinations, 0, 0.0
         };
     }
     items[i] = (tMenuItem){

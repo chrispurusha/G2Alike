@@ -25,6 +25,7 @@
 #include "prefs.h"
 #include "audioOutput.h"
 #include "midiInput.h"
+#include "midiOutput.h"
 #include "synthlibWindow.h"
 
 // No native menu bar to make (the application draws its own); the rest is misc.mm's, unchanged.
@@ -32,6 +33,7 @@ void setup_main_menu(void) {
     prefs_init("G2Alike");
     audio_output_load_settings();
     midi_input_load_settings();
+    midi_output_load_settings();
     load_saved_settings();
 }
 
