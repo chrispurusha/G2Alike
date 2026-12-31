@@ -40,6 +40,7 @@ extern "C" {
 #include "soundEngine.h"
 #include "midiInput.h"
 #include "midiOutput.h"
+#include "appMenuBar.h"
 #include "main.h"
 
 static void signal_handler(int sigraised) {
@@ -92,6 +93,7 @@ int main(int argc, char ** argv) {
     if (midi_input_start() == false) {
         LOG_ERROR("MIDI input unavailable\n");
     }
+    sound_engine_restore();
     start_usb_thread();
 
     do_graphics_loop();

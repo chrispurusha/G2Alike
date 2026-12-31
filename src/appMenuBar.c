@@ -1034,12 +1034,10 @@ static void action_toggle_midi_to_synth(int index) {
 }
 #endif // SYNTHLIB_PLUGIN_BUILD
 
-static void action_toggle_sound_engine(int index) {
-    (void)index;
+#define PREF_KEY_SOUND_ENGINE    "soundEngineOn"
 
-    if (sound_engine_active()) {
-        sound_engine_stop();
-    } else if (sound_engine_start() == false) {
+static void start_sound_engine(void) {
+    if (sound_engine_start() == false) {
         // Starting can fail with no output device, or one another app holds exclusively. Say so
         // rather than leaving a menu that claims the engine is on while it is silent.
         show_alert("Sound Engine", "Could not open the audio output device.");
@@ -1051,6 +1049,29 @@ static void action_toggle_sound_engine(int index) {
         database_read_unlock();
     }
     synthlib_request_redraw();    // the canvas greys out what the engine does not play (moduleGraphics notes §89)
+}
+
+// notes §15
+void sound_engine_restore(void) {
+    if (prefs_get_int(PREF_KEY_SOUND_ENGINE, 0) != 0) {
+        start_sound_engine();
+    }
+}
+
+static void action_toggle_sound_engine(int index) {
+    (void)index;
+
+    if (sound_engine_active()) {
+        sound_engine_stop();
+        prefs_set_int(PREF_KEY_SOUND_ENGINE, 0);
+        synthlib_request_redraw();
+        return;
+    }
+    start_sound_engine();
+
+    if (sound_engine_active()) {
+        prefs_set_int(PREF_KEY_SOUND_ENGINE, 1);
+    }
 }
 
 static void action_assign_midi_cc_all(int index) {

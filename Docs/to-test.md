@@ -683,6 +683,9 @@ Shape mod input, which the engine ignores.
   Coarse read the DX7's way (x0.50..x31 with Fine in Ratio, Hz in Fixed). Screenshot-checked with
   scripted values. STILL TO CHECK: Coarse's reading against the G2's own display at a few settings in
   both modes, the graphs following the dials by hand, and CT's eye on the face.
+- ***SOUND ENGINE REMEMBERED (2026-12-31)*** - the application starts with its engine on if it was left on
+  (appMenuBar notes §15). Checked over four launches with no G2. STILL TO CHECK: with a G2 connected, and
+  with the chosen audio device unplugged at launch.
 - ***OPERATOR'S RANGES CORRECTED (2026-12-31)*** - L/R Depth 0-99 as dials (were menus of 0-7), Coarse
   0-31, Fine, rates, levels, Level and BrPt 0-99, BrPt named A-1 to C8 (was nine semitones low), Fixed
   read as 1.000Hz / 10.00Hz / 100.0Hz / 1000 Hz. STILL TO CHECK on the G2's display: BrPt at 0, 50 and

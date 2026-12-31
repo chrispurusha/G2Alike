@@ -30,7 +30,7 @@ It is free and open source. Donations are gratefully received: see [Support](#su
 - **Backup** and **Restore** for one bank or everything.
 - **Tools**: a Mutator, a Patch Adjuster, a virtual keyboard, and Building Blocks, a library of module groups to drop into any patch.
 - A **Sampler** module the G2 does not have, for the sound engine only: it plays Nord `.nsmp` and `.nsmp4` samples and E-mu `.exb` banks.
-- Works without a G2 too. Experimental > **Enable Sound Engine** plays the patch on your computer.
+- Works without a G2 too. Experimental > **Enable Sound Engine** plays the patch on your computer, and stays on the next time you open G2Alike.
 
 **Help > Keyboard and Mouse** lists what the modifier keys and the mouse do. It is a floating panel, so it can stay open beside the patch while you try them.
 

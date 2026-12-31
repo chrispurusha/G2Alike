@@ -135,3 +135,12 @@ two-pole roll-off that the G2's own outputs have and a plain audio interface doe
 default, since that is what the G2 sounds like; off is the engine's own flat output, for comparing the
 two or for a patch that wants the top end. The application remembers it in prefs
 (`engineDacEmulation`), the plug-in in its project state (`dac=`).
+
+## 15. `sound_engine_restore()`
+
+The application remembers whether its sound engine was on (prefs `soundEngineOn`) and starts it again,
+asked for by a user on 2026-12-29. Off until first chosen. Only the menu item writes it: quitting stops
+the engine too and must not count as switching it off, and a start that fails at launch - the audio
+device unplugged - shows the usual message and leaves the setting on for next time. It runs after the
+settings are read, so the chosen device is used, and before the USB thread starts. The plug-in's engine
+is always on and has no such setting.
