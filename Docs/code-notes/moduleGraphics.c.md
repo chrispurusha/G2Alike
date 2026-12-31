@@ -1102,16 +1102,18 @@ through env_graph_segments() like the G2 envelopes, as one more case. Two things
 - A stage's time grows with the distance it travels (manual: "The greater the difference between
   two adjacent Level settings, the longer it will take"; equal levels make the rate irrelevant).
   So the width is that distance times a rate term, and a stage between equal levels has no width.
-Levels and rates are read as 0-127. The defaults (90 99 80 99 70 99 70 0) look like DX values, but
-the G2's own panel reads L1 and Level as 127 at raw 127 (read 2026-08-10), so the module is NOT
-capped at the DX's 99 and a graph that clamped there flattened every setting above it. The widths show the shape and which stage is slow;
+Levels and rates run 0-99, as the DX's do, and so do the dials since 2026-12-31 (128 values before).
+The G2 itself takes 100-127 for L1-L4 and Level (its panel read 127 on 2026-08-10), but they add
+nothing: 100 plays as 99 and 110 upwards is near silence (reference §14.2). A patch that holds such a
+value keeps it until its dial is moved: `shows_past_top()` lets the text show the value itself, while
+the dial's pointer and the graphs stop at the top. The widths show the shape and which stage is slow;
 they are not measured times.
 
 THE LEVEL SCALING draws the manual's graph: "the two gain slopes and the break point ... The Y-axis
 represents the output level and the X-axis the entire note range (A-1 to C8). The horizontal line
-represents the 0 dB output level." The break point is BrPt read as a note number (the dial's own
-reading, C-1 at 0), placed on an A-1..C8 axis. Each side takes its curve menu (-Lin, -Exp, +Exp,
-+Lin) and its depth, the depth as a fraction of that menu's top value. Linear is a straight slope
+represents the 0 dB output level." BrPt's 0-99 IS that range, A-1 at 0 and C8 at 99, so it is placed on the axis
+directly (until 2026-12-31 it was read as C-1 at 0, nine semitones low, on the dial and here). Each
+side takes its curve menu (-Lin, -Exp, +Exp, +Lin) and its depth, 0-99, as a fraction of the top. Linear is a straight slope
 from the break point; exponential starts flat and steepens (e^4x, normalised) - the DX7's
 characteristic shapes, not measured gains.
 

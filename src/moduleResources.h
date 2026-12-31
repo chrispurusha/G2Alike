@@ -3028,26 +3028,26 @@ const tParamLocation     paramLocationList[] = {
     {moduleTypeOperator,   paramTypeToggle,         {{ 12,  22}, { 7,  7}}, anchorTopLeft,     "Kbt",            2,   1, offOnStrMap,                           offOnColourMap},    // 180 Kbt
     {moduleTypeOperator,   paramTypeMenu,           {{ 22,  22}, { 7,  7}}, anchorTopLeft,     "Sync",           2,   0, offOnStrMap,                           NULL          },    // 180 Sync *** Check values
     {moduleTypeOperator,   paramTypeMenu,           {{ 36,   6}, { 7,  7}}, anchorTopLeft,     NULL,             2,   0, ratioFixedStrMap,                      NULL          },    // 180 RatioFixes
-    {moduleTypeOperator,   paramTypeFreq,           {{ 36,  19}, { 7,  7}}, anchorTopLeft,     "Coarse",       128,   1, NULL,                                  NULL          },    // 180 Freq
-    {moduleTypeOperator,   paramTypeInt,            {{ 52,  19}, { 7,  7}}, anchorTopLeft,     "Fine",         128,   0, NULL,                                  NULL          },    // 180 Freq
+    {moduleTypeOperator,   paramTypeFreq,           {{ 36,  19}, { 7,  7}}, anchorTopLeft,     "Coarse",        32,   1, NULL,                                  NULL          },    // 180 Freq
+    {moduleTypeOperator,   paramTypeInt,            {{ 52,  19}, { 7,  7}}, anchorTopLeft,     "Fine",         100,   0, NULL,                                  NULL          },    // 180 Freq
     {moduleTypeOperator,   paramTypeMenu,           {{ 68,  22}, { 7,  7}}, anchorTopLeft,     "Detune",        15,   7, detuneStrMap,                          NULL          },    // 180 FreqDetune
     {moduleTypeOperator,   paramTypeMenu,           {{ 82,  53}, { 7,  7}}, anchorTopLeft,     "Vel",            8,   0, operator07StrMap,                      NULL          },    // 180 Vel
     {moduleTypeOperator,   paramTypeMenu,           {{ 82,  63}, { 7,  7}}, anchorTopLeft,     "RateScale",      8,   0, operator07StrMap,                      NULL          },    // 180 RateScale
-    {moduleTypeOperator,   paramTypeInt,            {{ 12,  75}, { 7,  7}}, anchorTopLeft,     "R1",           128,  90, NULL,                                  NULL          },    // 180 R1
-    {moduleTypeOperator,   paramTypeInt,            {{ 21,  75}, { 7,  7}}, anchorTopLeft,     "L1",           128,  99, NULL,                                  NULL          },    // 180 L1
-    {moduleTypeOperator,   paramTypeInt,            {{ 33,  75}, { 7,  7}}, anchorTopLeft,     "R2",           128,  80, NULL,                                  NULL          },    // 180 R2
-    {moduleTypeOperator,   paramTypeInt,            {{ 42,  75}, { 7,  7}}, anchorTopLeft,     "L2",           128,  99, NULL,                                  NULL          },    // 180 L2
-    {moduleTypeOperator,   paramTypeInt,            {{ 54,  75}, { 7,  7}}, anchorTopLeft,     "R3",           128,  70, NULL,                                  NULL          },    // 180 R3
-    {moduleTypeOperator,   paramTypeInt,            {{ 63,  75}, { 7,  7}}, anchorTopLeft,     "L3",           128,  99, NULL,                                  NULL          },    // 180 L3
-    {moduleTypeOperator,   paramTypeInt,            {{ 75,  75}, { 7,  7}}, anchorTopLeft,     "R4",           128,  70, NULL,                                  NULL          },    // 180 R4
-    {moduleTypeOperator,   paramTypeInt,            {{ 84,  75}, { 7,  7}}, anchorTopLeft,     "L4",           128,   0, NULL,                                  NULL          },    // 180 L4
+    {moduleTypeOperator,   paramTypeInt,            {{ 12,  75}, { 7,  7}}, anchorTopLeft,     "R1",           100,  90, NULL,                                  NULL          },    // 180 R1
+    {moduleTypeOperator,   paramTypeInt,            {{ 21,  75}, { 7,  7}}, anchorTopLeft,     "L1",           100,  99, NULL,                                  NULL          },    // 180 L1
+    {moduleTypeOperator,   paramTypeInt,            {{ 33,  75}, { 7,  7}}, anchorTopLeft,     "R2",           100,  80, NULL,                                  NULL          },    // 180 R2
+    {moduleTypeOperator,   paramTypeInt,            {{ 42,  75}, { 7,  7}}, anchorTopLeft,     "L2",           100,  99, NULL,                                  NULL          },    // 180 L2
+    {moduleTypeOperator,   paramTypeInt,            {{ 54,  75}, { 7,  7}}, anchorTopLeft,     "R3",           100,  70, NULL,                                  NULL          },    // 180 R3
+    {moduleTypeOperator,   paramTypeInt,            {{ 63,  75}, { 7,  7}}, anchorTopLeft,     "L3",           100,  99, NULL,                                  NULL          },    // 180 L3
+    {moduleTypeOperator,   paramTypeInt,            {{ 75,  75}, { 7,  7}}, anchorTopLeft,     "R4",           100,  70, NULL,                                  NULL          },    // 180 R4
+    {moduleTypeOperator,   paramTypeInt,            {{ 84,  75}, { 7,  7}}, anchorTopLeft,     "L4",           100,   0, NULL,                                  NULL          },    // 180 L4
     {moduleTypeOperator,   paramTypeMenu,           {{ 12,  -1}, { 7,  7}}, anchorBottomLeft,  "AMod",           8,   0, operator07StrMap,                      NULL          },    // 180 AMod
-    {moduleTypeOperator,   paramTypeNoteDial,       {{ 36, 118}, { 7,  7}}, anchorTopLeft,     "BrPt",         128,  50, NULL,                                  NULL          },    // 180 BrPoint
+    {moduleTypeOperator,   paramTypeNoteDial,       {{ 36, 118}, { 7,  7}}, anchorTopLeft,     "BrPt",         100,  50, NULL,                                  NULL          },    // 180 BrPoint
     {moduleTypeOperator,   paramTypeMenu,           {{ 10, 120}, { 7,  7}}, anchorTopLeft,     NULL,             4,   0, operatorDepthStrMap,                   NULL          },    // 180 LDepth Mode
-    {moduleTypeOperator,   paramTypeMenu,           {{ 22, 120}, { 7,  7}}, anchorTopLeft,     "Ldepth",         8,   0, operator07StrMap,                      NULL          },    // 180 LDepth
+    {moduleTypeOperator,   paramTypeInt,            {{ 22, 118}, { 7,  7}}, anchorTopLeft,     "Ldepth",       100,   0, NULL,                                  NULL          },    // 180 LDepth
     {moduleTypeOperator,   paramTypeMenu,           {{ 50, 120}, { 7,  7}}, anchorTopLeft,     NULL,             4,   0, operatorDepthStrMap,                   NULL          },    // 180 RDepth Mode
-    {moduleTypeOperator,   paramTypeMenu,           {{ 62, 120}, { 7,  7}}, anchorTopLeft,     "Rdepth",         8,   0, operator07StrMap,                      NULL          },    // 180 RDepth
-    {moduleTypeOperator,   paramTypeInt,            {{ 76,  -3}, { 7,  7}}, anchorBottomLeft,  "Level",        128,  99, NULL,                                  NULL          },    // 180 Level
+    {moduleTypeOperator,   paramTypeInt,            {{ 62, 118}, { 7,  7}}, anchorTopLeft,     "Rdepth",       100,   0, NULL,                                  NULL          },    // 180 RDepth
+    {moduleTypeOperator,   paramTypeInt,            {{ 76,  -3}, { 7,  7}}, anchorBottomLeft,  "Level",        100,  99, NULL,                                  NULL          },    // 180 Level
     {moduleTypeOperator,   paramTypeBypass,         {{ -3, -12}, { 5,  5}}, anchorBottomRight, "Bypass",         2,   1, NULL,                                  NULL          },    // 180 On/Off
     {moduleTypeOperator,   paramTypeToggle,         {{ 82,  44}, { 7,  7}}, anchorTopLeft,     "KBEnv",          2,   1, offOnStrMap,                           offOnColourMap},    // 180 EnvLB
     // 181 DlyEight

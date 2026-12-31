@@ -99,7 +99,6 @@ MODULES AND GRAPHICS
 - A drag-and-drop layout mode in the editor that snaps to the grid and writes the rows back - for what the rules cannot settle
 - RndPattern's Loop dial reads "11.7" - the percent dial on a 16-step value; it should be a loop count, Loop + 1 clocks (reference §70.9)
 - Faces touching (not overlapping) a 16-W name at 0.59 (face-shots --name-band) - CT's call, most are his: Automate Ctrl, the sequencers' Cycle/Length, Mix2-1B Chain/Exp, the tall mixers' Curve/Exp, DlyEight Range, RndClkB Char, RndPattern Wave, PitchTrack Threshold, OscShpA Wave
-- Operator: read Coarse's text off the G2 panel in Ratio and Fixed, and L/R Depth's range - the module table holds 8 values, but the instrument shows them as plain numbers and scales them v x 0xffff (reference §14.4), so 0-99 is likely; L1 and Level are 0-127, confirmed 2026-08-10
 - Sequencer row-chain inputs: try a "Chain" label (value row and trigger row) and keep it only if it fits at zoom 0.59
 - Delay: decide whether it wants a bypass button - the instrument stores only 3 params for it
 - Graphs on EVERY module with a wave or shape where the face has room (CT 2026-09-13) - survey next

@@ -1367,7 +1367,7 @@ static void knob_ring(double x, double y, bool lit, double fraction, double morp
 }
 
 static double knob_fraction(uint32_t value, uint32_t range) {
-    return (range > 1u) ? ((double)value / (double)(range - 1u)) : 0.0;
+    return (range > 1u) ? fmin((double)value / (double)(range - 1u), 1.0) : 0.0;
 }
 
 // Where the morph group in hand takes it, or -1 where it does not

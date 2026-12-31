@@ -666,6 +666,9 @@ Values past the DX ranges (Coarse 31, Fine 99) are clamped. The Coarse dial show
 the DX7 shows one frequency for the two controls. UNCONFIRMED ON THE G2: these are the DX7's laws,
 which the manual says the module copies; the G2's own reading has not been compared.
 
+The dials hold just those ranges since 2026-12-31 (Coarse 32 values, Fine 100). A Fixed frequency is
+written in Hz with one digit fewer each decade: 1.000Hz, 10.00Hz, 100.0Hz, 1000 Hz.
+
 ## 42. `compress_ratio()`, `compress_out_db()`
 
 Compress's three level dials, as the instrument reads them (measured 2026-08-10 from its own dial

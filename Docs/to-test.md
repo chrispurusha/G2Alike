@@ -683,6 +683,11 @@ Shape mod input, which the engine ignores.
   Coarse read the DX7's way (x0.50..x31 with Fine in Ratio, Hz in Fixed). Screenshot-checked with
   scripted values. STILL TO CHECK: Coarse's reading against the G2's own display at a few settings in
   both modes, the graphs following the dials by hand, and CT's eye on the face.
+- ***OPERATOR'S RANGES CORRECTED (2026-12-31)*** - L/R Depth 0-99 as dials (were menus of 0-7), Coarse
+  0-31, Fine, rates, levels, Level and BrPt 0-99, BrPt named A-1 to C8 (was nine semitones low), Fixed
+  read as 1.000Hz / 10.00Hz / 100.0Hz / 1000 Hz. STILL TO CHECK on the G2's display: BrPt at 0, 50 and
+  99 (A-1, B3, C8 expected), a Depth above 7, Fixed at Coarse 0-3; and by hand, the depth handles on
+  the graph and a patch holding a Level above 99.
 - ***FACES CLEAR OF A 16-W NAME (2026-09-13)*** - NoteQuant, CtrlSend, NoteSend and EnvADR re-laid
   by rule because their labels or graph ran into a sixteen-W name; KeyQuant given room under its
   name. Screenshot-checked at 1.0 and 0.59 with --name-band. STILL TO CHECK: CT's eye.

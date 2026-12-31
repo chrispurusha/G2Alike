@@ -9,7 +9,8 @@ been checked against the value the G2 itself shows.
   GAP   the renderer has no branch for this module, so it shows an error
   --    not yet checked
 
-495 of 918 parameters validated (0 flagged GAP); 37 went back to -- on 2026-12-16, when their text changed.
+494 of 918 parameters validated (0 flagged GAP); 37 went back to -- on 2026-12-16, when their text changed,
+and Operator's BrPt on 2026-12-31.
 
 ==============================================================================
 
@@ -1196,26 +1197,26 @@ Operator   [module type 180]
    0. Kbt          Toggle        OK   selector names match the G2 exactly
    1. Sync         Menu          OK   selector names match the G2 exactly
    2. RatioFixes   Menu          OK   selector names match the G2 exactly
-   3. Coarse       Freq          --   DX7 law with Fine: Ratio x0.50/x1-x31 * (1+Fine/100), Fixed 10^(v%4) * 10^(Fine/100) Hz (paramCurves.c notes §41) - not yet compared with the G2's own display
-   4. Fine         Int           --   the Operator frequency, as Coarse: x ratio, or Hz when Fixed   [text changed 2026-12-16, check on the G2]
+   3. Coarse       Freq          --   DX7 law with Fine: Ratio x0.50/x1-x31 * (1+Fine/100), Fixed 10^(v%4) * 10^(Fine/100) Hz (paramCurves.c notes §41), v 0..31   [text changed 2026-12-31, check on the G2]
+   4. Fine         Int           --   the Operator frequency, as Coarse: x ratio, or Hz when Fixed, 0..99   [text changed 2026-12-31, check on the G2]
    5. Detune       Menu          --   enumerated selector - name list not yet cross-checked
    6. Vel          Menu          --   enumerated selector - name list not yet cross-checked
    7. RateScale    Menu          --   enumerated selector - name list not yet cross-checked
-   8. R1           Int           OK   plain 0..127 integer, one-to-one with the value sent
-   9. L1           Int           OK   plain 0..127 integer, one-to-one with the value sent
-  10. R2           Int           OK   plain 0..127 integer, one-to-one with the value sent
-  11. L2           Int           OK   plain 0..127 integer, one-to-one with the value sent
-  12. R3           Int           OK   plain 0..127 integer, one-to-one with the value sent
-  13. L3           Int           OK   plain 0..127 integer, one-to-one with the value sent
-  14. R4           Int           OK   plain 0..127 integer, one-to-one with the value sent
-  15. L4           Int           OK   plain 0..127 integer, one-to-one with the value sent
+   8. R1           Int           OK   plain integer, dial 0..99, one-to-one with the value sent
+   9. L1           Int           OK   plain integer, dial 0..99, one-to-one with the value sent
+  10. R2           Int           OK   plain integer, dial 0..99, one-to-one with the value sent
+  11. L2           Int           OK   plain integer, dial 0..99, one-to-one with the value sent
+  12. R3           Int           OK   plain integer, dial 0..99, one-to-one with the value sent
+  13. L3           Int           OK   plain integer, dial 0..99, one-to-one with the value sent
+  14. R4           Int           OK   plain integer, dial 0..99, one-to-one with the value sent
+  15. L4           Int           OK   plain integer, dial 0..99, one-to-one with the value sent
   16. AMod         Menu          --   enumerated selector - name list not yet cross-checked
-  17. BrPt         NoteDial      OK   note = raw mod 12, octave = raw/12 - 1; C-1 at raw 0
+  17. BrPt         NoteDial      --   note = raw+9, C-1 at 0: A-1 at raw 0, C8 at raw 99   [text changed 2026-12-31, check on the G2]
   18. LDepth Mode  Menu          OK   selector names match the G2 exactly
-  19. Ldepth       Menu          --   enumerated selector - name list not yet cross-checked
+  19. Ldepth       Int           --   plain 0..99 integer   [text changed 2026-12-31, check on the G2]
   20. RDepth Mode  Menu          OK   selector names match the G2 exactly
-  21. Rdepth       Menu          --   enumerated selector - name list not yet cross-checked
-  22. Level        Int           OK   plain 0..127 integer, one-to-one with the value sent
+  21. Rdepth       Int           --   plain 0..99 integer   [text changed 2026-12-31, check on the G2]
+  22. Level        Int           OK   plain integer, dial 0..99, one-to-one with the value sent
   23. Bypass       Bypass        OK   confirmed by the owner
   24. KBEnv        Toggle        OK   selector names match the G2 exactly
 

@@ -598,6 +598,12 @@ const char * render_param_last_value_text(void) {
     return sLastValueText;
 }
 
+// notes §86 - the Operator's dials stop at 99, but a patch can hold more and is shown as it is
+static bool shows_past_top(tModuleType moduleType, tParamType paramType) {
+    return (moduleType == moduleTypeOperator)
+           && ((paramType == paramTypeInt) || (paramType == paramTypeFreq) || (paramType == paramTypeNoteDial));
+}
+
 tRectangle render_param_common(tRectangle rectangle, tModule * module, uint32_t paramRef, uint32_t paramIndex) {
     held_button_mark(false, module, paramIndex);   // notes §105
 
@@ -611,7 +617,7 @@ tRectangle render_param_common(tRectangle rectangle, tModule * module, uint32_t 
     uint32_t   paramValue                  = module->param[variation][paramIndex].value;
     uint32_t   morphRange                  = module->param[variation][paramIndex].morphRange[gMorphGroupFocus];
 
-    if (paramValue >= paramLocationList[paramRef].range) {
+    if ((paramValue >= paramLocationList[paramRef].range) && !shows_past_top(module->type, paramLocationList[paramRef].type)) {
         LOG_ERROR("Module index %u name %s ParamRef %u ParamIndex %u Value %u > Range %u\n", module->key.index, module->name, paramRef, paramIndex, paramValue, paramLocationList[paramRef].range);
         paramValue = 0;  // If we hit this, the module config needs fixing, but letting it through for now
     }
@@ -3041,8 +3047,7 @@ static void render_compress_graph(tRectangle rectangle, tModule * module) {
     graph_handle_register(module, eCompressHandleThreshold, COMPRESS_PARAM_THRESHOLD, compress_threshold_from_pointer, 0u, NULL, 0, box, screen, thrAt);
 }
 
-#define KBSCALE_LOWEST_NOTE    (9.0)      // A-1, the manual's range for BrPt and the graph
-#define KBSCALE_NOTE_SPAN      (99.0)     // to C8
+#define KBSCALE_NOTE_SPAN      (99.0)     // BrPt 0-99 is the graph's whole axis, A-1 to C8
 #define KBSCALE_STEPS          (24)
 #define KBSCALE_FULL_SPAN      (0.5)      // of the axis: a depth reaches its full offset this far from BrPt
 
@@ -3353,13 +3358,13 @@ static void render_oscnoise_graph(tRectangle rectangle, tModule * module) {
 #define KBSCALE_FIRST_HANDLE         (4)    // after the envelope graph's
 
 static double kbscale_break_at(const tParam * p) {
-    return fmin(fmax(((double)p[KBSCALE_BREAK_PARAM].value - KBSCALE_LOWEST_NOTE) / KBSCALE_NOTE_SPAN, 0.0), 1.0);
+    return fmin((double)p[KBSCALE_BREAK_PARAM].value / KBSCALE_NOTE_SPAN, 1.0);
 }
 
 static double kbscale_depth(const tParam * p, uint32_t index) {
-    double top = (double)paramLocationList[p[index].paramRef].range - 1.0;   // a menu whose top is full depth
+    double top = (double)paramLocationList[p[index].paramRef].range - 1.0;
 
-    return (top > 0.0) ? ((double)p[index].value / top) : 0.0;
+    return (top > 0.0) ? fmin((double)p[index].value / top, 1.0) : 0.0;
 }
 
 // The curve's height at x (0..1 across the keyboard), from its zero line, in swings.

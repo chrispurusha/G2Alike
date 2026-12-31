@@ -187,8 +187,17 @@ static void format_operator_freq(tModule * module, uint32_t coarse, uint32_t fin
     if (param_now(module, OPERATOR_RATIO_FIXED_PARAM) == 0) {
         snprintf(buff, buffSize, "x%.2f", operator_ratio(coarse, fine));
     } else {
-        format_hz(buff, buffSize, round(operator_fixed_hz(coarse, fine) * 100.0) / 100.0);
+        uint32_t decade = coarse % 4u;
+
+        snprintf(buff, buffSize, (decade == 3u) ? "%.*f Hz" : "%.*fHz", (int)(3u - decade), operator_fixed_hz(coarse, fine));
     }
+}
+
+#define OPERATOR_BREAK_LOWEST_NOTE    (9)   // BrPt 0 is A-1
+
+// A patch can hold a value past the dial's top: the text shows it, the pointer stops at the top.
+static double dial_position(double paramValue, uint32_t paramRef) {
+    return fmin(paramValue, (double)paramLocationList[paramRef].range - 1.0);
 }
 
 tRectangle render_paramType1Freq(tModule * module, tRectangle rectangle, char * label, char * buff, int buffSize, double paramValue, uint32_t range, uint32_t morphRange, tRgb colour, uint32_t paramRef) {
@@ -198,7 +207,7 @@ tRectangle render_paramType1Freq(tModule * module, tRectangle rectangle, char * 
         case moduleTypeOperator:
         {
             format_operator_freq(module, (uint32_t)paramValue, param_now(module, OPERATOR_FINE_PARAM), buff, buffSize);
-            return render_dial_with_text(gParamRenderArea, rectangle, label, buff, (double)STANDARD_BUTTON_TEXT_HEIGHT, paramValue, paramLocationList[paramRef].range, morphRange, colour);
+            return render_dial_with_text(gParamRenderArea, rectangle, label, buff, (double)STANDARD_BUTTON_TEXT_HEIGHT, dial_position(paramValue, paramRef), paramLocationList[paramRef].range, morphRange, colour);
         }
         case moduleTypeWahWah:      // notes §21 - Sweep M, LP and HP are levels, not cutoffs
         case moduleTypeDelayB:
@@ -509,7 +518,7 @@ tRectangle render_paramType1Int(tModule * module, tRectangle rectangle, char * l
     } else {
         snprintf(buff, buffSize, "%u", val);
     }
-    return render_dial_with_text(gParamRenderArea, rectangle, (char *)paramLocationList[paramRef].label, buff, (double)STANDARD_BUTTON_TEXT_HEIGHT, paramValue, paramLocationList[paramRef].range, morphRange, colour);
+    return render_dial_with_text(gParamRenderArea, rectangle, (char *)paramLocationList[paramRef].label, buff, (double)STANDARD_BUTTON_TEXT_HEIGHT, dial_position(paramValue, paramRef), paramLocationList[paramRef].range, morphRange, colour);
 }
 
 // notes §2
@@ -975,18 +984,18 @@ tRectangle render_paramType1Pan(tModule * module, tRectangle rectangle, char * l
 }
 
 tRectangle render_paramType1NoteDial(tModule * module, tRectangle rectangle, char * label, char * buff, int buffSize, double paramValue, uint32_t range, uint32_t morphRange, tRgb colour, uint32_t paramRef) {
-    // C-1 to G9
     int          noteoctave;
     int          noteval;
     const char * noteName;
+    int          note = (int)paramValue + ((module->type == moduleTypeOperator) ? OPERATOR_BREAK_LOWEST_NOTE : 0);   // C-1 is 0
 
-    noteoctave = ((int)paramValue) / 12 - 1;
-    noteval    = ((int)paramValue) % 12;
+    noteoctave = note / 12 - 1;
+    noteval    = note % 12;
     noteName   = noteNameStrMap[noteval];
 
     snprintf(buff, buffSize, "%s%i", noteName, noteoctave);
 
-    return render_dial_with_text(gParamRenderArea, rectangle, (char *)paramLocationList[paramRef].label, buff, (double)STANDARD_BUTTON_TEXT_HEIGHT, paramValue, paramLocationList[paramRef].range, morphRange, colour);
+    return render_dial_with_text(gParamRenderArea, rectangle, (char *)paramLocationList[paramRef].label, buff, (double)STANDARD_BUTTON_TEXT_HEIGHT, dial_position(paramValue, paramRef), paramLocationList[paramRef].range, morphRange, colour);
 }
 
 // A parameter's index within its module, from its row: a module's rows are its parameters in order.
