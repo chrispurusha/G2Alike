@@ -267,6 +267,10 @@ void render_top_bar(void) {
             buttonBackgroundColour = (((uint32_t)i - (uint32_t)topbarSlotAId) == slot) ? (tRgb)RGB_GREEN_ON : (tRgb)RGB_BACKGROUND_GREY;
         }
 
+        if ((i == (int)topbarPrevId) || (i == (int)topbarNextId)) {
+            grow_next_button(16.0, 1.0);
+        }
+
         if (isLinked && !gTopbarControls[i].isPressed) {
             bool isSelected = (((uint32_t)i - (uint32_t)topbarVariation1Id) == gPatchDescr[slot].activeVariation);
 

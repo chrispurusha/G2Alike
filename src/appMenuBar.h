@@ -47,7 +47,7 @@ void open_view_menu(tCoord anchor);
 void signal_meters_load_preference(void);       // the application at start, the plug-in for each instance
 void signal_meters_toggle(void);
 void open_help_menu(tCoord anchor);
-void open_experimental_menu(tCoord anchor);
+void open_engine_menu(tCoord anchor);
 void sound_engine_restore(void);                // the application at start: on again if it was left on
 
 // False omits the bank and device entries rather than greying them. See the note in appMenuBar.c:

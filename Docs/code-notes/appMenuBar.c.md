@@ -76,7 +76,7 @@ Label reflects current state the same way Controls' dial-mode items do (checkmar
 says what it does; a "Close Mutator" vs "Open Mutator" label reads clearer for a single
 toggle than a checkmark would).
 
-## 10. in `open_experimental_menu()`
+## 10. in `open_engine_menu()`
 
 Sized with room to spare, and deliberately generous: the entries here are conditional — the
 status line only appears with the engine running, the output lists only on a multi-channel
@@ -85,7 +85,7 @@ follows it. It did exactly that, blanking the device flyout only while the engin
 One slot per entry with room to spare. This overflowed once already, at 8, and the symptom
 was another menu's array being quietly overwritten rather than anything obviously wrong here.
 
-## 11. in `open_experimental_menu()`
+## 11. in `open_engine_menu()`
 
 ALL SOURCES AT ONCE, which is what a desk with a keyboard, a control surface and a DAW port
 on it actually wants, and it takes anything plugged in LATER too — the setup-changed

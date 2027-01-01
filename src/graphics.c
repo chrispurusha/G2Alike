@@ -53,6 +53,7 @@ extern "C" {
 #include "synthlibWindow.h"
 #include "synthlibPopups.h"
 #include "mouseHandle.h"
+#include "mouseTopbar.h"
 #include "dataBase.h"
 #include "patchWrite.h"
 #include "moduleGraphics.h"
@@ -1264,6 +1265,7 @@ void render_frame(void) {
     // followed by glfwSwapBuffers() — the last GLFW call in this loop, and one that cannot exist
     // under Metal, where the window is created with no context to swap. See utilsGraphics.h.
     render_present();
+    topbar_step_after_present();
 }
 
 void do_graphics_loop(void) {

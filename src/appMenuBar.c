@@ -907,7 +907,7 @@ static void action_toggle_mutator(int index) {
 #ifndef SYNTHLIB_PLUGIN_BUILD    // needs the application's audio-device and MIDI-input layers
 
 // A 32-output interface is 16 pairs, and a machine can easily have half a dozen devices. At file
-// scope rather than inside open_experimental_menu(), because the UID snapshot below is sized by the
+// scope rather than inside open_engine_menu(), because the UID snapshot below is sized by the
 // first of them and the action that reads it is not inside that function.
 #define MAX_AUDIO_DEVICE_ITEMS      (33)
 #define MAX_OUTPUT_CHANNEL_ITEMS    (65)
@@ -1162,7 +1162,7 @@ void open_tools_menu(tCoord anchor) {
 // change or disappear, and graduates into one of the other menus once it has settled.
 #ifndef SYNTHLIB_PLUGIN_BUILD    // needs the application's audio-device and MIDI-input layers
 
-void open_experimental_menu(tCoord anchor) {
+void open_engine_menu(tCoord anchor) {
     // notes §10
     static tMenuItem items[20];
     int              i = 0;
@@ -1528,7 +1528,7 @@ tMenuBarItem gAppMenuBar[] = {
     {"Tools",        open_tools_menu       },
     {"View",         open_view_menu        },
 #ifndef SYNTHLIB_PLUGIN_BUILD
-    {"Experimental", open_experimental_menu},
+    {"Engine", open_engine_menu},
     {"Help",         open_help_menu        },
 #endif
     {NULL,           NULL                  },

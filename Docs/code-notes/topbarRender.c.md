@@ -103,3 +103,8 @@ the mode steps: menuActions.c notes §17. Load opens a file, or with a G2 connec
 
  A control's place is its row in `topbarControls.def`; the labels, the dividers and
 the load table have theirs at the top of topbarRender.c. A new control goes in the group it belongs to, on a row.
+
+## Prev and Next width (2027-01-01)
+
+The two navigation buttons use a wider face and clickable rectangle. The following Load button
+is positioned clear of them in `topbarControls.def`.

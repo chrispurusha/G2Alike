@@ -26,6 +26,10 @@
 extern "C" {
 #endif
 
+#ifndef SYNTHLIB_PLUGIN_BUILD
+void topbar_step_after_present(void);
+#endif
+
 bool handle_topbar_left_down(tCoord coord, uint32_t slot);
 bool handle_topbar_left_up(tCoord coord, uint32_t slot);
 bool handle_topbar_right_up(tCoord coord);

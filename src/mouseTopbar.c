@@ -58,6 +58,22 @@ extern "C" {
 #include "canvasDrag.h"
 #include "slotSets.h"
 
+#ifndef SYNTHLIB_PLUGIN_BUILD
+// Present the released button before scanning a patch directory.
+static int sPendingStep;
+
+void topbar_step_after_present(void) {
+    if (sPendingStep != 0) {
+        int direction = (sPendingStep > 0) ? 1 : -1;
+        sPendingStep -= direction;
+        file_menu_step(direction);
+        if (sPendingStep != 0) {
+            synthlib_request_redraw();
+        }
+    }
+}
+#endif
+
 static void handle_button(tTopbarControlId controlId) {
     uint32_t slot = gSlot;
 
@@ -131,7 +147,15 @@ static void handle_button(tTopbarControlId controlId) {
         case topbarPrevId:
         case topbarNextId:
         {
-            file_menu_step((controlId == topbarPrevId) ? -1 : 1);
+            int direction = (controlId == topbarPrevId) ? -1 : 1;
+#ifndef SYNTHLIB_PLUGIN_BUILD
+            if ((sPendingStep > -32) && (sPendingStep < 32)) {
+                sPendingStep += direction;
+            }
+            synthlib_request_redraw();
+#else
+            file_menu_step(direction);
+#endif
             break;
         }
         case topbarLoadId:
