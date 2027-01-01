@@ -85,6 +85,9 @@ stream is in 32-bit words, block headers included (the fields in the same bit po
 count 32-bit words from 0x2c: all 176 in a 44-zone file land on block starts. Checked: the 16 Violins in both
 layouts play the same pitch trace at keys 60 and 72. Its key map is §10; stereo is §9.
 
+A sample read back out of an instrument with a newer system has the longer file header and the original chunks
+("NWS" at 0x2c, 2027-01-01). The 20 extra bytes are taken out and it is read as the original layout.
+
 ## 9. Stereo (`tNordZone.channels`, `tFormat.wordPerChannel`)
 
 The zone header's byte at 0x08 is its channel count, 1 or 2. A block's samples alternate between the
