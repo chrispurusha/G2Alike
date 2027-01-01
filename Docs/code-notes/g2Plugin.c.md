@@ -369,3 +369,7 @@ SynthLib has one menu, shared by every editor in the host process. `g2Input.c` k
 The engine keeps what NoteSend, CtrlSend, PCSend, Automate and NoteZone send (sound-engine-notes §251) in a list. `send_midi()` hands it to the host through SynthLib after each stretch of rendering, after
 each note, and at the start of a block for what a turned dial sent in between. Each message keeps its frame. The VST3 sends it on its "MIDI Out" bus, a program change as the SDK's program change event, and
 the Audio Unit through the host's MIDI output callback. `tools/vst3host --midi-test` and `tools/auhost --midi-test` print it.
+
+## 30. Opening patch
+
+A new instrument instance opens A001 from the configured local patch bank if available. A missing or unreadable patch leaves the new patch in place. The effect keeps its input-to-output routing, and host project state replaces the opening patch on recall.

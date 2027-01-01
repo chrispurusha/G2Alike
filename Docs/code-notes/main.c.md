@@ -17,3 +17,7 @@ each render backend — OpenGL needs a GL context created alongside it, Metal ne
 synthlib_window_create() reads the saved choice before it makes the window. prefs_init() also
 runs from setup_main_menu() below, where it always did; it clears and re-reads, so calling it
 twice is harmless and nothing has written a preference in between.
+
+## 3. Opening patch
+
+After preferences are read, the application opens A001 from the configured local patch bank if it exists. With no usable bank it keeps the new patch. A connected G2 can subsequently supply its own slot data.

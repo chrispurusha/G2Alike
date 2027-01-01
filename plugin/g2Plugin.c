@@ -457,11 +457,8 @@ static double level_db(double normalized) {
     return G2_LEVEL_MIN_DB + (normalized * (0.0 - G2_LEVEL_MIN_DB));
 }
 
-// NOTHING LOADS A PATCH BY ITSELF ANY MORE (2026-09-16, CT). default_patch_path() and load_patch()
-// went with the decision: no host-restored path, no $G2_PLUGIN_PATCH, no ~/Documents/G2Alike/
-// plugin.pch2. An instance comes up on the empty patch g2_create() makes, and a patch arrives only
-// through File > Open Patch File... - until the host holds the patch DATA, which is the next piece
-// of work. See g2Plugin.c.md §5-§6 for what was here and why it went.
+// A fresh instrument opens the configured local bank's A001 when available. Host state
+// replaces it on recall; the effect keeps its input-to-output starting patch.
 
 // ------------------------------------------------------------------------------------------------
 // Lifecycle
@@ -532,9 +529,8 @@ static void * g2_create(const tSynthLibPluginDesc * desc) {
     sound_engine_set_tails(prefs_get_int(PREF_KEY_TAILS, 1) != 0);
     signal_meters_load_preference();
 
-    // All four slots start as the application's new empty patch, so selecting B, C or D in the editor
-    // shows an empty patch rather than zeroed storage. Nothing replaces slot A any more: no patch is
-    // loaded until the File menu opens one (2026-09-16).
+    // All four slots start with valid empty patches. Only an instrument may replace A with
+    // the configured bank's A001; the effect starts with its own routing.
     for (uint32_t slot = 0; slot < MAX_SLOTS; slot++) {
         init_patch(slot);
     }
@@ -544,6 +540,16 @@ static void * g2_create(const tSynthLibPluginDesc * desc) {
 
     if (desc->isInstrument == false) {
         effect_start_patch();
+    } else {
+        char path[FILE_PATH_SIZE] = {0};
+        bool isPerf = false;
+        if (program_banks_file(0, 0, &isPerf, path, sizeof(path)) && !isPerf
+            && g2_plugin_load_patch(path, gSlot)) {
+            const char * leaf = strrchr(path, '/');
+            set_patch_name_from_filename(gSlot, path);
+            g2_menu_set_loaded_patch_name((leaf != NULL) ? leaf + 1 : path);
+            update_from_patch_locked();
+        }
     }
 
     for (uint32_t i = 0; i < G2_NUM_PARAMS; i++) {
@@ -577,9 +583,8 @@ static void g2_destroy(void * inst) {
 }
 
 static void g2_initialize(void * inst) {
-    // Nothing to load: g2_create() has already made every slot an empty patch, and a file arrives
-    // only through the File menu. The call still has to happen - every entry point selects this
-    // instance's document before touching anything.
+    // Creation has already selected the opening patch. Host state, when supplied, replaces it.
+    // Every entry point selects the instance's document before touching anything.
     (void)enter(inst);
 }
 

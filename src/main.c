@@ -30,6 +30,8 @@ extern "C" {
 #include "usbLog.h"
 #include "types.h"
 #include "graphics.h"
+#include "programBanks.h"
+#include "undo.h"
 #include "dataBase.h"
 #include "usbComms.h"
 #include "misc.h"
@@ -87,6 +89,18 @@ int main(int argc, char ** argv) {
 
     register_sleep_wake_notifications();
     setup_main_menu();
+
+    // Open the local bank's A001 when one is configured. A connected G2 remains authoritative
+    // when the USB thread starts; no patch is written to the instrument here.
+    {
+        char path[FILE_PATH_SIZE] = {0};
+        bool isPerf = false;
+        if (program_banks_file(0, 0, &isPerf, path, sizeof(path)) && !isPerf
+            && read_file_into_memory_and_process(path)) {
+            undo_invalidate();
+            notify_full_patch_change();
+        }
+    }
 
     // MIDI input runs for the life of the application rather than with the sound engine: incoming
     // notes can be sent on to the G2, which is worth having whether or not the engine is switched on.
