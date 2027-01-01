@@ -50,6 +50,7 @@ extern "C" {
 #include "mutatorUI.h"
 #include "paramPages.h"
 #include "paramOverlay.h"
+#include "tips.h"
 #include "protocol.h"
 #include "undo.h"
 #include "canvasDrag.h"
@@ -451,23 +452,14 @@ static void morph_param_click_handler(tCoord coord, eClickPhase phase, void * us
     }
 }
 
-// notes §99 - a graph's box: SynthLib's screen in the Shaded look, a flat dark box in Classic
+// notes §99 - a graph's box: SynthLib's screen
 static tRectangle render_graph_box(tRectangle rectangle) {
-    if (dial_style() == eDialStyleShaded) {
-        return render_screen_shaded(moduleArea, rectangle);
-    }
-    set_rgb_colour((tRgb)RGB_GREY_2);
-    return render_rectangle(moduleArea, rectangle);
+    return render_screen_shaded(moduleArea, rectangle);
 }
 
-// notes §98 - one LED or meter segment: SynthLib's lens in the Shaded look, a plain square in Classic
+// notes §98 - one LED or meter segment: SynthLib's lens
 static void render_lamp(tRectangle rectangle, tRgb colour, bool glow) {
-    if (dial_style() == eDialStyleShaded) {
-        render_led_shaded(moduleArea, rectangle, colour, glow);
-    } else {
-        set_rgb_colour(colour);
-        render_rectangle(moduleArea, rectangle);
-    }
+    render_led_shaded(moduleArea, rectangle, colour, glow);
 }
 
 void render_volume_meter(tRectangle rectangle, tVolumeType volumeType, uint32_t value) { // TODO: move to utilsgraphics!?
@@ -480,31 +472,12 @@ void render_volume_meter(tRectangle rectangle, tVolumeType volumeType, uint32_t 
     switch (config->style) {
         case volumeMeterStyleMaskLeds:
         {
-            tRectangle smallRectangle = rectangle;
-            double     space          = config->space;
-            uint32_t   leds           = config->segments;
+            uint32_t leds = config->segments;
+            double   row  = rectangle.size.h / (double)leds;   // notes §106 - lamps the full width, as the level bars
 
-            if (dial_style() == eDialStyleShaded) {   // notes §106 - lamps the full width, as the level bars
-                double row = rectangle.size.h / (double)leds;
-
-                for (uint32_t i = 0; i < leds; i++) {
-                    render_lamp((tRectangle){{rectangle.coord.x, rectangle.coord.y + (row * i)}, {rectangle.size.w, row}},
-                                ((value >> i) & 0x01) ? config->onColour : config->offColour, false);
-                }
-
-                break;
-            }
-            smallRectangle.coord.y += space;
-            smallRectangle.coord.x += space;
-            smallRectangle.size.h   = (smallRectangle.size.h - (space * (double)(leds + 1))) / (double)leds;
-            smallRectangle.size.w  -= space * 2;
-
-            set_rgb_colour((tRgb)RGB_BLACK);
-            render_rectangle(moduleArea, rectangle);
-
-            for (int i = 0; i < leds; i++) {
-                render_lamp(smallRectangle, ((value >> i) & 0x01) ? config->onColour : config->offColour, false);
-                smallRectangle.coord.y += smallRectangle.size.h + space;
+            for (uint32_t i = 0; i < leds; i++) {
+                render_lamp((tRectangle){{rectangle.coord.x, rectangle.coord.y + (row * i)}, {rectangle.size.w, row}},
+                            ((value >> i) & 0x01) ? config->onColour : config->offColour, false);
             }
 
             break;
@@ -696,115 +669,115 @@ tRectangle render_param_common(tRectangle rectangle, tModule * module, uint32_t 
             render_param_function = NULL;
 
             switch (paramLocationList[paramRef].type) {
-                case paramTypeFreq:           render_param_function      = &render_paramType1Freq;
+                case paramTypeFreq:           render_param_function        = &render_paramType1Freq;
                     break;
-                case paramTypeOscFreq:        render_param_function      = &render_paramType1OscFreq;
+                case paramTypeOscFreq:        render_param_function        = &render_paramType1OscFreq;
                     break;
-                case paramTypeFine:           render_param_function      = &render_paramType1Fine;
+                case paramTypeFine:           render_param_function        = &render_paramType1Fine;
                     break;
-                case paramTypeGeneralFreq:    render_param_function      = &render_paramType1GeneralFreq;
+                case paramTypeGeneralFreq:    render_param_function        = &render_paramType1GeneralFreq;
                     break;
-                case paramTypeShape:          render_param_function      = &render_paramType1Shape;
+                case paramTypeShape:          render_param_function        = &render_paramType1Shape;
                     break;
-                case paramTypeLfoShape:       render_param_function      = &render_paramType1LfoShape;
+                case paramTypeLfoShape:       render_param_function        = &render_paramType1LfoShape;
                     break;
-                case paramTypeDrumSlaveRatio: render_param_function      = &render_paramType1DrumSlaveRatio;
-                    break;
-
-                case paramTypeFreqDrum:       render_param_function      = &render_paramType1FreqDrum;
-                    break;
-                case paramTypeLFORate:        render_param_function      = &render_paramType1LFORate;
-                    break;
-                case paramTypeInt:            render_param_function      = &render_paramType1Int;
-                    break;
-                case paramTypedB:             render_param_function      = &render_paramType1dB;
-                    break;
-                case paramTypeMixLevel:       render_param_function      = &render_paramType1MixLevel;
-                    break;
-                case paramTypeTime:           render_param_function      = &render_paramType1Time;
-                    break;
-                case paramTypeTimeClk:        render_param_function      = &render_paramType1TimeClk;
-                    break;
-                case paramTypeADRTime:        render_param_function      = &render_paramType1ADRTime;
-                    break;
-                case paramTypePulseTime:      render_param_function      = &render_paramType1PulseTime;
-                    break;
-                case paramTypePitch:          render_param_function      = &render_paramType1Pitch;
-                    break;
-                case paramTypeBipLevel:       render_param_function      = &render_paramType1BipLevel;
-                    break;
-                case paramTypePartials:       render_param_function      = &render_paramType1Partials;
-                    break;
-                case paramTypeUniPol:         render_param_function      = &render_paramType1UniPol;
-                    break;
-                case paramTypeUniPolShort:    render_param_function      = &render_paramType1UniPolShort;
-                    break;
-                case paramTypeLevAmpDial:     render_param_function      = &render_paramType1LevAmpDial;
-                    break;
-                case paramTypeResonanceQ:         render_param_function  = &render_paramType1ResonanceQ;
+                case paramTypeDrumSlaveRatio: render_param_function        = &render_paramType1DrumSlaveRatio;
                     break;
 
-                case paramTypeFlangerRate:        render_param_function  = &render_paramType1FlangerRate;
+                case paramTypeFreqDrum:       render_param_function        = &render_paramType1FreqDrum;
+                    break;
+                case paramTypeLFORate:        render_param_function        = &render_paramType1LFORate;
+                    break;
+                case paramTypeInt:            render_param_function        = &render_paramType1Int;
+                    break;
+                case paramTypedB:             render_param_function        = &render_paramType1dB;
+                    break;
+                case paramTypeMixLevel:       render_param_function        = &render_paramType1MixLevel;
+                    break;
+                case paramTypeTime:           render_param_function        = &render_paramType1Time;
+                    break;
+                case paramTypeTimeClk:        render_param_function        = &render_paramType1TimeClk;
+                    break;
+                case paramTypeADRTime:        render_param_function        = &render_paramType1ADRTime;
+                    break;
+                case paramTypePulseTime:      render_param_function        = &render_paramType1PulseTime;
+                    break;
+                case paramTypePitch:          render_param_function        = &render_paramType1Pitch;
+                    break;
+                case paramTypeBipLevel:       render_param_function        = &render_paramType1BipLevel;
+                    break;
+                case paramTypePartials:       render_param_function        = &render_paramType1Partials;
+                    break;
+                case paramTypeUniPol:         render_param_function        = &render_paramType1UniPol;
+                    break;
+                case paramTypeUniPolShort:    render_param_function        = &render_paramType1UniPolShort;
+                    break;
+                case paramTypeLevAmpDial:     render_param_function        = &render_paramType1LevAmpDial;
+                    break;
+                case paramTypeResonanceQ:         render_param_function    = &render_paramType1ResonanceQ;
                     break;
 
-                case paramTypePhaserRate:         render_param_function  = &render_paramType1PhaserRate;
+                case paramTypeFlangerRate:        render_param_function    = &render_paramType1FlangerRate;
                     break;
 
-                case paramTypeSwing:          render_param_function      = &render_paramType1Swing;
+                case paramTypePhaserRate:         render_param_function    = &render_paramType1PhaserRate;
                     break;
 
-                case paramTypeBandwidth:      render_param_function      = &render_paramType1Bandwidth;
+                case paramTypeSwing:          render_param_function        = &render_paramType1Swing;
                     break;
 
-                case paramTypePhase:          render_param_function      = &render_paramType1Phase;
+                case paramTypeBandwidth:      render_param_function        = &render_paramType1Bandwidth;
                     break;
 
-                case paramTypePan:            render_param_function      = &render_paramType1Pan;
-                    break;
-                case paramTypeNoteDial:       render_param_function      = &render_paramType1NoteDial;
-                    break;
-                case paramTypePShiftSemi:          render_param_function = &render_paramType1PShiftSemi;
+                case paramTypePhase:          render_param_function        = &render_paramType1Phase;
                     break;
 
-                case paramTypeBipolarPinned:       render_param_function = &render_paramType1BipolarPinned;
+                case paramTypePan:            render_param_function        = &render_paramType1Pan;
+                    break;
+                case paramTypeNoteDial:       render_param_function        = &render_paramType1NoteDial;
+                    break;
+                case paramTypePShiftSemi:          render_param_function   = &render_paramType1PShiftSemi;
                     break;
 
-                case paramTypePlusMinusUnits:      render_param_function = &render_paramType1PlusMinusUnits;
+                case paramTypeBipolarPinned:       render_param_function   = &render_paramType1BipolarPinned;
                     break;
 
-                case paramTypeOffNum:              render_param_function = &render_paramType1OffNum;
+                case paramTypePlusMinusUnits:      render_param_function   = &render_paramType1PlusMinusUnits;
                     break;
 
-                case paramTypeScratchRatio:        render_param_function = &render_paramType1ScratchRatio;
+                case paramTypeOffNum:              render_param_function   = &render_paramType1OffNum;
                     break;
-                case paramTypeSamplerSpeed:        render_param_function = &render_paramType1SamplerSpeed;
+
+                case paramTypeScratchRatio:        render_param_function   = &render_paramType1ScratchRatio;
                     break;
-                case paramTypeSamplerGrain:        render_param_function = &render_paramType1SamplerGrain;
+                case paramTypeSamplerSpeed:        render_param_function   = &render_paramType1SamplerSpeed;
                     break;
-                case paramTypeSamplerSpray:        render_param_function = &render_paramType1SamplerSpray;
+                case paramTypeSamplerGrain:        render_param_function   = &render_paramType1SamplerGrain;
+                    break;
+                case paramTypeSamplerSpray:        render_param_function   = &render_paramType1SamplerSpray;
                     break;
                 case paramTypeSamplerDensity:        render_param_function = &render_paramType1SamplerDensity;
                     break;
 
-                case paramTypeSampleRate:          render_param_function = &render_paramType1SampleRate;
+                case paramTypeSampleRate:          render_param_function   = &render_paramType1SampleRate;
                     break;
 
-                case paramTypeThresholdDb:         render_param_function = &render_paramType1ThresholdDb;
+                case paramTypeThresholdDb:         render_param_function   = &render_paramType1ThresholdDb;
                     break;
 
                 case paramTypeBipolar:        // -64..+63, zero at the centre
                 case paramTypeLRDial:         // pan dial, same bipolar reading
-                    render_param_function                                = &render_paramType1Bipolar;
+                    render_param_function                                  = &render_paramType1Bipolar;
                     break;
 
                 case paramTypeCommonDial:     // default percent dial
-                case paramTypeResonance:      render_param_function      = &render_paramType1Resonance;
+                case paramTypeResonance:      render_param_function        = &render_paramType1Resonance;
                     break;
-                case paramTypeSlider:         render_param_function      = &render_paramType1Slider;
+                case paramTypeSlider:         render_param_function        = &render_paramType1Slider;
                     break;
-                case paramTypeStrMap:         render_param_function      = &render_paramType1StrMap;
+                case paramTypeStrMap:         render_param_function        = &render_paramType1StrMap;
                     break;
-                case paramTypeFreqShift:      render_param_function      = &render_paramType1FreqShift;
+                case paramTypeFreqShift:      render_param_function        = &render_paramType1FreqShift;
                     break;
                 default:                      LOG_ERROR("Unrecognised paramType %d\n", paramLocationList[paramRef].type);
                     break;
@@ -822,6 +795,7 @@ tRectangle render_param_common(tRectangle rectangle, tModule * module, uint32_t 
 
     register_click_region_copy(widgetRect, eClickLayerCanvas, param_click_handler, &paramCtx, sizeof(paramCtx));
     param_overlay_note_param(module, paramIndex, rectangle, buff);
+    tip_param(module, paramRef, paramIndex, buff, widgetRect, param_render_area() == moduleArea);
     COPY_STRING(sLastValueText, buff);
 
     if (  gParamFocus.valid
@@ -910,6 +884,7 @@ void render_mode_common(tRectangle rectangle, tModule * module, uint32_t modeRef
             };
 
             register_click_region_copy(module->mode[modeIndex].rectangle, eClickLayerCanvas, mode_click_handler, &modeCtx, sizeof(modeCtx));
+            tip_mode(module, modeRef, modeIndex, module->mode[modeIndex].rectangle);
             break;
         }
         case paramTypeToggle:
@@ -960,6 +935,7 @@ void render_mode_common(tRectangle rectangle, tModule * module, uint32_t modeRef
             };
 
             register_click_region_copy(module->mode[modeIndex].rectangle, eClickLayerCanvas, mode_click_handler, &modeCtx, sizeof(modeCtx));
+            tip_mode(module, modeRef, modeIndex, module->mode[modeIndex].rectangle);
             break;
         }
         default:
@@ -985,8 +961,24 @@ static uint32_t level_shown(tModule * module, uint32_t i, uint32_t value) {
     return meter_display_level(module->key, i, value);
 }
 
+static tRectangle sFaceRect;       // the face being drawn, from its jacks on
+
+// Where a part of the face is on the screen
+static tRectangle on_screen(tRectangle part, tRectangle face, const tModule * module) {
+    double scale = module->rectangle.size.w / face.size.w;
+
+    return (tRectangle){{
+                            module->rectangle.coord.x + ((part.coord.x - face.coord.x) * scale),
+                            module->rectangle.coord.y + ((part.coord.y - face.coord.y) * scale)
+                        }, {
+                            part.size.w * scale, part.size.h * scale
+                        }
+    };
+}
+
 void render_volume_common(tRectangle rectangle, tModule * module, uint32_t volumeRef, uint32_t volumeIndex) {
     module->volume.volumeRef = volumeRef;
+    tip_meter(module, volumeLocationList[volumeRef].volumeType, on_screen(rectangle, sFaceRect, module));
 
     switch (volumeLocationList[volumeRef].volumeType) {
         case volumeTypeMono:
@@ -1077,6 +1069,8 @@ void render_display_common(tRectangle rectangle, tModule * module, uint32_t disp
             // decode back into a channel. Calculated, not tabulated — the rule is the same for a
             // two-way switch as for an eight-way one, which is exactly why the G2 uses it.
             snprintf(buff, sizeof(buff), "%u", module->param[variation][source].value * SWITCH_CTRL_STEP);
+            tip_canvas(on_screen((tRectangle){rectangle.coord, {textHeight * 2.0, textHeight}}, sFaceRect, module), "Control value",
+                       "What the Ctrl output gives out at this setting: four for each step.");
             break;
         }
 
@@ -1101,6 +1095,7 @@ void render_display_common(tRectangle rectangle, tModule * module, uint32_t disp
             };
 
             register_click_region_copy(button, eClickLayerCanvas, drum_preset_click_handler, &ctx, sizeof(ctx));
+            tip_canvas(button, "Preset", "Sets every dial to a ready-made drum, to start from.");
             break;
         }
 
@@ -1168,12 +1163,13 @@ void render_led_common(tRectangle rectangle, tModule * module, uint32_t ledRef, 
             bool     lit    = (ledVal != 0u);
             tRgb     colour = lit ? (tRgb)RGB_GREEN_7 : (tRgb)RGB_BLACK;
 
-            if (!lit && (dial_style() == eDialStyleShaded)) {
+            if (!lit) {
                 colour = (tRgb){
                     0.16, 0.15, 0.14
                 };                                   // an unlit lens, not a hole
             }
             render_lamp(rectangle, colour, lit);
+            tip_lamp(module, on_screen(rectangle, sFaceRect, module));
             break;
         }
         case ledTypePark:
@@ -1189,9 +1185,7 @@ void render_led_common(tRectangle rectangle, tModule * module, uint32_t ledRef, 
 }
 
 #define DIAL_LINK_REACH    (8.0)   // percent of the face from a jack to the dial it feeds
-#define DIAL_LINK_GAP      (1.0)   // points short of the dial's box, whose edge the skirt reaches
-
-static tRectangle sFaceRect;       // the face whose jacks are being drawn
+#define DIAL_LINK_GAP      (1.0)   // points short of the dial's box, whose edge the knob reaches
 
 // notes §103 - a groove from the jack to the dial it feeds
 static void draw_dial_link(double x0, double x1, double y) {
@@ -1318,7 +1312,7 @@ void render_connector_common(tRectangle rectangle, tModule * module, tConnectorD
     uint32_t     level     = 0;
     double       linkFrom  = (audio && !gSignalMetersHidden && signal_meter_value(module, connectorIndex, &level)) ? SIGNAL_RING_REACH : 0.0;
 
-    if (dialLink && (dial_style() == eDialStyleShaded)) {        // notes §103 - a groove from the jack to the dial it feeds
+    if (dialLink) {                                              // notes §103 - a groove from the jack to the dial it feeds
         double gap = (strcmp(linkLabel, "--") == 0) ? 9.0 : 7.0; // module-layout-rules.md rule 4
         double y   = rectangle.coord.y + (rectangle.size.h / 2.0);
         double x0  = rectangle.coord.x + rectangle.size.w + linkFrom;
@@ -1326,7 +1320,7 @@ void render_connector_common(tRectangle rectangle, tModule * module, tConnectorD
 
         draw_dial_link(x0, x1, y);
     } else if (linkLabel == NULL) {
-        if ((dir == connectorDirIn) && (dial_style() == eDialStyleShaded)) {
+        if (dir == connectorDirIn) {
             double x0 = rectangle.coord.x + rectangle.size.w + linkFrom;
             double x1 = fed_dial_x(module, rectangle);
 
@@ -1347,16 +1341,8 @@ void render_connector_common(tRectangle rectangle, tModule * module, tConnectorD
     // The passed-in dir, not module->connector[].dir — they hold the same value from the same
     // connectorLocationList entry, and using the parameter keeps this drawing code independent of
     // when the array happens to have been filled.
-    bool               shaded       = (dial_style() == eDialStyleShaded);
-
-    if (shaded) {   // notes §96
-        module->connector[connectorIndex].rectangle = render_jack_shaded(moduleArea, rectangle, dir == connectorDirIn,
-                                                                         connectorColourMap[effective_connector_type(type, module->upRate)]);
-    } else if (dir == connectorDirIn) {
-        module->connector[connectorIndex].rectangle = render_circle_part(moduleArea, (tCoord){rectangle.coord.x + (rectangle.size.w / 2.0), rectangle.coord.y + (rectangle.size.h / 2.0)}, rectangle.size.w / 2.0, 10.0, 0.0, 10.0);
-    } else {
-        module->connector[connectorIndex].rectangle = render_rectangle(moduleArea, (tRectangle){rectangle.coord, {rectangle.size.w, rectangle.size.h}});
-    }
+    module->connector[connectorIndex].rectangle          = render_jack_shaded(moduleArea, rectangle, dir == connectorDirIn, // notes §96
+                                                                              connectorColourMap[effective_connector_type(type, module->upRate)]);
 
     // notes §34
     module->connector[connectorIndex].rectangle.coord.x -= CONNECTOR_HIT_PADDING;
@@ -1370,11 +1356,7 @@ void render_connector_common(tRectangle rectangle, tModule * module, tConnectorD
 
     register_click_region_copy(module->connector[connectorIndex].rectangle, eClickLayerCanvas, connector_click_handler,
                                &connectorCtx, sizeof(connectorCtx));
-
-    if (!shaded) {
-        set_rgb_colour((tRgb)RGB_BLACK);
-        render_circle_part(moduleArea, (tCoord){rectangle.coord.x + (rectangle.size.w / 2.0), rectangle.coord.y + (rectangle.size.h / 2.0)}, rectangle.size.w / 4.0, 10.0, 0.0, 10.0);
-    }
+    tip_jack(module, connectorListIndex, module->connector[connectorIndex].rectangle);
 }
 
 // notes §35
@@ -2117,17 +2099,13 @@ static void graph_handle_register(tModule * module, uint32_t handleIndex, uint32
     };
 
     register_click_region_copy(area, eClickLayerCanvas, graph_handle_click_handler, &ctx, sizeof(ctx));
+    tip_param(module, module->param[gPatchDescr[module->key.slot].activeVariation][paramIndex].paramRef, paramIndex, NULL, area, true);
 }
 
 static void graph_handle_draw(tCoord centre, bool live) {
     tRectangle square = {{centre.x - (GRAPH_HANDLE_SIZE / 2.0), centre.y - (GRAPH_HANDLE_SIZE / 2.0)}, {GRAPH_HANDLE_SIZE, GRAPH_HANDLE_SIZE}};
 
-    if (dial_style() == eDialStyleShaded) {   // notes §104 - a small raised button
-        draw_button_face(moduleArea, square, live ? (tRgb)RGB_GREY_9 : (tRgb)RGB_GREY_5);
-        return;
-    }
-    set_rgb_colour(live ? (tRgb)RGB_GREY_9 : (tRgb)RGB_GREY_5);
-    render_rectangle(moduleArea, square);
+    draw_button_face(moduleArea, square, live ? (tRgb)RGB_GREY_9 : (tRgb)RGB_GREY_5);   // notes §104 - a small raised button
 }
 
 
@@ -3047,9 +3025,9 @@ static void render_compress_graph(tRectangle rectangle, tModule * module) {
     graph_handle_register(module, eCompressHandleThreshold, COMPRESS_PARAM_THRESHOLD, compress_threshold_from_pointer, 0u, NULL, 0, box, screen, thrAt);
 }
 
-#define KBSCALE_NOTE_SPAN      (99.0)     // BrPt 0-99 is the graph's whole axis, A-1 to C8
-#define KBSCALE_STEPS          (24)
-#define KBSCALE_FULL_SPAN      (0.5)      // of the axis: a depth reaches its full offset this far from BrPt
+#define KBSCALE_NOTE_SPAN    (99.0)       // BrPt 0-99 is the graph's whole axis, A-1 to C8
+#define KBSCALE_STEPS        (24)
+#define KBSCALE_FULL_SPAN    (0.5)        // of the axis: a depth reaches its full offset this far from BrPt
 
 // DX level-scaling curves, by the menu: -Lin, -Exp, +Exp, +Lin.
 static double kbscale_offset(uint32_t curve, double depth, double distance) {
@@ -3471,7 +3449,10 @@ static void render_keyquant_keyboard(tRectangle rectangle, tModule * module) {
         };
 
         set_rgb_colour((module->param[variation][param].value != 0) ? (tRgb)RGB_GREEN_ON : (tRgb)RGB_GREY_9);
-        register_click_region_copy(render_rectangle(moduleArea, shape), eClickLayerCanvas, param_click_handler, &ctx, sizeof(ctx));
+        tRectangle     drawn = render_rectangle(moduleArea, shape);
+
+        register_click_region_copy(drawn, eClickLayerCanvas, param_click_handler, &ctx, sizeof(ctx));
+        tip_param(module, module->param[variation][param].paramRef, param, NULL, drawn, true);
         set_rgb_colour((tRgb)RGB_BLACK);
         render_line(moduleArea, shape.coord, (tCoord){shape.coord.x, shape.coord.y + shape.size.h}, 1.0);
     }
@@ -3485,7 +3466,10 @@ static void render_keyquant_keyboard(tRectangle rectangle, tModule * module) {
         };
 
         set_rgb_colour((module->param[variation][param].value != 0) ? (tRgb)RGB_GREEN_3 : (tRgb)RGB_GREY_2);
-        register_click_region_copy(render_rectangle(moduleArea, shape), eClickLayerCanvas, param_click_handler, &ctx, sizeof(ctx));
+        tRectangle     drawn = render_rectangle(moduleArea, shape);
+
+        register_click_region_copy(drawn, eClickLayerCanvas, param_click_handler, &ctx, sizeof(ctx));
+        tip_param(module, module->param[variation][param].paramRef, param, NULL, drawn, true);
     }
 
     set_rgb_colour((tRgb)RGB_BLACK);
@@ -3766,7 +3750,10 @@ static void render_module_buttons(tArea area, tRectangle moduleRectangle, tModul
                 eCanvasWidgetNone, key
             }, (b == 0u) ? -1 : 1
         };
-        register_click_region(draw_button(area, rect, location->text, fill), eClickLayerCanvas, sampler_step_click_handler, ctx);
+        tRectangle              button   = draw_button(area, rect, location->text, fill);
+
+        register_click_region(button, eClickLayerCanvas, sampler_step_click_handler, ctx);
+        tip_canvas(button, (b == 0u) ? "Previous preset" : "Next preset", "Steps through the presets in this bank of samples.");
     }
 }
 
@@ -3812,6 +3799,8 @@ static void render_sampler_file(tArea area, tRectangle moduleRectangle, const tM
     render_text(area, (tRectangle){{moduleRectangle.coord.x + 5.0, moduleRectangle.coord.y + 5.0 + STANDARD_TEXT_HEIGHT + 4.0},
                                    {BLANK_SIZE, STANDARD_TEXT_HEIGHT}
                 }, text);
+    tip_canvas(on_screen((tRectangle){{moduleRectangle.coord.x + 5.0, moduleRectangle.coord.y + 5.0 + STANDARD_TEXT_HEIGHT + 4.0}, {get_text_width(text, STANDARD_TEXT_HEIGHT, eNoCache), STANDARD_TEXT_HEIGHT}}, moduleRectangle, module),
+               "Sample", "The file this module plays. Right-click the module to choose another.");
 }
 
 void render_module(tModule * module) {
@@ -3825,14 +3814,9 @@ void render_module(tModule * module) {
 
     tRectangle      moduleRectangle            = {{xPos, yPos}, {xWidth, yHeight}};
 
-    rgb = gModuleColourMap[module->colour];
+    rgb               = gModuleColourMap[module->colour];
 
-    if (dial_style() == eDialStyleShaded) {
-        module->rectangle = render_panel_shaded(moduleArea, moduleRectangle, rgb);   // notes §95
-    } else {
-        set_rgb_colour(rgb);
-        module->rectangle = render_rectangle_with_border(moduleArea, moduleRectangle);
-    }
+    module->rectangle = render_panel_shaded(moduleArea, moduleRectangle, rgb);   // notes §95
     tModuleClickCtx moduleCtx                  = {
         eCanvasWidgetModule, module->key
     };
@@ -3911,6 +3895,9 @@ void render_module(tModule * module) {
         render_text(moduleArea, (tRectangle){{nameX, moduleRectangle.coord.y + 5.0},
                                              {BLANK_SIZE, STANDARD_TEXT_HEIGHT}
                     }, buff);
+        // only the name, not the whole face: a tip there would be in the way of every drag
+        tip_canvas(on_screen((tRectangle){{nameX, moduleRectangle.coord.y + 5.0}, {get_text_width(buff, STANDARD_TEXT_HEIGHT, eNoCache), STANDARD_TEXT_HEIGHT}}, moduleRectangle, module),
+                   gModuleProperties[module->type].name, tip_module_about(module->type));
     }
 
     if (module->type == moduleTypeSampler) {
@@ -3928,12 +3915,7 @@ void render_module(tModule * module) {
 
     // notes §89
     if (sound_engine_active() && (sound_engine_models_module(module) == false)) {
-        if (dial_style() == eDialStyleShaded) {
-            render_panel_overlay(moduleArea, moduleRectangle, (tRgba){0.5, 0.5, 0.5, 0.6});
-        } else {
-            set_rgba_colour((tRgba){0.5, 0.5, 0.5, 0.6});
-            render_rectangle(moduleArea, moduleRectangle);
-        }
+        render_panel_overlay(moduleArea, moduleRectangle, (tRgba){0.5, 0.5, 0.5, 0.6});
     }
     // notes §72
 
@@ -4026,12 +4008,7 @@ void render_cable_from_to(tConnector from, tConnector to, double thickness) {
     if (!rectangle_visible_in_module_area((tRectangle){{minX, minY}, {maxX - minX, maxY - minY}})) {
         return;
     }
-
-    if (dial_style() == eDialStyleShaded) {
-        render_cable_shaded(moduleArea, from.coord, control, to.coord, thickness);   // notes §97
-    } else {
-        render_bezier_curve(moduleArea, from.coord, control, to.coord, thickness, 15);
-    }
+    render_cable_shaded(moduleArea, from.coord, control, to.coord, thickness);   // notes §97
 }
 
 static bool cable_touches_hover_connector(tCable * cable) {
@@ -4160,6 +4137,15 @@ const char * morph_group_name(const tModule * module, uint32_t group) {
     return ((name[0] == '\0') || (strcmp(name, fresh) == 0)) ? morphStrMap[group] : name;
 }
 
+static void tip_morph(tModule * module, uint32_t group, tRectangle dialRect, const char * value, const char * source) {
+    char name[64];
+
+    snprintf(name, sizeof(name), "Morph group %u, %s", group + 1u, morph_group_name(module, group));
+    tip_valued(dialRect, name, value, "Moves every parameter assigned to this group at once, each over its own range. Alt-dragging a dial sets its range for the group that is lit.");
+    snprintf(name, sizeof(name), "Morph group %u moved by", group + 1u);
+    tip_valued(gMorphLabelRect[group], name, source, "What moves this group: its dial alone, or a wheel, pedal, velocity and so on. Click to change between the two.");
+}
+
 void render_morph_groups(void) {
     tRectangle rectangle        = {{840, 4 + MENU_BAR_HEIGHT}, {STANDARD_TEXT_HEIGHT *2, STANDARD_TEXT_HEIGHT * 4}};
     char       dialValueStr[16] = {0};
@@ -4221,6 +4207,7 @@ void render_morph_groups(void) {
             tParamClickCtx labelCtx = morph_click_ctx(module, (uint32_t)(i + NUM_MORPHS));
 
             register_click_region_copy(gMorphLabelRect[i], eClickLayerPanel, morph_param_click_handler, &labelCtx, sizeof(labelCtx));
+            tip_morph(module, i, dialRect, dialValueStr, label);
 
             rectangle.coord.x += (STANDARD_TEXT_HEIGHT * 4) + 5;
         }

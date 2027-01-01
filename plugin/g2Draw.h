@@ -29,6 +29,7 @@ extern "C" {
 void g2_draw_enter(void * doc);
 // Whether the current instance shows the I/O lamps, which the views draw more often for
 bool g2_draw_lamps_on(void);
+bool g2_draw_tip_due(void);    // tips.c notes §4
 // g2Draw.c notes §18: each instance's output levels, found by its document when its editor draws; NULL forgets them
 void g2_draw_set_levels(void * doc, void * levels);
 

@@ -427,7 +427,7 @@ static LRESULT CALLBACK view_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
                 (void)sound_engine_meters_dirty();
                 SetTimer(hwnd, TIMER_METER, g2_draw_lamps_on() ? METER_LAMPS_MS : METER_MS, NULL);
 
-                if (sound_engine_active() == true) {
+                if ((sound_engine_active() == true) || g2_draw_tip_due()) {
                     redraw(w);
                 }
             } else if (wParam == TIMER_TICK) {

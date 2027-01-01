@@ -43,6 +43,7 @@ extern "C" {
 #include "utilsGraphics.h"
 #include "dataBase.h"
 #include "moduleResourcesAccess.h"
+#include "tips.h"
 
 tSplitView gSplitView = {0};
 
@@ -350,6 +351,10 @@ void render_split_bar(void) {
         render_triangle(mainArea, (tTriangle){{r, midY - 5.0}, {-5.0, 4.0}, {5.0, 4.0}});
         render_triangle(mainArea, (tTriangle){{r, midY + 5.0}, {-5.0, -4.0}, {5.0, -4.0}});
     }
+    tip_at(gSplitView.barRect, "Divider", "Drag to share the window between the Voice Area above and the FX Area below. It is saved with the patch.");
+    tip_at(gSplitView.upButton, "Voice Area only", "Gives the whole window to the Voice Area, the modules that are played once for each voice.");
+    tip_at(gSplitView.downButton, "FX Area only", "Gives the whole window to the FX Area, the modules that all the voices share.");
+    tip_at(gSplitView.restoreButton, "Both areas", "Goes back to showing the Voice Area and the FX Area together.");
 }
 
 // ─── Mouse ───────────────────────────────────────────────────────────────────
@@ -594,6 +599,12 @@ void render_pane_scrollbars(void) {
                                      }
         };
         draw_track_and_thumb(sHTrack[pane], sHThumb[pane], false);
+    }
+
+    for (uint32_t pane = 0; pane < MAX_MODULE_PANES; pane++) {
+        tip_at(sVTrack[pane], "Scroll", (pane == 0u) ? "Moves the Voice Area up and down. The wheel does the same over the modules."
+                                                     : "Moves the FX Area up and down. The wheel does the same over the modules.");
+        tip_at(sHTrack[pane], "Scroll", (pane == 0u) ? "Moves the Voice Area left and right." : "Moves the FX Area left and right.");
     }
 }
 

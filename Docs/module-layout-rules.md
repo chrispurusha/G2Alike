@@ -171,7 +171,6 @@ text line's room over a socket that has a label.
 - Standard buttons are drawn 1.5 units larger on every side than their table size (`MODULE_BUTTON_GROW`) and are
   never narrower than `MODULE_BUTTON_MIN_WIDTH`. Leave that room between neighbours. Rows of narrow
   buttons (the Vocoder's sixteen) keep their size.
-- Only the Shaded look is maintained: no need to check a face in Classic.
 
 ## Worked examples
 - **Mix4-1B** (2-row): jack-beside-dial pairs, Exp moved to the top-left

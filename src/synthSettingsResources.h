@@ -36,16 +36,18 @@ typedef struct {
     void (*act)(tCoord);
 } tSynthSettingItem;
 
-#define kSSGlobalCount     2
-#define kSSOptionsCount    8
-#define kSSTuningCount     4
-#define kSSPedalCount      2
-#define kSSSortCount       2
+#define kSSGlobalCount      2
+#define kSSOptionsCount     8
+#define kSSTuningCount      4
+#define kSSPedalCount       2
+#define kSSSortCount        2
+#define kSSComputerCount    1
 
 extern const tSynthSettingItem kSSGlobal[kSSGlobalCount];
 extern const tSynthSettingItem kSSOptions[kSSOptionsCount];
 extern const tSynthSettingItem kSSTuning[kSSTuningCount];
 extern const tSynthSettingItem kSSPedal[kSSPedalCount];
 extern const tSynthSettingItem kSSSort[kSSSortCount];
+extern const tSynthSettingItem kSSComputer[kSSComputerCount];    // kept here, never sent to the G2
 
 #endif /* SYNTH_SETTINGS_RESOURCES_H */

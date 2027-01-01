@@ -132,7 +132,6 @@ not among the instrument's. The G2's sixteen keep their 2 x 8 grid as its own to
 them take further columns to the right, two to a column, top row first, and the colour swatches start after
 the last of those columns.
 
-## 16. The palette in the Shaded look (2026-12-12)
-Under Shaded Look the band is a shaded bar like the topbar, the group buttons and scroll arrows are SynthLib's rounded
+## 16. The palette (2026-12-12)
+The band is a shaded bar like the topbar, the group buttons and scroll arrows are SynthLib's rounded
 buttons (`draw_button_face()`), and the tiles are shaded faces like a module's, lit a shade brighter under the pointer.
-Classic keeps the flat boxes.

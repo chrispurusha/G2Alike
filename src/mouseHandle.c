@@ -77,6 +77,8 @@ extern "C" {
 #include "cableChain.h"
 #include "inputState.h"
 #include "textEdit.h"
+#include "tooltip.h"
+#include "tips.h"
 
 // Drag-start state moved to canvasDrag.c along with the parameter-drag arm that uses it.
 static int gDragSkipCount = 0;      // skip first N cursor_pos events after CURSOR_DISABLED — covers stale NORMAL-mode events + transition event
@@ -221,6 +223,7 @@ tMouseButton convert_to_mouse_button(int button, int action) {
 // tSynthLibInputHandlers in synthlibWindow.h.
 void mouse_button(tCoord coord, tMouseButton mouseButton, int mods) {
     gEditorInputSerial++;   // undo.c notes §8
+    tooltip_pressed((mouseButton == mouseButtonLeftDown) || (mouseButton == mouseButtonRightDown));
 
     (void)mods;
     bool     found    = false;
@@ -567,13 +570,18 @@ void scroll_event(double x, double y) {
     synthlib_request_redraw();
 }
 
+static bool sKeyRepeats = false;    // the character about to arrive is from a key held down
+
 void char_event(unsigned int value) {
     gEditorInputSerial++;   // undo.c notes §8
 
     if (synthlib_popups_dispatch_char(value)) {
         return;
     }
-    text_edit_char(value);
+
+    if (!text_edit_char(value) && !sKeyRepeats) {
+        (void)tips_typed(value);
+    }
     LOG_DEBUG("char=%d\n", value);
     synthlib_request_redraw();
 }
@@ -630,6 +638,7 @@ static bool canvas_only_key(int key) {
 }
 
 void key_callback(int key, int scancode, int action, int mods) {
+    sKeyRepeats = (action == GLFW_REPEAT);
     gEditorInputSerial++;   // undo.c notes §8
 
     LOG_DEBUG("key=%d scancode=%d action=%d mods=%d\n", key, scancode, action, mods);

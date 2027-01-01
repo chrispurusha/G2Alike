@@ -475,3 +475,8 @@ A real pointer over the window still moves a drag: keep it off the test window.
 `MOUSE DOWN|MOVE|UP|RIGHT <x> <y> [ALT]` runs the canvas's own mouse handling in canvas units, without a pointer. It works with
 the Rotary dial mode only, since the others hide and warp the real pointer. `PICK <text>` chooses that item in the open menu.
 `ZOOM <z> [VA|FX]` sets both areas' zoom, or one's.
+
+## 32. HOVER (2027-01-01)
+
+`HOVER <x> <y>` rests a pointer there for the tooltips only, in the window's logical units (the screenshot's pixels divided by its
+scale); `HOVER OFF` gives them back to the real one. A tip takes 0.65 s to show, so wait a second before `SCREENSHOT`.

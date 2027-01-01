@@ -43,6 +43,7 @@
 #include "palette.h"
 #include "patchWrite.h"
 #include "soundEngine.h"
+#include "tips.h"
 
 #define RESOURCE_FULL_PERCENT    (100.0)   // a resource at this share of the DSP is full
 #define LEVELS_X                 (152.0)   // notes §7
@@ -100,6 +101,94 @@ static void render_dividers(void) {
     }
 }
 
+// *INDENT-OFF*
+static const struct {
+    tTopbarControlId first, last;
+    const char *     name;       // NULL: what the button says
+    const char *     help;
+} kTopBarTips[] = {
+    {topbarPaletteId,           topbarPaletteId,           NULL,            "Shows or hides the bar of modules below, to drag onto the patch."},
+    {topbarFrontPanelId,        topbarFrontPanelId,        "Front panel",   "Shows the front panel of the keyboard in place of the modules, with its knobs, buttons and displays."},
+    {topbarSignalLampsId,       topbarSignalLampsId,       "I/O lamps",     "Lights each jack on the modules by the signal passing through it."},
+    {topbarPrevId,              topbarPrevId,              "Previous",      "Loads the file before this one in its folder."},
+    {topbarNextId,              topbarNextId,              "Next",          "Loads the file after this one in its folder."},
+    {topbarLoadId,              topbarLoadId,              NULL,            "Loads a patch or performance."},
+    {topbarSlotAId,             topbarSlotDId,             "Slot",          "One of the four patches held at once. Click to see and edit this one; in a performance all four can play together."},
+    {topbarVariation1Id,        topbarVariation8Id,        "Variation",     "One of eight sets of the patch's settings. Shift-click marks it, and edits then go to every marked one. Right-click copies it to another."},
+    {topbarVariationInitId,     topbarVariationInitId,     "Init variation","A ninth set of settings, a plain starting point to go back to or to copy from."},
+    {topbarPatchNameId,         topbarPatchNameId,         "Patch name",    "Click to type a new name. Return keeps it."},
+    {topbarPatchTypeId,         topbarPatchTypeId,         "Patch type",    "The category the patch is filed under, such as bass or pad. It does not change the sound."},
+    {topbarMonoPolyId,          topbarMonoPolyId,          "Voice mode",    "Poly plays chords. Mono plays one note at a time, and Legato does too, but without starting the envelopes again while keys overlap."},
+    {topbarVoiceCountId,        topbarVoiceCountId,        NULL,            NULL},
+    {topbarClockRunStopId,      topbarClockRunStopId,      "Master clock",  "Starts and stops the master clock that sequencers, LFOs and delays can follow. The R key does the same."},
+    {topbarTempoDialId,         topbarTempoDialId,         NULL,            NULL},
+    {topbarPatchVolumeId,       topbarPatchVolumeId,       NULL,            NULL},
+    {topbarPerfModeId,          topbarPerfModeId,          "Mode",          "Patch mode plays the selected slot. Performance mode plays up to four slots together, layered or split across the keyboard."},
+    {topbarPerfNameId,          topbarPerfNameId,          "Performance name","Click to type a new name. Return keeps it."},
+    {topbarHideAllCablesId,     topbarHideAllCablesId,     "Hide cables",   "Hides every cable, leaving the modules clear to read. They still carry their signals."},
+    {topbarTransparentCablesId, topbarTransparentCablesId, "Dim cables",    "Draws the cables see-through, so the controls beneath can be read."},
+};
+// *INDENT-ON*
+
+// notes §10
+static void voice_count_tip(void) {
+    uint32_t asked = (gPatchDescr[gSlot].monoPoly == monoPolyPoly) ? ((uint32_t)gPatchDescr[gSlot].voiceCount + 1u) : 1u;
+    uint32_t limit = sound_engine_voice_limit();
+    uint32_t fits  = device_ready() ? gAssignedVoices[gSlot] : sound_engine_patch_voices(gSlot);
+    char     value[8];
+    char     what[256];
+    size_t   used  = 0;
+
+    snprintf(value, sizeof(value), "%u", (unsigned)asked);
+    used = (size_t)snprintf(what, sizeof(what), "How many notes the patch asks to play at once.");
+
+    if ((fits > 0u) && (fits < asked)) {
+        used += (size_t)snprintf(what + used, sizeof(what) - used, device_ready() ? " Red: the G2 had room for %u." : " A G2 would have room for about %u.", (unsigned)fits);
+    }
+
+    if ((limit > 0u) && (limit < asked)) {
+        snprintf(what + used, sizeof(what) - used, " This computer plays %u, its limit in Synth Settings.", (unsigned)limit);
+    }
+    tip_valued(gTopbarControls[topbarVoiceCountId].rectangle, "Voices", value, what);
+}
+
+static void top_bar_tips(void) {
+    static const char * kCable[cableColourMax] = {"Red", "Blue", "Yellow", "Orange", "Green", "Purple", "White"};
+    static const char * kUsual[cableColourMax] = {
+        " Red usually carries audio.",                 " Blue usually carries control signals.", " Yellow usually carries logic signals.",
+        " Orange usually carries fast logic signals.", "",                                       "", ""
+    };
+    char                name[40];
+    char                what[160];
+
+    for (uint32_t t = 0; t < ARRAY_SIZE(kTopBarTips); t++) {
+        for (int i = (int)kTopBarTips[t].first; (kTopBarTips[t].help != NULL) && (i <= (int)kTopBarTips[t].last); i++) {
+            const char * text = topbar_control_def((tTopbarControlId)i)->text;
+
+            if (kTopBarTips[t].first != kTopBarTips[t].last) {
+                snprintf(name, sizeof(name), "%s %s", kTopBarTips[t].name, text);
+            } else {
+                snprintf(name, sizeof(name), "%s", (kTopBarTips[t].name != NULL) ? kTopBarTips[t].name : text);
+            }
+
+            if ((i != (int)topbarPerfNameId) || (gGlobalSettings.perfMode == 1)) {
+                tip_at(gTopbarControls[i].rectangle, name, kTopBarTips[t].help);
+            }
+        }
+    }
+
+    snprintf(name, sizeof(name), "%u BPM", gGlobalSettings.masterClock);
+    tip_valued(gTopbarControls[topbarTempoDialId].rectangle, "Clock", name, "The master clock's tempo, for everything in the patch that is set to follow it.");
+    voice_count_tip();
+    tip_at(gTopbarControls[topbarPatchVolumeId].rectangle, "Patch volume", "How loud the whole patch is. Each variation keeps its own.");
+
+    for (int c = 0; c < (int)cableColourMax; c++) {
+        snprintf(name, sizeof(name), "%s cables", kCable[c]);
+        snprintf(what, sizeof(what), "Shows or hides the cables of this colour. They carry their signals either way.%s", kUsual[c]);
+        tip_at(gTopbarControls[(int)topbarCableColourToggle0Id + c].rectangle, name, what);
+    }
+}
+
 void render_top_bar(void) {
     tRectangle  rectangle                           = {0};
     char        patchNameCopy[CLAVIA_NAME_SIZE + 1] = {0};
@@ -123,12 +212,8 @@ void render_top_bar(void) {
     // this, so nothing lives up here any more.
     tRectangle  bar                                 = {{0.0, MENU_BAR_HEIGHT}, {get_render_width() / gGlobalGuiScale, TOP_BAR_HEIGHT}};
 
-    if (dial_style() == eDialStyleShaded) {
-        render_bar_shaded(mainArea, bar, (tRgb)RGB_TOPBAR_GREY);   // notes §8
-    } else {
-        set_rgb_colour((tRgb)RGB_TOPBAR_GREY);
-        render_rectangle_with_border(mainArea, bar);
-    }
+    tip_cover(bar);
+    render_bar_shaded(mainArea, bar, (tRgb)RGB_TOPBAR_GREY);   // notes §8
 
     // notes §7
     if ((gTopBarLevels != NULL) && sound_engine_active()) {
@@ -184,6 +269,11 @@ void render_top_bar(void) {
         buttonBackgroundColour = (tRgb)RGB_BACKGROUND_GREY;
     } else {
         buttonBackgroundColour = (tRgb)RGB_RED_5;
+    }
+
+    // notes §10
+    if ((sound_engine_voice_limit() > 0u) && ((uint32_t)voiceCount > sound_engine_voice_limit()) && (gAssignedVoices[slot] == 0)) {
+        buttonBackgroundColour = (tRgb)RGB_ORANGE_2;
     }
     snprintf(buff, sizeof(buff), "%u", voiceCount);
     gTopbarControls[topbarVoiceCountId].rectangle = draw_button(mainArea, (tRectangle){topbar_control_def(topbarVoiceCountId)->coord, {get_text_width("XX", STANDARD_BUTTON_TEXT_HEIGHT, eCache), STANDARD_BUTTON_TEXT_HEIGHT}}, buff, buttonBackgroundColour);
@@ -315,6 +405,9 @@ void render_top_bar(void) {
                              }
     };
     (void)draw_button(mainArea, rectangle, commsStateText, commsStateColour);
+    tip_at(rectangle, commsStateText, "Online while a G2 is connected over USB: edits then go to it at once. Offline, patches are edited and played here.");
+    tip_at((tRectangle){{txrxX, onlineY}, {boxW, boxH}}, "Sending", "Lights while data goes to the G2.");
+    tip_at((tRectangle){{txrxX, onlineY + boxH + txrxGap}, {boxW, boxH}}, "Receiving", "Lights while data comes from the G2.");
     draw_button(mainArea, (tRectangle){{txrxX, onlineY}, {boxW, boxH}}, "", txActive ? (tRgb)RGB_GREEN_7 : (tRgb)RGB_BACKGROUND_GREY);
     draw_button(mainArea, (tRectangle){{txrxX, onlineY + boxH + txrxGap}, {boxW, boxH}}, "", rxActive ? (tRgb)RGB_GREEN_7 : (tRgb)RGB_BACKGROUND_GREY);
 #else
@@ -407,6 +500,8 @@ void render_top_bar(void) {
         if (engineOnly) {
             set_rgb_colour((tRgb)RGB_RED_7);
             render_text(mainArea, (tRectangle){{NOT_G2_X, ROW_1_Y + ROW_LABEL_DROP}, {BLANK_SIZE, STANDARD_TEXT_HEIGHT}}, "Not G2");
+            tip_at((tRectangle){{NOT_G2_X, ROW_1_Y + ROW_LABEL_DROP}, {get_text_width("Not G2", STANDARD_TEXT_HEIGHT, eCache), STANDARD_TEXT_HEIGHT}}, "Not G2",
+                   "Something here, such as a Sampler or a high output number, plays only in this program. The G2 is sent the rest of the patch without it.");
             set_rgb_colour((tRgb)RGB_BLACK);
         }
     }
@@ -418,20 +513,33 @@ void render_top_bar(void) {
         render_label(LOAD_LABEL_X, ROW_2_Y + ROW_LABEL_DROP, "VA");
         render_label(LOAD_LABEL_X, ROW_3_Y + ROW_LABEL_DROP, "FX");
 
-        // The G2's own figures (a share of one DSP); at 100% or more the patch does not fit, so they
-        // take the voice count's warning red (g2-budget-estimate-design.md)
-        const double values[4] = {
+        // notes §11 - a share of one DSP: the G2's own figures, or with no G2 the same sums done here
+        bool         reported  = device_ready();
+        double       values[4] = {
             gResourceAlloc[slot].cycles[locationVa], gResourceAlloc[slot].cycles[locationFx],
             gResourceAlloc[slot].mem[locationVa],    gResourceAlloc[slot].mem[locationFx]
         };
+
+        if (reported == false) {
+            sound_engine_patch_load(slot, (uint32_t)locationVa, &values[0], &values[2]);
+            sound_engine_patch_load(slot, (uint32_t)locationFx, &values[1], &values[3]);
+        }
         const tCoord at[4]     = {{LOAD_CYCLES_X, ROW_2_Y}, {LOAD_CYCLES_X, ROW_3_Y}, {LOAD_MEMORY_X, ROW_2_Y}, {LOAD_MEMORY_X, ROW_3_Y}};
 
         for (uint32_t r = 0; r < 4u; r++) {
-            snprintf(buff, sizeof(buff), "%.1f%%", values[r]);
+            static const char * kLoad[4] = {"Cycles, Voice Area", "Cycles, FX Area", "Memory, Voice Area", "Memory, FX Area"};
+
+            snprintf(buff, sizeof(buff), (values[r] < 99.95) ? "%.1f%%" : "%.0f%%", values[r]);
+            tip_valued((tRectangle){at[r], {valW, STANDARD_BUTTON_TEXT_HEIGHT}}, kLoad[r], buff,
+                       reported ? ((r < 2u) ? "How much of the G2's processing power the patch takes. At 100% or more it turns red, and the patch does not fit."
+                                            : "How much of the G2's memory the patch takes. At 100% or more it turns red, and the patch does not fit.")
+                                : ((r < 2u) ? "How much of a G2's processing power the patch would take, worked out here. Over 100% it still plays on this computer, but not on a G2."
+                                            : "How much of a G2's memory the patch would take, worked out here. Over 100% it still plays on this computer, but not on a G2."));
             draw_button(mainArea, (tRectangle){at[r], {valW, STANDARD_BUTTON_TEXT_HEIGHT}}, buff,
                         (values[r] >= RESOURCE_FULL_PERCENT) ? (tRgb)RGB_RED_5 : (tRgb)RGB_BACKGROUND_GREY);
         }
     }
+    top_bar_tips();
 }
 
 // notes §4

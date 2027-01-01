@@ -27,6 +27,7 @@ extern "C" {
 #include "globalVars.h"
 #include "menus.h"
 #include "synthSettingsResources.h"
+#include "soundEngine.h"
 
 // ── Shared colour helpers ─────────────────────────────────────────────────────
 
@@ -310,6 +311,27 @@ static void act_perf_sort(tCoord coord) {
 const tSynthSettingItem kSSSort[kSSSortCount] = {
     {"Patch:", &gSettingsPanelRects.patchSortMode, "Category", get_patch_sort, col_grey, act_patch_sort},
     {"Perf:",  &gSettingsPanelRects.perfSortMode,  "Category", get_perf_sort,  col_grey, act_perf_sort },
+};
+
+// ── This computer's own ───────────────────────────────────────────────────────
+
+static const char * get_voice_limit(void) {
+    static char buf[12] = {0};
+    uint32_t    limit   = sound_engine_voice_limit();
+
+    if (limit == 0u) {
+        return "No limit";
+    }
+    snprintf(buf, sizeof(buf), "%u", (unsigned)limit);
+    return buf;
+}
+
+static tRgb col_voice_limit(void) {
+    return (sound_engine_voice_limit() == 0u) ? (tRgb)RGB_BACKGROUND_GREY : (tRgb)RGB_ORANGE_2;
+}
+
+const tSynthSettingItem kSSComputer[kSSComputerCount] = {
+    {"Max Voices:", &gSettingsPanelRects.voiceLimit, "No limit", get_voice_limit, col_voice_limit, open_voice_limit_dropdown},
 };
 
 #ifdef __cplusplus

@@ -29,6 +29,7 @@ extern "C" {
 
 #include <stdbool.h>
 #include "types.h"
+#include "utilsGraphics.h"
 
 // notes §1
 bool platform_any_mouse_button_down(void);
@@ -56,9 +57,13 @@ uint32_t wheel_zoom_speed(void);
 void save_wheel_scroll_speed(uint32_t level);
 void save_wheel_zoom_speed(uint32_t level);
 
-// Controls > Classic Look / Shaded Look: how dials and buttons are drawn (SynthLib set_dial_style()). Applied
+// Controls > the two looks: dials with a skirt or without (SynthLib set_dial_look()). Applied
 // and kept in G2Alike's settings file, shared by the application and the plug-in, like the wheel speeds.
-void save_shaded_knobs(bool shaded);
+void save_look(tDialLook look);
+
+// Controls > Tooltips, and the ? key: on unless turned off, kept and shared in the same way
+void save_tooltips(bool on);
+void save_voice_limit(uint32_t voices);    // persistence notes §3a
 
 // File > Open Recent. Implemented in persistence.c beside the other prefs-backed state.
 // recent_files_load() is called by load_saved_settings(); recent_files_add() by on_file_opened().

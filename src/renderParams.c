@@ -53,6 +53,10 @@ void set_param_render_area(tArea area) {
     gParamRenderArea = area;
 }
 
+tArea param_render_area(void) {
+    return gParamRenderArea;
+}
+
 static uint32_t param_row_index(tModuleType moduleType, uint32_t paramRef);
 
 static uint32_t param_now(tModule * module, uint32_t index) {
@@ -1459,21 +1463,25 @@ tRectangle radio_group_bounds(tCoord at, uint32_t range, double xPercent) {
     if ((availablePercent > 0.0) && (columns > 0u)) {
         buttonWidth = fmin(buttonWidth, scale_from_percent(availablePercent) / (double)columns);
     }
-    return (tRectangle){at, {buttonWidth * (double)columns, (textHeight + (2.0 * buttonMargin)) * (double)radio_rows(range)}};
+    return (tRectangle){
+        at, {
+            buttonWidth * (double)columns, (textHeight + (2.0 * buttonMargin)) * (double)radio_rows(range)
+        }
+    };
 }
 
 tRectangle render_paramType1RadioEdit(tModule * module, tRectangle rectangle, char * label, char * buff, int buffSize, double paramValue, uint32_t range, uint32_t morphrange, tRgb colour, uint32_t paramIndex, uint32_t paramRef, const char ** strMap) {
-    double     textHeight       = (double)STANDARD_BUTTON_TEXT_HEIGHT;
-    uint32_t   columns          = radio_columns(range);
-    tRectangle groupRect        = {{rectangle.coord.x, rectangle.coord.y}, {0.0, 0.0}};
-    tRectangle drawnBounds      = {0};
-    uint32_t   i                = 0;
+    double     textHeight   = (double)STANDARD_BUTTON_TEXT_HEIGHT;
+    uint32_t   columns      = radio_columns(range);
+    tRectangle groupRect    = {{rectangle.coord.x, rectangle.coord.y}, {0.0, 0.0}};
+    tRectangle drawnBounds  = {0};
+    uint32_t   i            = 0;
 
     if ((range == 0) || (columns == 0)) {
         return groupRect;
     }
     // notes §15
-    double     buttonMargin     = draw_button_bounds((tRectangle){{0.0, 0.0}, {0.0, 0.0}}).size.w / 2.0;
+    double     buttonMargin = draw_button_bounds((tRectangle){{0.0, 0.0}, {0.0, 0.0}}).size.w / 2.0;
 
 
     groupRect = radio_group_bounds(rectangle.coord, range, paramLocationList[paramRef].rectangle.coord.x);

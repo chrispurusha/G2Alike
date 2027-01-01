@@ -55,17 +55,26 @@
 #include "g2Input.h"
 #include "virtualKeyboard.h"
 #include "undo.h"
+#include "tooltip.h"
+#include "tips.h"
 #include "textEdit.h"     // the name fields and patch notes - notes §26
 
 // notes §3
 static tCoord gMouse = {-1.0, -1.0};
+static const tG2Document * sPointerOwner = NULL;    // the editor it is in
+static bool sKeyRepeats = false;
 
 // notes §4
 void g2_input_set_mouse(double x, double y) {
     double scale = (gGlobalGuiScale > 0.0) ? gGlobalGuiScale : 1.0;
 
-    gMouse.x = x / scale;
-    gMouse.y = y / scale;
+    gMouse.x      = x / scale;
+    gMouse.y      = y / scale;
+    sPointerOwner = gDoc;
+}
+
+bool g2_input_pointer_is_ours(void) {
+    return sPointerOwner == gDoc;
 }
 
 // The drag half of g2_input_mouse_event(), reading gMouse rather than being handed a position. Split
@@ -157,6 +166,7 @@ bool g2_input_mouse_event(double x, double y, eClickPhase phase) {
     if (phase == eClickDrag) {
         return dispatch_drag();
     }
+    tooltip_pressed(phase == eClickPress);
 
     // notes §8
     //
@@ -304,6 +314,7 @@ void g2_input_hover(double x, double y) {
 
 // notes §15
 void g2_input_pointer_left(void) {
+    sPointerOwner = NULL;
     gMouse = (tCoord){
         -1.0, -1.0
     };
@@ -315,6 +326,7 @@ void g2_input_pointer_left(void) {
 // see canvas_right_click().
 bool g2_input_right_click(double x, double y) {
     input_begins();
+    tooltip_pressed(false);
 
     g2_input_set_mouse(x, y);
 
@@ -495,7 +507,7 @@ bool g2_input_key(int character, bool cmdHeld) {
     if (character == '-') {
         return canvas_nudge_param_under_cursor(-1);
     }
-    return false;
+    return !sKeyRepeats && (any_name_edit_active() == false) && tips_typed((unsigned int)character);
 }
 
 // notes §25
@@ -554,6 +566,7 @@ static bool text_edit_take(int glfwKey, unsigned int codepoint, bool isRepeat) {
 
 bool g2_input_popup_key(unsigned short macKeyCode, const char * characters, bool isRepeat) {
     input_begins();
+    sKeyRepeats = isRepeat;    // for g2_input_key(), which comes next
 
     int  key  = glfw_key_for_mac(macKeyCode);
     bool used = false;
@@ -583,6 +596,7 @@ bool g2_input_popup_key(unsigned short macKeyCode, const char * characters, bool
 // The Windows and Linux editors' keys (g2ViewWin.c, g2ViewX11.c), already GLFW key codes or a typed character: the same route as above
 bool g2_input_popup_key_glfw(int glfwKey, unsigned int codepoint, bool isRepeat) {
     input_begins();
+    sKeyRepeats = isRepeat;
 
     bool used = false;
 

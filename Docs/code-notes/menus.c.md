@@ -392,3 +392,7 @@ copies of one fact drift apart the moment anyone adds a module to only one of th
 grouping, the order within each group and the label all now come from the single table; the
 palette's tiles use the module's short name instead, which is why the label lives in the
 entry rather than being taken from gModuleProperties.
+
+## 37. Max Voices (`open_voice_limit_dropdown()`) (2027-01-01)
+
+Synth Settings > Sound Engine on This Computer. The top bar's voice menu colours the counts above it amber and says what is played ("16 (8 here)"); red stays for what the G2 had no room for.

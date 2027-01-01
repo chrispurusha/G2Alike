@@ -417,7 +417,9 @@ bool handle_patch_settings_mouse(tCoord coord, tMouseButton mouseButton) {
                 if (!check_ss_section(coord, kSSOptions, kSSOptionsCount)) {
                     if (!check_ss_section(coord, kSSTuning, kSSTuningCount)) {
                         if (!check_ss_section(coord, kSSPedal, kSSPedalCount)) {
-                            check_ss_section(coord, kSSSort, kSSSortCount);
+                            if (!check_ss_section(coord, kSSSort, kSSSortCount)) {
+                                check_ss_section(coord, kSSComputer, kSSComputerCount);
+                            }
                         }
                     }
                 }

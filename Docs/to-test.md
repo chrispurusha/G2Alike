@@ -3,6 +3,14 @@ G2Alike - TO TEST
 Built, not yet checked against real hardware or a real user session.
 Confirmed -> delete the line. Check failed -> move it to todo.md.
 
+- ***RENDER AHEAD (2027-01-01)*** - audioOutput notes §7. It glitched on the Intel Mac. The ring held less than one block at 5 and 10 ms, and its thread rendered with denormals on; both put right, checked by a simulation only.
+  On the Intel Mac: a patch that breaks up, with 5, 10 and 20 ms, and with Multi-threading on and off.
+- ***MAX VOICES (2027-01-01)*** - sound-engine-notes §256. Synth Settings > Sound Engine on This Computer > Max Voices. The voice count turns amber when the patch asks for more, its menu says "16 (8 here)", and the limit is there after
+  a restart. Checked offline that no more voices sound; not seen on screen.
+- ***CYCLES AND MEMORY WITH NO G2 (2027-01-01)*** - sound-engine-notes §255. With a G2 connected note the four figures of a few patches, disconnect, and compare: within 1%. A patch over 100% shows it in red and still plays.
+- ***TOOLTIPS (2027-01-01)*** - tips.c notes. Built and its tables checked offline; NOTHING LOOKED AT ON SCREEN. Application and plug-in: rest on a dial, a mode, a jack, a lamp, a meter, a module's name, at zoom 1 and smaller and
+  in both areas; the top bar, module bar, morph groups, each floating panel, the front panel. None through the top bar or a panel, none during a drag or under a menu. ? and Controls > Tooltips turn them off and on, and it is
+  remembered; ? still types into a name. With no sound engine running one still comes after 0.65 s, and goes when the pointer leaves. Two editors open in one host: only the one under the pointer.
 - ***THE PLUG-IN: EFFECT, CONTROLLERS, RESTING (2026-12-30)*** - g2Plugin notes §23-§26, sound-engine-notes §246. Checked with a test host only. In Live: G2Alike Effect on a track (sound passes as it came; a
   patch with a 2-In works on it), a knob on a controller moving a CtrlRcv and an assigned dial, the device's own on/off button, Keep Wheel with a saved set, and an idle track's CPU falling 3 s after the sound ends, with no click on the next note.
 - ***LFOS IN THE FX AREA (2026-12-30)*** - sound-engine-notes §175. They ran over three times too fast with no key held; a patch with one may sound slower between notes than you remember. Compare one with the G2.

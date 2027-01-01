@@ -370,7 +370,7 @@ static void frame_stats_record(double start, double drawn, double presented) {
         (void)sound_engine_meters_dirty();
 
         // the canvas's own smoothing (meterDisplay.c) may still be stepping a meter down
-        if ((meter_display_take_settling() == true) || (sound_engine_active() == true)) {
+        if ((meter_display_take_settling() == true) || (sound_engine_active() == true) || g2_draw_tip_due()) {
             [strongSelf setNeedsDisplay:YES];
         }
     }];

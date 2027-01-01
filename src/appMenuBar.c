@@ -32,6 +32,7 @@ extern "C" {
 #include "synthlibVersion.h"
 #include "globalVars.h"
 #include "misc.h"
+#include "tooltip.h"
 #include "graphics.h"
 #include "palette.h"
 #include "splitView.h"
@@ -642,14 +643,13 @@ static void action_dial_mode_horizontal(int index) {
     synthlib_save_dial_mode(synthlib_dial_mode());
 }
 
-static void action_look_classic(int index) {
-    (void)index;
-    save_shaded_knobs(false);
+static void action_look(int index) {
+    save_look((tDialLook)gContextMenu.items[index].param);
 }
 
-static void action_look_shaded(int index) {
+static void action_tooltips(int index) {
     (void)index;
-    save_shaded_knobs(true);
+    save_tooltips(!tooltip_on());
 }
 
 // virtualKeyboard notes §12 - in the plug-in, "notes" means the host's: A-D and V are left to it
@@ -691,16 +691,17 @@ void open_controls_menu(tCoord anchor) {
     static tMenuItem scrollSpeed[WHEEL_SPEED_LEVELS + 1u];
     static tMenuItem zoomSpeed[WHEEL_SPEED_LEVELS + 1u];
     static tMenuItem items[]      = {
-        {"* Rotary",              (tRgb)RGB_GREY_3, action_dial_mode_rotary,     0, NULL,        0, 0.0},
-        {"* Vertical",            (tRgb)RGB_GREY_3, action_dial_mode_vertical,   0, NULL,        0, 0.0},
-        {"* Horizontal",          (tRgb)RGB_GREY_3, action_dial_mode_horizontal, 0, NULL,        0, 0.0},
-        {"Classic Look",          (tRgb)RGB_GREY_3, action_look_classic,         0, NULL,        0, 0.0},
-        {"Shaded Look",           (tRgb)RGB_GREY_3, action_look_shaded,          0, NULL,        0, 0.0},
-        {"Keys Play Notes",       (tRgb)RGB_GREY_3, action_keys_play_notes,      0, NULL,        0, 0.0},
-        {"Keys A-D Select Slots", (tRgb)RGB_GREY_3, action_keys_select_slots,    0, NULL,        0, 0.0},
-        {"Scroll Speed",          (tRgb)RGB_GREY_3, NULL,                        0, scrollSpeed, 0, 0.0},
-        {"Zoom Speed",            (tRgb)RGB_GREY_3, NULL,                        0, zoomSpeed,   0, 0.0},
-        {NULL,                    (tRgb)RGB_BLACK,  NULL,                        0, NULL,        0, 0.0},
+        {"* Rotary",              (tRgb)RGB_GREY_3, action_dial_mode_rotary,                         0, NULL,        0, 0.0},
+        {"* Vertical",            (tRgb)RGB_GREY_3, action_dial_mode_vertical,                       0, NULL,        0, 0.0},
+        {"* Horizontal",          (tRgb)RGB_GREY_3, action_dial_mode_horizontal,                     0, NULL,        0, 0.0},
+        {NULL,                    (tRgb)RGB_GREY_3, action_look,                 eDialLookShaded,       NULL,        0, 0.0},
+        {NULL,                    (tRgb)RGB_GREY_3, action_look,                 eDialLookShadedSkirts, NULL,        0, 0.0},
+        {"Keys Play Notes",       (tRgb)RGB_GREY_3, action_keys_play_notes,                          0, NULL,        0, 0.0},
+        {"Keys A-D Select Slots", (tRgb)RGB_GREY_3, action_keys_select_slots,                        0, NULL,        0, 0.0},
+        {"Scroll Speed",          (tRgb)RGB_GREY_3, NULL,                                            0, scrollSpeed, 0, 0.0},
+        {"Zoom Speed",            (tRgb)RGB_GREY_3, NULL,                                            0, zoomSpeed,   0, 0.0},
+        {NULL,                    (tRgb)RGB_GREY_3, action_tooltips,                                 0, NULL,        0, 0.0},
+        {NULL,                    (tRgb)RGB_BLACK,  NULL,                                            0, NULL,        0, 0.0},
     };
 
     // notes §4
@@ -714,12 +715,11 @@ void open_controls_menu(tCoord anchor) {
 
     bool             notes        = note_entry_keys_play_notes();
 
-    bool             shaded       = (dial_style() == eDialStyleShaded);
-
-    items[3].label = shaded ? "Classic Look" : "* Classic Look";
-    items[4].label = shaded ? "* Shaded Look" : "Shaded Look";
+    items[3].label = dial_look_label(eDialLookShaded);
+    items[4].label = dial_look_label(eDialLookShadedSkirts);
     items[5].label = notes ? "* Keys Play Notes" : "Keys Play Notes";
     items[6].label = notes ? "Keys A-D Select Slots" : "* Keys A-D Select Slots";
+    items[9].label = tooltip_menu_label();
     fill_wheel_speed_menu(scrollSpeed, action_scroll_speed, wheel_scroll_speed());
     fill_wheel_speed_menu(zoomSpeed, action_zoom_speed, wheel_zoom_speed());
 
@@ -1519,19 +1519,19 @@ void open_engine_menu(tCoord anchor) {
 
 
 tMenuBarItem gAppMenuBar[] = {
-    {"Patch",        open_patch_menu       },
-    {"Performance",  open_performance_menu },
-    {"Settings",     open_settings_menu    },
-    {"Backup",       open_backup_menu      },
-    {"Restore",      open_restore_menu     },
-    {"Controls",     open_controls_menu    },
-    {"Tools",        open_tools_menu       },
-    {"View",         open_view_menu        },
+    {"Patch",       open_patch_menu      },
+    {"Performance", open_performance_menu},
+    {"Settings",    open_settings_menu   },
+    {"Backup",      open_backup_menu     },
+    {"Restore",     open_restore_menu    },
+    {"Controls",    open_controls_menu   },
+    {"Tools",       open_tools_menu      },
+    {"View",        open_view_menu       },
 #ifndef SYNTHLIB_PLUGIN_BUILD
-    {"Engine", open_engine_menu},
-    {"Help",         open_help_menu        },
+    {"Engine",      open_engine_menu     },
+    {"Help",        open_help_menu       },
 #endif
-    {NULL,           NULL                  },
+    {NULL,          NULL                 },
 };
 
 tRectangle app_menu_bar_rect(void) {

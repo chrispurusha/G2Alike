@@ -42,6 +42,7 @@ extern "C" {
 #include "graphics.h"
 #include "menus.h"
 #include "misc.h"
+#include "soundEngine.h"
 #include "selection.h"
 #include "undo.h"
 #include "moduleReplace.h"
@@ -2620,16 +2621,48 @@ void open_mono_poly_context_menu(tCoord coord) {
     open_context_menu(coord, gMonoPolyItems, 0, 0.0);
 }
 
+// notes §37
+static void action_set_voice_limit(int index) {
+    save_voice_limit((uint32_t)gContextMenu.items[index].param);
+    database_read_lock();
+    sound_engine_update_from_patch();
+    database_read_unlock();
+    synthlib_request_redraw();
+}
+
+void open_voice_limit_dropdown(tCoord coord) {
+    static tMenuItem items[33];
+    static char      labels[32][12];
+
+    for (uint32_t i = 0; i < 32u; i++) {
+        bool on = (i == sound_engine_voice_limit());
+
+        if (i == 0u) {
+            snprintf(labels[i], sizeof(labels[i]), "%sNo limit", on ? "* " : "  ");
+        } else {
+            snprintf(labels[i], sizeof(labels[i]), "%s%u", on ? "* " : "  ", (unsigned)i);
+        }
+        items[i] = (tMenuItem){
+            labels[i], (tRgb)RGB_GREY_3, action_set_voice_limit, i, NULL
+        };
+    }
+
+    items[32] = (tMenuItem){
+        NULL, RGB_BLACK, NULL, 0, NULL
+    };
+    open_context_menu(coord, items, 4, 0.0);
+}
+
 void open_voice_count_context_menu(tCoord coord) {
     static tMenuItem menuItems[33];
-    static char      labels[32][4];
+    static char      labels[32][16];
     static bool      labelsInitialised = false;
     uint32_t         slot              = gSlot;
     uint32_t         assignedVoices    = gAssignedVoices[slot];
+    uint32_t         limit             = sound_engine_voice_limit();   // notes §37
 
     if (!labelsInitialised) {
         for (int i = 0; i < 32; i++) {
-            snprintf(labels[i], sizeof(labels[i]), "%d", i + 1);
             menuItems[i].label   = labels[i];
             menuItems[i].action  = action_set_voice_count;
             menuItems[i].param   = (uint32_t)i;
@@ -2644,7 +2677,15 @@ void open_voice_count_context_menu(tCoord coord) {
 
     for (int i = 0; i < 32; i++) {
         bool invalid = (assignedVoices > 0) && ((uint32_t)(i + 1) > assignedVoices);
-        menuItems[i].colour = invalid ? (tRgb)RGB_RED_5 : (tRgb)RGB_GREY_3;
+        bool limited = (limit > 0u) && ((uint32_t)(i + 1) > limit);
+
+        menuItems[i].colour = invalid ? (tRgb)RGB_RED_5 : (limited ? (tRgb)RGB_ORANGE_2 : (tRgb)RGB_GREY_3);
+
+        if (limited) {
+            snprintf(labels[i], sizeof(labels[i]), "%d (%u here)", i + 1, (unsigned)limit);
+        } else {
+            snprintf(labels[i], sizeof(labels[i]), "%d", i + 1);
+        }
     }
 
     open_context_menu(coord, menuItems, 4, 0.0);

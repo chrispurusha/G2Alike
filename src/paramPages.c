@@ -50,6 +50,7 @@ extern "C" {
 #include "utilsGraphics.h"
 #include "contextMenu.h"
 #include "canvasDrag.h"
+#include "tips.h"
 
 tParamPagesEdit          gParamPages                    = {0};
 
@@ -282,6 +283,25 @@ static tKnobMetrics knob_metrics(uint32_t pos, double textH) {
     return metrics;
 }
 
+static void pages_tips(void) {
+    char name[16];
+
+    for (uint32_t s = 0; s < MAX_SLOTS; s++) {
+        snprintf(name, sizeof(name), "Slot %s", kSlotLabel[s]);
+        tip_at(gParamPages.slotButton[s], name, "Shows the pages of the patch in this slot.");
+    }
+
+    tip_at(gParamPages.patchButton, "Patch pages", "Shows the knob assignments that belong to the patch and are saved with it.");
+    tip_at(gParamPages.globalButton, "Global pages", "Shows the knob assignments that belong to the performance. They can reach parameters in all four slots.");
+
+    for (uint32_t page = 0; page < NUM_PARAM_PAGES; page++) {
+        for (uint32_t bank = 0; bank < NUM_BANKS_PER_PAGE; bank++) {
+            snprintf(name, sizeof(name), "Page %s%u", kPageRowLabel[page], bank + 1u);
+            tip_at(gParamPages.pageButton[page][bank], name, "Shows the eight parameters that the G2's knobs control on this page. A dark button is an empty page.");
+        }
+    }
+}
+
 void render_param_pages_panel(void) {
     if (!gParamPages.active) {
         return;
@@ -403,6 +423,7 @@ void render_param_pages_panel(void) {
         // told to render into mainArea for the length of this loop - their default is the
         // scrolled, zoomed moduleArea.
         set_param_render_area(mainArea);
+        pages_tips();
 
         for (uint32_t pos = 0; pos < NUM_KNOBS_PER_BANK; pos++) {
             tKnobTarget target                      = knob_target(pos);
@@ -422,6 +443,7 @@ void render_param_pages_panel(void) {
                 set_rgb_colour((tRgb)RGB_GREY_5);
                 snprintf(label, sizeof(label), "%u  --", pos + 1);
                 render_text(mainArea, (tRectangle){{x + ((cellW - get_text_width(label, textH, eCache)) / 2.0), y + 2.0}, {BLANK_SIZE, textH}}, label);
+                tip_at(cell, "Empty knob", "Right-click a dial on a module to put it on a knob here.");
                 continue;
             }
             // Header line: the knob's position on the page, then the module it drives. A global

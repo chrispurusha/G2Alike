@@ -4354,7 +4354,7 @@ THE COUNT. A patch asks for voices and the G2 assigns what fits: each DSP holds
 `min(1371 / cycles, (128 - 3) / (fast words - 3))` whole voices, the FX area takes its cycles and words out of one DSP,
 and the DSPs' voices add up, to at most what was asked and at least one. `BUDGET_DSPS` is 8, a G2 with the DSP
 expansion; one without has 4 and assigns about half as many. Eleven patches read back from an expanded G2, 7 to 32
-voices, all come out exactly; over a wider set about 95% are exact.
+voices, all come out exactly; over a wider set about 98% are exact.
 
 - Cycles: each module's own, plain and up-rated, plus what each cabled input adds. A 24 kHz cycle counts a quarter.
 - Fast words: each module owns a few, and some are shared once a voice - the pitch tables of the oscillators, filters
@@ -4557,3 +4557,22 @@ where each key was sent and as which note: the release goes there, whatever the 
 `dial_senders()` runs at each rebuild and compares every CtrlSend, PCSend and Automate dial with its last value. A change in the same patch and variation is a dial being moved, by hand or by a morph, and is sent.
 Another patch, another variation or a module added is not: `dial_patch_signature()` changes and the new values are only remembered. An Automate marks its controller in `gCcWatch`; when that controller arrives, a
 rebuild is asked for (as for a variation change, §215) and the dial follows it.
+
+## 254. Numbers too small to hear (2027-01-01)
+
+A filter, a delay line or an envelope dying away ends in numbers so small that an Intel processor computes each of them many times slower (denormals); an Apple processor hardly notices. CoreAudio sets its
+own audio thread to take them as zero, and so do the plug-in wrappers for a block, but a thread of ours starts without that: the application's render-ahead thread (audioOutput notes §7) and the voice thread
+(§202) had neither. `sound_engine_render()` now sets it for the call and gives the caller's mode back; the voice thread sets it once.
+
+## 255. What a patch would take of a G2 (`sound_engine_patch_load()`) (2027-01-01)
+
+With a G2 connected the top bar shows the instrument's own four figures. Without one the same sums are done here, and may pass 100%: the engine plays the patch all the same.
+
+Each area's figures are for ONE voice, as a share of one DSP, as the instrument reports them. Cycles: audio-rate ones, and a quarter of the 24 kHz ones, over 1371. Memory: whichever of six is the fullest -
+fast words (128), X (4336), Y (2992), program (6498), delay memory (260096) and links (256). All but the fast words simply add up, module by module; which fast words are shared is §238's. `voiceBudget.h` holds
+what each module takes, what each cabled input adds, and what its type or range (its mode) adds: an oscillator's class, a filter's slope and a delay's longest time change it, parameters do not.
+
+## 256. The most voices here (`sound_engine_set_voice_limit()`) (2027-01-01)
+
+For a computer that cannot play every voice a patch asks for. One figure for the program, so for every slot and every plug-in instance, applied where a snapshot takes its voice count: a slot takes it at its
+next rebuild. The patch is not changed and the G2 is not told. A patch that sounds with no key held (§238) gets quieter with fewer voices, as it would on a G2 that had room for fewer.

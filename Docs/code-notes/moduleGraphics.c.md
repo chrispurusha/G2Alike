@@ -1315,33 +1315,29 @@ edit, done the way a finished drag is: the value set, sent to the G2, its linked
 one undo step. Dials and sliders only; switches, menus and buttons keep their own presses. A third press starts a new
 pair, so double-clicking twice does not reset twice.
 
-## 95. The module face in the Shaded look (2026-12-12)
-Under Controls > Shaded Look a module face is SynthLib's `render_panel_shaded()` (utilsGraphics.c notes §39):
+## 95. The module face (2026-12-12)
+A module face is SynthLib's `render_panel_shaded()` (utilsGraphics.c notes §39):
 rounded corners, a lit and shaded edge and a soft shadow, in place of the flat face with its black and white line;
-the grey "not modelled by the engine" tint follows the rounded shape (`render_panel_overlay()`). Classic Look draws as
-before. The yellow selection frame and the Mutator's red frame are still square lines round the face.
+the grey "not modelled by the engine" tint follows the rounded shape (`render_panel_overlay()`). The yellow selection frame and the Mutator's red frame are still square lines round the face.
 
-## 96. Sockets in the Shaded look (2026-12-12)
-Under Shaded Look each socket is `render_jack_shaded()` (utilsGraphics.c notes §40): inputs round, outputs square, in
-the connector colour as before, each with its own hole, so the separate black centre Classic draws is left out. The
-hit rectangle is the one Classic returns.
+## 96. Sockets (2026-12-12)
+Each socket is `render_jack_shaded()` (utilsGraphics.c notes §40): inputs round, outputs square, in
+the connector colour as before, each with its own hole.
 
-## 97. Cables in the Shaded look (2026-12-12)
-Under Shaded Look `render_cable_from_to()` draws each cable with SynthLib's `render_cable_shaded()`
+## 97. Cables (2026-12-12)
+`render_cable_from_to()` draws each cable with SynthLib's `render_cable_shaded()`
 (utilsGraphics.c notes §43): a round cable with a highlight, its shadow on the faces beneath and a plug at each end.
-The path is the same quadratic sag as before, and the cable being dragged goes through the same routine. Classic Look
-keeps `render_bezier_curve()`'s two-colour lighting.
+The path is the same quadratic sag as before, and the cable being dragged goes through the same routine.
 
-## 98. LEDs and meter segments in the Shaded look (2026-12-12)
-`render_lamp()` draws every LED and meter segment: SynthLib's `render_led_shaded()` (utilsGraphics.c notes §44)
-under Shaded Look, the plain square under Classic. A module's own LEDs glow when lit; an unlit one is a dark lens
-(0.16 grey) rather than Classic's black hole. Meter segments - the sequencers' step lamps, mixer and compressor
+## 98. LEDs and meter segments (2026-12-12)
+`render_lamp()` draws every LED and meter segment: SynthLib's `render_led_shaded()` (utilsGraphics.c notes §44). A module's own LEDs glow when lit; an unlit one is a dark lens
+(0.16 grey) rather than a black hole. Meter segments - the sequencers' step lamps, mixer and compressor
 meters - are lenses without a glow.
 
-## 99. Graph boxes in the Shaded look (2026-12-12)
+## 99. Graph boxes (2026-12-12)
 Every graph - waves, envelopes, filters, shapers, EQs, comb, phaser, vocoder, DX algorithm, keyboard scaling,
 compressor, drum, noise, LevScaler - draws its box through `render_graph_box()`: SynthLib's screen
-(utilsGraphics.c notes §46) under Shaded Look, the flat dark box under Classic. The traces are unchanged.
+(utilsGraphics.c notes §46). The traces are unchanged.
 
 ## 100. OscC and LfoA wave graphs (2026-12-12)
 OscC and LfoA now show their wave as OscA does, through the same `render_oscshpb_waveform_graph()` and
@@ -1361,18 +1357,17 @@ Each morph knob in the topbar is headed by its group's own name (protocol notes 
 name it shows.
 
 ## 103. Jack-to-dial links (2026-12-12, CT)
-Under Shaded Look a jack whose label is "-" or "--" (it feeds the dial on its right - module-layout-rules.md rule 4)
+A jack whose label is "-" or "--" (it feeds the dial on its right - module-layout-rules.md rule 4)
 draws a short groove to that dial instead of the dash: dark, two points wide, with a lit line under it. The groove
 runs from the jack's edge to one point short of the dial's box, which sits 7% from the jack for "-" and 9% for "--".
-It used to run 1% inside the box, over the dial's skirt, which reaches the box edge (CT 2026-12-12). Classic Look
-keeps the dashes.
+It used to run 1% inside the box, over the dial's skirt, which reaches the box edge (CT 2026-12-12).
 
 Since 2026-12-22 the groove is drawn from any input to the dial just right of it and level with it, whatever its label
 (`fed_dial_x()`).
 
-## 104. Graph handles in the Shaded look (2026-12-12)
-The draggable points on the envelope and compressor graphs are small rounded raised buttons (`draw_button_face()`)
-under Shaded Look - light grey when live, mid grey when the setting they move is off. Classic keeps the flat squares.
+## 104. Graph handles (2026-12-12)
+The draggable points on the envelope and compressor graphs are small rounded raised buttons (`draw_button_face()`) -
+light grey when live, mid grey when the setting they move is off.
 
 ## 105. A button held down is drawn down (2026-12-12, CT)
 A module's toggle, drop-down, Push, Bypass and On/Off buttons act on release, so while the mouse is down nothing
@@ -1381,11 +1376,10 @@ under the press (`sHeldButton`) and clear it on release; `held_button_mark()` ca
 before that button is drawn, so it shows pressed for as long as it is held. A drag off the button and release
 elsewhere still ends it, because the click layer always delivers the release to the region that took the press.
 
-## 106. The Compressor's gain-reduction LEDs in the Shaded look (2026-12-12, CT)
-In Classic the ten LEDs sit inset in a black box, two units apart, which left more black than lamp. In the Shaded
-look they are drawn as the level bars are: each lamp the meter's full width and a tenth of its height, SynthLib's
+## 106. The Compressor's gain-reduction LEDs (2026-12-12, CT)
+The ten LEDs used to sit inset in a black box, two units apart, which left more black than lamp. They are drawn as the level bars are: each lamp the meter's full width and a tenth of its height, SynthLib's
 lens drawing its own rim, no box behind. The scale marks beside them already work from the same pitch.
-Until 2026-12-30 only the first eight could light: the value was cut to a byte in both looks (usbComms notes §12).
+Until 2026-12-30 only the first eight could light: the value was cut to a byte (usbComms notes §12).
 
 ## 107. Handles on the DrumSynth, LevScaler and Operator scaling graphs (2026-12-16)
 

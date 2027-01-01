@@ -40,6 +40,7 @@ set(G2_SOURCES
     "${SYNTHLIB_DIR}/src/circuitSolver.c"
     "${SYNTHLIB_DIR}/src/clickRegion.c"
     "${SYNTHLIB_DIR}/src/contextMenu.c"
+    "${SYNTHLIB_DIR}/src/controlHelp.c"
     "${SYNTHLIB_DIR}/src/emuBank.c"
     "${SYNTHLIB_DIR}/src/envelopeView.c"
     "${SYNTHLIB_DIR}/src/fileBrowser.cpp"
@@ -90,6 +91,7 @@ set(G2_SOURCES
     "${SYNTHLIB_DIR}/src/synthlibUpdateWin.c"
     "${SYNTHLIB_DIR}/src/synthlibVersion.c"
     "${SYNTHLIB_DIR}/src/synthlibWindow.c"
+    "${SYNTHLIB_DIR}/src/tooltip.c"
     "${SYNTHLIB_DIR}/src/typedValue.c"
     "${SYNTHLIB_DIR}/src/utils.c"
     "${SYNTHLIB_DIR}/src/utilsGraphics.c"
@@ -143,6 +145,7 @@ set(G2_SOURCES
     src/splitView.c
     src/synthSettingsResources.c
     src/textEdit.c
+    src/tips.c
     src/topbarRender.c
     src/topbarResourcesAccess.c
     src/undo.c

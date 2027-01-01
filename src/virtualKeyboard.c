@@ -47,6 +47,7 @@ extern "C" {
 #include "soundEngine.h"
 #include "utilsGraphics.h"
 #include "prefs.h"
+#include "tips.h"
 
 // notes §11 - the G2 plays the editor's notes (USB 0x56) at velocity 127, on and off; the engine matches
 #define VIRTUAL_KEY_VELOCITY    (127)
@@ -292,6 +293,12 @@ void render_virtual_keyboard_panel(void) {
         gVirtualKeyboard.droneButton  = draw_button(mainArea, (tRectangle){{bx, y}, {droneW, btnH}},
                                                     "Drone", gVirtualKeyboard.drone ? (tRgb)RGB_GREEN_ON : (tRgb)RGB_BACKGROUND_GREY);
     }
+    tip_at(gVirtualKeyboard.octaveDown, "Octave down", "Moves the keys shown down an octave.");
+    tip_at(gVirtualKeyboard.noteDown, "Note down", "Moves the keys shown down by one note.");
+    tip_at(gVirtualKeyboard.noteUp, "Note up", "Moves the keys shown up by one note.");
+    tip_at(gVirtualKeyboard.octaveUp, "Octave up", "Moves the keys shown up an octave.");
+    tip_at(gVirtualKeyboard.droneButton, "Drone", "Holds the last note when the mouse button is let go, so it keeps sounding while the patch is edited.");
+    tip_at(gVirtualKeyboard.repeatButton, "Repeat", "Plays the last note again and again, for hearing how attacks and decays change.");
     y                          += btnH + margin;
 
     // ── Whites first, then blacks over the top ────────────────────────────
@@ -313,12 +320,7 @@ void render_virtual_keyboard_panel(void) {
         }
         tRectangle key  = {{x, keyY}, {whiteW, VKB_WHITE_H}};
 
-        if (dial_style() == eDialStyleShaded) {   // square keys, shaded, no shadow
-            render_bar_shaded(mainArea, key, ((int32_t)note == gVirtualKeyboard.noteOn) ? (tRgb)RGB_GREEN_ON : (tRgb)RGB_GREY_9);
-        } else {
-            set_rgb_colour(((int32_t)note == gVirtualKeyboard.noteOn) ? (tRgb)RGB_GREEN_ON : (tRgb)RGB_GREY_9);
-            render_rectangle_with_border(mainArea, key);
-        }
+        render_bar_shaded(mainArea, key, ((int32_t)note == gVirtualKeyboard.noteOn) ? (tRgb)RGB_GREEN_ON : (tRgb)RGB_GREY_9);   // square keys, shaded, no shadow
         gVirtualKeyboard.whiteKey[gVirtualKeyboard.whiteCount]  = key;
         gVirtualKeyboard.whiteNote[gVirtualKeyboard.whiteCount] = note;
         gVirtualKeyboard.whiteCount++;

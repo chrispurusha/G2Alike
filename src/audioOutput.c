@@ -26,6 +26,8 @@ extern "C" {
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Weverything"
 
+#include <math.h>
+#include <unistd.h>
 #include <AudioToolbox/AudioToolbox.h>
 #include <CoreAudio/CoreAudio.h>
 
@@ -281,6 +283,18 @@ static void apply_buffer_frames(AudioObjectID device) {
     }
 }
 
+static uint32_t device_buffer_frames(AudioObjectID device) {
+    AudioObjectPropertyAddress address = {
+        kAudioDevicePropertyBufferFrameSize,
+        kAudioObjectPropertyScopeGlobal,
+        kAudioObjectPropertyElementMain
+    };
+    UInt32                     frames  = 0;
+    UInt32                     size    = (UInt32)sizeof(frames);
+
+    return (AudioObjectGetPropertyData(device, &address, 0, NULL, &size, &frames) == noErr) ? (uint32_t)frames : 0u;
+}
+
 uint32_t audio_output_left_channel(void) {
     return gLeftChannel;
 }
@@ -491,11 +505,14 @@ const char * audio_output_thread_text(void) {
 // out of, so one slow block is absorbed by what is already rendered instead of breaking the output.
 // It makes everything later by the same amount, which is the price; off, the callback renders directly.
 #define AHEAD_MAX_CALLBACK    (8192u)   // frames one callback may ask for
-#define AHEAD_CHUNK           (64u)     // frames the render thread makes at a time
+#define AHEAD_CHUNK           (128u)    // frames the render thread makes at a time
+#define AHEAD_BUDGET          (0.75)    // of the device's block, what the render thread says it may take
+#define AHEAD_FILL_MS         (250)     // the longest the device waits for a full ring before it starts
 
 static float *              gAheadRing      = NULL;
 static uint32_t             gAheadCapacity  = 0;   // frames
-static uint32_t             gAheadTarget    = 0;   // frames kept rendered ahead of the callback
+static uint32_t             gAheadMargin    = 0;   // frames kept beyond the callback's next block
+static _Atomic uint32_t     gAheadBlock     = 0;   // the most frames a callback has asked for
 static _Atomic uint64_t     gAheadWritten   = 0;   // frames, ever
 static _Atomic uint64_t     gAheadRead      = 0;
 static _Atomic bool         gAheadQuit      = false;
@@ -504,17 +521,21 @@ static _Atomic uint32_t     gAheadUnderruns = 0;
 static dispatch_semaphore_t gAheadWake      = NULL;
 static pthread_t            gAheadThread;
 
+static uint32_t ahead_target(void) {
+    return atomic_load_explicit(&gAheadBlock, memory_order_relaxed) + gAheadMargin;
+}
+
 static void ahead_make_realtime(double sampleRate) {
     mach_timebase_info_data_t            base;
     thread_time_constraint_policy_data_t policy;
     double                               perMs = 0.0;
-    double                               chunk = 1000.0 * AHEAD_CHUNK / sampleRate;
+    double                               block = fmin(1000.0 * atomic_load(&gAheadBlock) / sampleRate, 50.0);   // it fills a block at a time, as often
 
     (void)mach_timebase_info(&base);
     perMs              = 1.0e6 * (double)base.denom / (double)base.numer;
-    policy.period      = (uint32_t)(chunk * perMs);
-    policy.computation = (uint32_t)(0.5 * chunk * perMs);
-    policy.constraint  = (uint32_t)(chunk * perMs);
+    policy.period      = (uint32_t)(block * perMs);
+    policy.computation = (uint32_t)(AHEAD_BUDGET * block * perMs);
+    policy.constraint  = (uint32_t)(block * perMs);
     policy.preemptible = 1;
     (void)thread_policy_set(mach_thread_self(), THREAD_TIME_CONSTRAINT_POLICY,
                             (thread_policy_t)&policy, THREAD_TIME_CONSTRAINT_POLICY_COUNT);
@@ -530,7 +551,7 @@ static void * ahead_thread(void * arg) {
         uint64_t written = atomic_load_explicit(&gAheadWritten, memory_order_relaxed);
         uint64_t read    = atomic_load_explicit(&gAheadRead, memory_order_acquire);
 
-        if ((written - read) >= gAheadTarget) {
+        if ((written - read) >= ahead_target()) {
             (void)dispatch_semaphore_wait(gAheadWake, dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_MSEC));
             continue;
         }
@@ -546,14 +567,15 @@ static void * ahead_thread(void * arg) {
     return NULL;
 }
 
-static void ahead_start(double sampleRate) {
+static void ahead_start(double sampleRate, uint32_t block) {
     double * rate = NULL;
 
     if ((gAheadMs == 0u) || (sampleRate <= 0.0)) {
         return;
     }
-    gAheadTarget   = (uint32_t)((sampleRate * gAheadMs) / 1000.0);
-    gAheadCapacity = gAheadTarget + AHEAD_MAX_CALLBACK + AHEAD_CHUNK;
+    atomic_store(&gAheadBlock, ((block == 0u) || (block > AHEAD_MAX_CALLBACK)) ? 512u : block);
+    gAheadMargin   = (uint32_t)((sampleRate * gAheadMs) / 1000.0);
+    gAheadCapacity = gAheadMargin + AHEAD_MAX_CALLBACK + AHEAD_CHUNK;
     gAheadRing     = (float *)calloc((size_t)gAheadCapacity * OUTPUT_CHANNELS, sizeof(float));
     rate           = (double *)malloc(sizeof(double));
 
@@ -579,6 +601,10 @@ static void ahead_start(double sampleRate) {
         return;
     }
     atomic_store(&gAheadRunning, true);
+
+    for (int ms = 0; (ms < AHEAD_FILL_MS) && (atomic_load(&gAheadWritten) < ahead_target()); ms++) {
+        usleep(1000);
+    }
 }
 
 static void ahead_stop(void) {
@@ -599,6 +625,10 @@ static void ahead_read(float * out, uint32_t frames, uint32_t channels) {
     uint64_t written   = atomic_load_explicit(&gAheadWritten, memory_order_acquire);
     uint32_t available = (uint32_t)(written - read);
     uint32_t take      = (available < frames) ? available : frames;
+
+    if ((frames > atomic_load_explicit(&gAheadBlock, memory_order_relaxed)) && (frames <= AHEAD_MAX_CALLBACK)) {
+        atomic_store_explicit(&gAheadBlock, frames, memory_order_relaxed);
+    }
 
     for (uint32_t f = 0; f < frames; f++) {
         for (uint32_t c = 0; c < channels; c++) {
@@ -981,7 +1011,7 @@ bool audio_output_start(void) {
         audio_output_stop();
         return false;
     }
-    ahead_start(gSampleRate);    // notes §7 - before the first callback, which reads its ring
+    ahead_start(gSampleRate, device_buffer_frames(gDevice[selected_device_index()].id));    // notes §7 - before the first callback, which reads its ring
     status   = AudioOutputUnitStart(gOutputUnit);
 
     if (status != noErr) {

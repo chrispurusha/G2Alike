@@ -67,6 +67,7 @@
 #include "moduleResourcesAccess.h"
 #include "splitView.h"
 #include "frontPanel.h"
+#include "tips.h"
 #include "palette.h"      // palette_band_height and palette_render — the band the topbar grows
 #include "fileBrowser.h"
 #include "msgQueue.h"
@@ -197,6 +198,10 @@ void g2_draw_enter(void * doc) {
     g2_document_select((tG2Document *)doc);
 }
 
+bool g2_draw_tip_due(void) {
+    return tips_wait() == 0.0;
+}
+
 bool g2_draw_lamps_on(void) {
     return gSignalMetersHidden == false;
 }
@@ -276,6 +281,7 @@ void g2_draw_init(void) {
             floating_panels_render, NULL, floating_panels_mouse, floating_panels_key,
             floating_panels_scroll, NULL
         },
+        TIPS_POPUP,
     };
 
     synthlib_popups_register(pluginPopups, (uint32_t)(sizeof(pluginPopups) / sizeof(pluginPopups[0])));
@@ -329,6 +335,8 @@ void g2_draw_frame(int pixelWidth, int pixelHeight, double backingScale) {
 
     pointWidth      = (double)pixelWidth / gGlobalGuiScale;
     pointHeight     = (double)pixelHeight / gGlobalGuiScale;
+
+    tips_begin(g2_input_pointer_is_ours());
 
     render_backend_clear((tRgb){BACKGROUND_GREY, BACKGROUND_GREY, BACKGROUND_GREY});
 
@@ -449,6 +457,7 @@ void g2_draw_frame(int pixelWidth, int pixelHeight, double backingScale) {
         set_module_pane(focusPane);
         gLocation = focusLocation;
     }
+    tips_canvas_done();
 
     if (front_panel_active()) {
         front_panel_render();    // front-panel-mode-design.md - in place of the panes

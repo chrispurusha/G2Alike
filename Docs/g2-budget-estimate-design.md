@@ -1,7 +1,7 @@
 # Will this patch fit on the G2? - design note
 
 Living design note for estimating a patch's DSP budget on the instrument and WARNING when it is over -
-never limiting the sound engine to match (todo.md, CT 2026-09-27). Step 0 built (2026-09-27); the offline estimate is not.
+never limiting the sound engine to match (todo.md, CT 2026-09-27). Step 0 built (2026-09-27); steps 1 and 2 built (2027-01-01).
 
 ## What the instrument does (2026-09-27)
 
@@ -15,7 +15,9 @@ a third context) and shows each as a percentage of one DSP's capacity. The recor
 | Y memory | audio + control | 2 992 |
 | P (program) memory | audio + control | 6 498 |
 | Zero page | one count | 128 |
-| RAM, Q, R | integer counts (delay memory etc.) | not yet known |
+| Q (delay memory) | one count | 260 096 |
+| R (links) | one count | 256 |
+| RAM | always 0 | 131 072 |
 
 Control-rate stages run at 24 kHz, which is why their cycles weigh a quarter; up-rating a module moves its
 control-rate figures into the audio-rate ones. Every cable adds 3 cycles to its area. The "critical
@@ -37,8 +39,9 @@ beside an estimate.
 ## Open
 
 1. ~~The per-module record~~ - ANSWERED 2026-12-23 for cycles and zero page: G2AlikeMaths `engine/voiceBudget.h` holds each
-   module's, plain and up-rated, with what each cabled input adds (sound-engine-notes §238). X, Y and P are not in it.
-2. **RAM / Q / R capacities** and the third context.
+   module's, plain and up-rated, with what each cabled input adds (sound-engine-notes §238). X, Y, P, delay memory and links
+   since 2027-01-01, and what a module's type or range adds (§255).
+2. ~~RAM / Q / R capacities~~ - ANSWERED, the table above. The third context is still unknown.
 3. ~~The voice placer~~ - ANSWERED 2026-12-23, `budget_assigned_voices()`: as many whole voices on each DSP as its cycles and
    zero page hold, the FX area on one of them; eleven of eleven counts exact on a G2 with the expansion (8 DSPs; 4 without).
    One slot alone: how several slots share the DSPs is not worked out.
@@ -51,9 +54,9 @@ beside an estimate.
 
 0. DONE 2026-09-27 - with a G2 connected, the top bar's four resource figures (the G2's own, already
    shown) turn red at 100%, as the voice count already does when fewer voices are assigned than asked.
-1. Offline and in the plug-in, an estimate: settle (1) against the G2's reports - build patches over
-   the backdoor, read `gResourceAlloc`, compare with the per-part sums.
-2. Port the resource record and percentages as a pure function over the patch database, with a test
-   over the stage patches.
+1. DONE 2027-01-01 - with no G2 connected, and always in the plug-in, the top bar's four figures are worked out here
+   (`sound_engine_patch_load()`, sound-engine-notes §255), and may pass 100%. Over 322 factory patches: memory within 1% in
+   320, cycles in 308 (Voice area) and 315 (FX area), voices exact in 254 of 260. Steel Pan is 5.5% low in memory, unexplained.
+2. DONE with it. STILL TO DO: set the four figures beside the connected G2's own, patch by patch.
 3. The voice placer is in the engine (2026-12-23, used only for patches that sound at rest); next show assigned voices and the critical resource in the top bar, in
    warning colour when over 100% or when fewer voices fit than the patch asks for.

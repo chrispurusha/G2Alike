@@ -46,11 +46,23 @@ extern "C" {
 #include "mouseHandle.h"
 #include "protocol.h"
 #include "utilsGraphics.h"
+#include "tips.h"
 
 tPatchAdjuster           gPatchAdjuster              = {0};
 
 static const char *const kKnobLabel[adjusterKnobMax] = {
     "Attack", "Decay", "Sustain", "Release", "Mod. Rate", "Timbre", "Resonance", "Effects"
+};
+
+static const char *const kKnobHelp[adjusterKnobMax]  = {
+    "Moves the attack time of every envelope in the patch together. Up is slower.",
+    "Moves the decay time of every envelope in the patch together. Up is longer.",
+    "Moves the sustain level of every envelope in the patch together.",
+    "Moves the release time of every envelope in the patch together. Up rings on for longer.",
+    "Moves the speed of every LFO in the patch together.",
+    "Moves the filter cutoffs, wave shapes and other tone controls of the whole patch together. Up is brighter.",
+    "Moves the resonance of every filter in the patch together.",
+    "Moves the dry/wet balance of every effect in the patch together. Up is wetter."
 };
 
 #define PA_KNOB_SIZE      (30.0)
@@ -427,6 +439,14 @@ void render_patch_adjuster_panel(void) {
         }
     }
 
+    for (uint32_t k = 0; k < adjusterKnobMax; k++) {
+        char value[8];
+
+        snprintf(value, sizeof(value), "%+d", gPatchAdjuster.amount[k]);
+        tip_valued(gPatchAdjuster.knobRect[k], kKnobLabel[k], value, kKnobHelp[k]);
+        tip_at(gPatchAdjuster.centreRect[k], kKnobLabel[k], "Click to go back to the middle, where the patch is as it was.");
+    }
+
     // Reset All — beyond the per-knob centre marker the manual describes, but eight
     // knobs is enough that getting back to neutral in one click earns its place.
     {
@@ -435,6 +455,7 @@ void render_patch_adjuster_panel(void) {
         gPatchAdjuster.resetAll = draw_button(mainArea,
                                               (tRectangle){{boxX + boxW - margin - bw, boxY + boxH - margin - btnH}, {bw, btnH}},
                                               "Reset All", (tRgb)RGB_BACKGROUND_GREY);
+        tip_at(gPatchAdjuster.resetAll, "Reset All", "Puts all eight knobs back to the middle, and the patch back as it was.");
     }
 }
 

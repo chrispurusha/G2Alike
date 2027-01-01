@@ -65,6 +65,7 @@ extern "C" {
 #include "menus.h"
 #include "moduleReplace.h"
 #include "palette.h"
+#include "tips.h"
 #include "selection.h"
 #include "soundEngine.h"
 #include "audioOutput.h"
@@ -2209,6 +2210,18 @@ static void backdoor_dispatch(const char * cmd, const char * arg) {
             backdoor_write_result("ERROR: expected 'SPLIT <VA|FX|BALANCE|pixels>'\n");
             return;
         }
+        synthlib_request_redraw();
+        backdoor_write_result("OK\n");
+    } else if (strcmp(cmd, "HOVER") == 0) {
+        // HOVER <x> <y> | OFF - rests a pointer there for the tooltips, in the logical units of the window
+        tCoord at = {0};
+        bool   on = (sscanf(arg, "%lf %lf", &at.x, &at.y) == 2);
+
+        if (!on && (strcasecmp(arg, "OFF") != 0)) {
+            backdoor_write_result("ERROR: expected 'HOVER <x> <y>|OFF'\n");
+            return;
+        }
+        tips_hover(on, at);
         synthlib_request_redraw();
         backdoor_write_result("OK\n");
     } else if (strcmp(cmd, "SCREENSHOT") == 0) {

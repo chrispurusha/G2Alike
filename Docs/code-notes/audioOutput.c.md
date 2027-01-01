@@ -85,7 +85,7 @@ that policy are read once, on the first callback (`thread_policy_get()` is a sys
 ## 7. Render ahead (`ahead_start()`, `ahead_read()`)
 
 Optional, off by default: Settings > Audio > Render Ahead, 5, 10 or 20 ms (preference
-`audioRenderAheadMs`). A real-time thread of ours renders the engine into a ring in 64-frame pieces and
+`audioRenderAheadMs`). A real-time thread of ours renders the engine into a ring in 128-frame pieces and
 keeps that many milliseconds rendered beyond what the callback has taken; the callback only copies out.
 One slow block - a note-on, a patch change, the machine doing something else - is then absorbed by what is
 already in the ring instead of breaking the output, where without it the same block misses the deadline.
@@ -95,6 +95,12 @@ later by the amount chosen, keys and knobs alike, so it is a setting for heavy p
 (the Intel MacBooks), not a default. A shortfall is not waited for: the callback plays what there is,
 silence for the rest, and counts it (`audio_output_render_ahead_underruns()`). The plug-in has none of
 this - the host owns its buffer.
+
+**Put right 2027-01-01, after it glitched on an Intel Mac.** The amount chosen was the whole of what the ring held, the callback's
+own block included: with a 512-frame buffer, 5 and 10 ms were less than one block and every callback came up short, on any Mac.
+It is now the device's block and the amount on top. The thread also rendered with denormals on, which the device's own thread does
+not (sound-engine-notes §254), and told the system it needed a 64-frame piece's time when it fills a whole block at once.
+The device waits for the ring to fill before it starts.
 
 ## 8. The levels tap (2026-12-12)
 

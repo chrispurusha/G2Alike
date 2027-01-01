@@ -60,6 +60,7 @@ extern "C" {
 #include "slotSets.h"
 #include "soundEngine.h"
 #include "virtualKeyboard.h"
+#include "tips.h"
 
 // notes §14 - the layout, in units of the instrument's own panel, scaled to the area
 #define FP_WIDE               (6680.0)    // the whole instrument, 37 keys at their own width
@@ -1314,12 +1315,54 @@ static tRectangle panel_button(double x, double y, bool upright, tRgb colour, bo
     return rect;
 }
 
+// *INDENT-OFF*
+static const struct { tPanelAction action; const char * name; const char * help; } kActionTips[] = {
+    {ePanelSystem,    "System",            "Opens the settings of the whole instrument: MIDI channels, tuning and pedals."},
+    {ePanelPatch,     "Patch",             "Opens the settings of the patch: arpeggiator, vibrato, glide and bend."},
+    {ePanelStore,     "Store",             "Saves the patch or performance to its file. With Shift it asks for a new name."},
+    {ePanelNothing,   "Display Mode",      "Does nothing in this program."},
+    {ePanelNavigate,  "Navigator",         "Steps through the files in the folder, by one or by ten."},
+    {ePanelLoad,      "Load",              "Loads the file that the navigator has come to."},
+    {ePanelPerfMode,  "Performance mode",  "Plays the selected slot alone, or up to four slots together."},
+    {ePanelSlot,      "Slot",              "Selects this slot, to see and edit its patch. With Shift it turns the slot on or off in a performance."},
+    {ePanelSplit,     "KB Split",          "Gives slots A and B the keys below the split and C and D those above. With Shift it moves the split. Performance mode only."},
+    {ePanelOctave,    "Octave Shift",      "Moves the keyboard down or up an octave. Shift with the left one makes it move every slot together."},
+    {ePanelHold,      "KB Hold",           "Keeps notes sounding after the keys are let go. With Shift it stops every note."},
+    {ePanelCopy,      "Copy",              "Press it, then a variation, to copy the one being played there."},
+    {ePanelShift,     "Shift",             "Gives the next button its second function, printed below it in blue."},
+    {ePanelVariation, "Variation",         "Chooses one of the patch's eight sets of settings. While Morph is lit it chooses a morph group instead."},
+    {ePanelMorph,     "Morph",             "Turns the variation buttons into the eight morph groups, for setting how far each one moves the knobs."},
+};
+// *INDENT-ON*
+
+static void action_tip(tRectangle rect, tPanelAction action, uint32_t index) {
+    char name[32];
+
+    for (uint32_t i = 0; i < ARRAY_SIZE(kActionTips); i++) {
+        if (kActionTips[i].action != action) {
+            continue;
+        }
+
+        if (action == ePanelSlot) {
+            snprintf(name, sizeof(name), "%s %s", kActionTips[i].name, kSlotLabel[index % MAX_SLOTS]);
+        } else if (action == ePanelVariation) {
+            snprintf(name, sizeof(name), "%s %u", gFrontPanelMorph ? "Morph group" : kActionTips[i].name, index + 1u);
+        } else {
+            snprintf(name, sizeof(name), "%s", kActionTips[i].name);
+        }
+        tip_at(rect, name, kActionTips[i].help);
+    }
+}
+
 static void action_button(double x, double y, bool upright, tPanelAction action, uint32_t index) {
     tPanelButtonCtx ctx    = {action, index};
     tRgb            colour = (action == ePanelStore) ? kStoreColour : ((action == ePanelShift) ? kShiftColour : kButtonColour);
     bool            down   = ((action == ePanelShift) && gFrontPanelShift) || ((action == ePanelCopy) && gFrontPanelCopy);
 
-    register_click_region_copy(panel_button(x, y, upright, colour, down), eClickLayerPanel, panel_button_click, &ctx, sizeof(ctx));
+    tRectangle      rect   = panel_button(x, y, upright, colour, down);
+
+    register_click_region_copy(rect, eClickLayerPanel, panel_button_click, &ctx, sizeof(ctx));
+    action_tip(rect, action, index);
 }
 
 // A black cap, lit from the upper left; its place and size on the canvas
@@ -1508,6 +1551,7 @@ static void render_page_position(uint32_t position) {
         param_value_name(&target, value, valueText, sizeof(valueText));
         ring_at(position, false, 0.0, -1.0);
         position_button(position, value != 0u);
+        tip_param(target.module, target.paramRef, target.paramIndex, valueText, sButtonRect[position], false);
     } else if (canvas_drags(&target)) {
         // notes §2 - the canvas's own dial, its text drawn here instead, centred
         set_param_render_area(mainArea);
@@ -1524,6 +1568,7 @@ static void render_page_position(uint32_t position) {
         dialRect = render_dial(mainArea, dialRect, value, range, 0, (tRgb)RGB_GREY_5);
         ring_at(position, true, knob_fraction(value, range), -1.0);
         register_click_region(dialRect, eClickLayerPanel, param_knob_click, &sKnobCtx[position]);
+        tip_param(target.module, target.paramRef, target.paramIndex, valueText, dialRect, false);
         position_button(position, false);
     }
     display_line(x, FP_DISPLAY_Y, 1, 0.5, FP_COLUMN_W, param_pages_knob_param_label(&target));
@@ -1537,6 +1582,17 @@ static bool setting_led(const tSetting * button, uint32_t value) {
     }
     return value != button->minimum;
 }
+
+static const char *const kSettingTips[FP_POSITIONS][2] = {
+    {"The master clock's tempo.",                                              "Starts and stops the master clock."                                               },
+    {"How many notes the patch asks to play at once.",                         "Plays chords, or one note at a time with or without starting the envelopes again."},
+    {"How fast the arpeggiator steps, as a note length at the clock's tempo.", "Plays the notes of a held chord one after another."                               },
+    {"The order in which the arpeggiator plays the held notes.",               "How many octaves the arpeggiator climbs through."                                 },
+    {"How far the pitch wavers when the vibrato is fully in.",                 "What brings in the vibrato: the modulation wheel, or pressing harder on the keys."},
+    {"How long the slide from note to note takes.",                            "Slides from one note to the next: always, or only when they are played legato."   },
+    {"How far the pitch stick bends the patch at its end.",                    "Whether the pitch stick bends this patch."                                        },
+    {"How loud the whole patch is.",                                           "Silences the patch, or lets it be heard."                                         }
+};
 
 static void render_settings_position(uint32_t position) {
     const tSettingPair * pair           = &kSettings[position];
@@ -1560,6 +1616,8 @@ static void render_settings_position(uint32_t position) {
     register_click_region(render_dial(mainArea, dial_rect(position), place, pair->knob.count, 0, (tRgb)RGB_GREY_5), eClickLayerPanel, setting_knob_click, &sKnobCtx[position]);
     ring_at(position, counts, knob_fraction(place, pair->knob.count), -1.0);
     position_button(position, setting_led(&pair->button, buttonValue));
+    tip_valued(dial_rect(position), pair->title, knobText, kSettingTips[position][0]);
+    tip_valued(sButtonRect[position], pair->title, buttonText, kSettingTips[position][1]);
 }
 
 // ─── The sections ────────────────────────────────────────────────────────────
@@ -1740,6 +1798,7 @@ static void render_system_section(void) {
     render_small_knob(597.0, 225.0, -100.0);
     knob_cap(at_x(374.0), at_y(983.0), 127.0 * sScale);
     register_click_region_copy(area(247.0, 856.0, 254.0, 254.0), eClickLayerPanel, play_click, &dial, sizeof(dial));
+    tip_at(area(247.0, 856.0, 254.0, 254.0), "Dial", "Steps through the files in the folder as it is turned.");
     render_main_display(slot);
 
     panel_led(231.0, 381.0, sound_engine_voices_sounding() > 0u);
@@ -1807,21 +1866,28 @@ static void render_pages(void) {
 
     panel_led(4537.0, 143.0, gFrontPanelView == eFrontPanelSettings);
     panel_led(4537.0, 305.0, gFrontPanelView == eFrontPanelGlobal);
-    register_click_region(panel_button(4502.0, 184.0, false, kButtonColour, false), eClickLayerPanel, settings_button_click, NULL);
+    tRectangle          button                      = panel_button(4502.0, 184.0, false, kButtonColour, false);
+
+    register_click_region(button, eClickLayerPanel, settings_button_click, NULL);
+    tip_at(button, "Patch Settings", "Gives the knobs the patch's own settings, such as voices, glide and bend. Shift or a double click shows the global pages.");
 
     for (uint32_t row = 0; row < NUM_PARAM_PAGES; row++) {
         panel_led(4469.0, rowY[row] + 43.0, onPages && (gFrontPanelPage[pages] == row));
         printed(4469.0, rowY[row] + 10.0, 0.5, 60.0, kRowLabel[row], (tRgb)RGB_WHITE);
         printed(4690.0, rowY[row] + 40.0, 0.0, 104.0, kRowName[row], kPanelText);
         sRowCtx[row] = row;
-        register_click_region(panel_button(4502.0, rowY[row], false, kButtonColour, false), eClickLayerPanel, row_click, &sRowCtx[row]);
+        button       = panel_button(4502.0, rowY[row], false, kButtonColour, false);
+        register_click_region(button, eClickLayerPanel, row_click, &sRowCtx[row]);
+        tip_at(button, kRowName[row], "Chooses this row of parameter pages for the eight knobs. The names are only a custom: any page can hold anything.");
     }
 
     for (uint32_t column = 0; column < NUM_BANKS_PER_PAGE; column++) {
         panel_led(columnX[column] + 77.0, 1025.0, onPages && (gFrontPanelBank[pages] == column));
         printed(columnX[column] + 112.0, 1026.0, 0.0, 50.0, kColumnLabel[column], (tRgb)RGB_WHITE);
         sColumnCtx[column] = column;
-        register_click_region(panel_button(columnX[column], 1065.0, false, kButtonColour, false), eClickLayerPanel, column_click, &sColumnCtx[column]);
+        button             = panel_button(columnX[column], 1065.0, false, kButtonColour, false);
+        register_click_region(button, eClickLayerPanel, column_click, &sColumnCtx[column]);
+        tip_at(button, "Page", "Chooses one of the three parameter pages in the row.");
     }
 }
 
@@ -1851,6 +1917,23 @@ static void render_wheel(double x, double y, double length, double wide, bool up
     disc(dotX, dotY, 17.0 * sScale, (tRgb){0.20, 0.42, 0.10});
     disc(dotX, dotY, 13.0 * sScale, (tRgb){0.56, 0.88, 0.29});
     register_click_region_copy(well, eClickLayerPanel, play_click, &control, sizeof(control));
+
+    switch (control) {
+        case ePlayWheel:         tip_at(well, "Modulation wheel", "Moves morph group 1, which is the wheel's.");
+            break;
+
+        case ePlayGlobalWheel1:  tip_at(well, "Global wheel 1", "A wheel for the whole performance, read by any patch with a module that listens for it.");
+            break;
+
+        case ePlayGlobalWheel2:  tip_at(well, "Global wheel 2", "A second wheel for the whole performance, read by any patch with a module that listens for it.");
+            break;
+
+        case ePlayCtrlPedal:     tip_at(well, "Control pedal", "Stands in for a foot pedal, and moves morph group 6, which is the pedal's.");
+            break;
+
+        default:
+            break;
+    }
 }
 
 static void render_performance_controls(void) {
@@ -1871,9 +1954,13 @@ static void render_performance_controls(void) {
     }
 
     register_click_region_copy(well, eClickLayerPanel, play_click, &stick, sizeof(stick));
+    tip_at(well, "Pitch stick", "Bends the pitch down to the left and up to the right, and springs back when let go.");
 
     panel_led(230.0, 1452.0, play_value(ePlaySustain) >= 0.5);
-    register_click_region_copy(panel_button(150.0, 1494.0, false, kButtonColour, false), eClickLayerPanel, play_click, &sustain, sizeof(sustain));
+    tRectangle   pedal   = panel_button(150.0, 1494.0, false, kButtonColour, false);
+
+    register_click_region_copy(pedal, eClickLayerPanel, play_click, &sustain, sizeof(sustain));
+    tip_at(pedal, "Sustain pedal", "Stands in for the pedal: one click holds the notes, another lets them go.");
 
     render_wheel(853.0, 1708.0, 513.0, 78.0, true, ePlayWheel);
     plate(110.0, 1690.0, 740.0, 2010.0, kStripColour);
@@ -1976,6 +2063,7 @@ void front_panel_render(void) {
 
     set_click_region_clip(NULL);
 
+    tip_cover((tRectangle){{0.0, top}, {renderW, renderH - top}});
     block(0.0, top, renderW, renderH - top, kCasingColour);
     block(0.0, top, renderW, 2.0, kCasingLight);
     block(at_x(1013.0), at_y(1335.0), (wide - 1013.0) * sScale, 24.0 * sScale, kCasingDark);

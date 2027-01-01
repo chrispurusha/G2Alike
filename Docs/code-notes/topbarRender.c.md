@@ -74,10 +74,10 @@ given: the application's device output (audioOutput notes §8) or a plug-in inst
 The drawing is SynthLib's meterView.c. With no note to go by, the scope finds the cycle by itself (meterView notes
 §3), since a patch need not follow the keys.
 
-## 8. The bar in the Shaded look (2026-12-12)
-Under Controls > Shaded Look the topbar is SynthLib's `render_bar_shaded()` (utilsGraphics.c notes §42): the module
+## 8. The bar (2026-12-12)
+The topbar is SynthLib's `render_bar_shaded()` (utilsGraphics.c notes §42): the module
 faces' lit edge and shaded face (moduleGraphics notes §95), square at both ends, in place of the black and white
-border. Classic Look draws as before.
+border.
 
 The bar is `RGB_TOPBAR_GREY` (0.5) in both looks, and the module bar's band matches it. CT asked twice for it darker (2026-12-12) because the plug-in showed no grey at all - a fill bug (utilsGraphics notes §49), not the shade; once that was found it went back to 0.5.
 
@@ -108,3 +108,11 @@ the load table have theirs at the top of topbarRender.c. A new control goes in t
 
 The two navigation buttons use a wider face and clickable rectangle. The following Load button
 is positioned clear of them in `topbarControls.def`.
+
+## 10. The voice count's colours (2027-01-01)
+
+Red: the G2 assigned fewer than the patch asks for. Amber: this computer's own limit (sound-engine-notes §256) is lower, and no G2 has said otherwise. The tip gives both figures, and with no G2 how many one would have room for.
+
+## 11. Cycles and memory with no G2 (2027-01-01)
+
+`device_ready()` decides: the G2's report, or `sound_engine_patch_load()` (sound-engine-notes §255). The plug-in always works them out. From 100 the decimal goes, so that the figure keeps its width.

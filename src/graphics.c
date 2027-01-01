@@ -47,6 +47,7 @@ extern "C" {
 #include "graphics.h"
 #include "meterDisplay.h"    // meter_display_take_settling() - a meter still falling
 #include "palette.h"
+#include "tips.h"
 #include "topbarRender.h"
 #include "splitView.h"
 #include "utilsGraphics.h"
@@ -1144,6 +1145,7 @@ static const tSynthLibPopup gAppPopups[] = {
     // belongs to floatingPanel.c. What is constant, and so belongs here, is that all of them sit
     // above the fixed panels below and below the context menu above.
     {"floatingPanels", SYNTHLIB_POPUP_LAYER_CONTEXT_MENU - 10, false, NULL, floating_panels_render,       NULL, floating_panels_mouse, floating_panels_key, floating_panels_scroll, NULL},
+    TIPS_POPUP,
 };
 
 static void register_app_popups(void) {
@@ -1152,10 +1154,39 @@ static void register_app_popups(void) {
     undo_register_menu_bar();
 }
 
+static bool                 sPointerHere = false; // in this window, and it is the one in front
+
+static void pointer_here_poll(void) {
+    GLFWwindow * window = (GLFWwindow *)synthlib_window();
+    bool         here   = (glfwGetWindowAttrib(window, GLFW_HOVERED) != 0) && (glfwGetWindowAttrib(window, GLFW_FOCUSED) != 0);
+
+    if (here != sPointerHere) {
+        sPointerHere = here;
+        synthlib_request_redraw();    // a tip goes with the pointer
+    }
+}
+
+// tips.c notes §4 - asleep until something happens, or a tip is due
+static void wait_events(double longest) {
+    double due = tips_wait();
+
+    if ((due >= 0.0) && ((longest < 0.0) || (due < longest))) {
+        longest = fmax(due, 0.001);
+    }
+
+    if (longest < 0.0) {
+        glfwWaitEvents();
+    } else {
+        glfwWaitEventsTimeout(longest);
+    }
+}
+
 // Renders one full frame and swaps buffers. Extracted from do_graphics_loop's inlined render block
 // so the backdoor SCREENSHOT command can force a synchronous frame (see backdoor_screenshot() in
 // backdoor.c) — which is the only reason it is not static.
 void render_frame(void) {
+    tips_begin(sPointerHere);
+
     // notes §36
     database_read_lock();
 
@@ -1193,6 +1224,7 @@ void render_frame(void) {
 
     set_module_pane(focusPane);
     gLocation = focusLocation;
+    tips_canvas_done();
 
     if (front_panel_active()) {
         front_panel_render();    // front-panel-mode-design.md - in place of the panes
@@ -1297,8 +1329,10 @@ void do_graphics_loop(void) {
         bool levelsMoving = false;
 #endif
 
+        pointer_here_poll();
+
         // notes §43
-        if (sound_engine_meters_dirty() || sound_engine_variation_pending() || meter_display_take_settling() || levelsMoving) {
+        if (sound_engine_meters_dirty() || sound_engine_variation_pending() || meter_display_take_settling() || levelsMoving || (tips_wait() == 0.0)) {
             synthlib_request_redraw();
         }
         reDraw = synthlib_consume_redraw();
@@ -1336,21 +1370,21 @@ void do_graphics_loop(void) {
             cursor_pos(at);   // Artificially do cursor_pos call for drag scrolling when cursor not moving
             glfwWaitEventsTimeout(0.016);
         } else if (gDeviceOpInProgress > 0) {
-            glfwWaitEventsTimeout(0.05);    // tick while busy so the device-op safety timeout can fire even with no events
+            wait_events(0.05);              // tick while busy so the device-op safety timeout can fire even with no events
         } else if (sound_engine_active()) { // before the Tx/Rx lamps, whose wait is the longer - notes §43
             // Awake often enough to notice a meter change. glfwWaitEvents() would block until the
             // next input event, which is exactly the state the meters were stuck in - and the flag
             // above means a tick that finds nothing new costs one comparison, not a frame.
-            glfwWaitEventsTimeout(gSignalMetersHidden ? 0.05 : (1.0 / 30.0));
+            wait_events(gSignalMetersHidden ? 0.05 : (1.0 / 30.0));
         } else if (comms_lamps_lit()) {
             // notes §44
-            glfwWaitEventsTimeout(0.1);
+            wait_events(0.1);
         } else if (virtual_keyboard_wants_ticks()) {
-            glfwWaitEventsTimeout(0.02); // Repeat is running — glfwWaitEvents() would stall it until the next input event
+            wait_events(0.02); // Repeat is running — glfwWaitEvents() would stall it until the next input event
         } else if (backdoor_enabled()) {
-            glfwWaitEventsTimeout(0.1);  // poll cadence for the backdoor command file — only when enabled (owner's normal launch keeps full idle-sleep below)
+            wait_events(0.1);  // poll cadence for the backdoor command file — only when enabled (owner's normal launch keeps full idle-sleep below)
         } else {
-            glfwWaitEvents();
+            wait_events(-1.0);
         }
     }
 }

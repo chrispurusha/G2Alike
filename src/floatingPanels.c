@@ -50,6 +50,7 @@ extern "C" {
 #include "midiCcList.h"
 #include "blocksPanel.h"
 #include "textEdit.h"
+#include "tips.h"
 #include "floatingPanels.h"
 
 // notes §1
@@ -158,7 +159,16 @@ void floating_panels_render(void) {
 
     for (uint32_t i = 0; i < FLOATING_PANEL_COUNT; i++) {
         if (gFloatingPanels[i].render != NULL) {
+            bool visible = floating_panel_entry_visible(&gFloatingPanels[i]);
+
+            if (visible) {
+                tip_cover(gFloatingPanels[i].panel->rect);
+            }
             gFloatingPanels[i].render();     // back to front, so the most recently clicked ends up on top
+
+            if (visible) {
+                tip_at(gFloatingPanels[i].panel->closeRect, "Close", "Closes this panel. Dragging the title bar moves it.");
+            }
         }
     }
 }

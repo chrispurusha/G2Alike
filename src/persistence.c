@@ -27,6 +27,8 @@
 #include <stdlib.h>
 
 #include "misc.h"
+#include "soundEngine.h"
+#include "tooltip.h"
 #include "programBanks.h"
 #include "defs.h"
 #include "types.h"
@@ -153,6 +155,8 @@ void save_zoom_factors(void) {
 #define PREF_WHEEL_SCROLL_SPEED    "wheelScrollSpeed"
 #define PREF_WHEEL_ZOOM_SPEED      "wheelZoomSpeed"
 #define PREF_KNOB_STYLE            "knobStyle"
+#define PREF_TOOLTIPS              "tooltips"
+#define PREF_VOICE_LIMIT           "maxVoices"
 
 // Read once and cached: the wheel asks on every notch
 static uint32_t wheel_speed(const char * key, uint32_t * cache) {
@@ -192,16 +196,46 @@ void save_wheel_zoom_speed(uint32_t level) {
     save_wheel_speed(PREF_WHEEL_ZOOM_SPEED, &sWheelZoomSpeed, level);
 }
 
-void save_shaded_knobs(bool shaded) {
-    set_dial_style(shaded ? eDialStyleShaded : eDialStyleClassic);
-    prefs_set_string_in(G2ALIKE_PREFS_APP_NAME, PREF_KNOB_STYLE, shaded ? "1" : "0");
+void save_look(tDialLook look) {
+    char text[8];
+
+    snprintf(text, sizeof(text), "%d", (int)look);
+    set_dial_look(look);
+    prefs_set_string_in(G2ALIKE_PREFS_APP_NAME, PREF_KNOB_STYLE, text);
 }
 
 static void load_knob_style(void) {
     const char * saved = prefs_get_string_from(G2ALIKE_PREFS_APP_NAME, PREF_KNOB_STYLE, NULL);
 
     set_widget_text_centred(true);
-    set_dial_style(((saved != NULL) && (strcmp(saved, "0") == 0)) ? eDialStyleClassic : eDialStyleShaded);    // Shaded unless chosen
+    set_dial_look((saved != NULL) ? dial_look_from_saved(strtol(saved, NULL, 10)) : eDialLookShaded);
+}
+
+// notes §3
+void save_tooltips(bool on) {
+    tooltip_turn(on);
+    prefs_set_string_in(G2ALIKE_PREFS_APP_NAME, PREF_TOOLTIPS, on ? "1" : "0");
+}
+
+static void load_tooltips(void) {
+    const char * saved = prefs_get_string_from(G2ALIKE_PREFS_APP_NAME, PREF_TOOLTIPS, NULL);
+
+    tooltip_turn((saved == NULL) || (strtol(saved, NULL, 10) != 0));
+}
+
+// notes §3a
+void save_voice_limit(uint32_t voices) {
+    char text[8];
+
+    snprintf(text, sizeof(text), "%u", (unsigned)voices);
+    sound_engine_set_voice_limit(voices);
+    prefs_set_string_in(G2ALIKE_PREFS_APP_NAME, PREF_VOICE_LIMIT, text);
+}
+
+static void load_voice_limit(void) {
+    const char * saved = prefs_get_string_from(G2ALIKE_PREFS_APP_NAME, PREF_VOICE_LIMIT, NULL);
+
+    sound_engine_set_voice_limit((saved != NULL) ? (uint32_t)strtoul(saved, NULL, 10) : 0u);
 }
 #define PREF_BROWSER_DIRECTORY    "fileBrowserLastDirectory"
 
@@ -328,6 +362,8 @@ void load_saved_settings(void) {
 
     set_module_pane(prev);
     load_knob_style();
+    load_tooltips();
+    load_voice_limit();
     set_file_browser_start_directory_provider(shared_file_browser_directory);
     set_file_browser_directory_changed_callback(save_file_browser_directory);
     recent_files_load();

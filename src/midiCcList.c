@@ -42,6 +42,7 @@ extern "C" {
 #include "moduleResourcesAccess.h"
 #include "paramPages.h"
 #include "utilsGraphics.h"
+#include "tips.h"
 
 // See midiCcList.h. Read-only: this lists what exists, it does not edit. Removing an assignment
 // stays on the parameter's own right-click menu, where the parameter being acted on is unambiguous.
@@ -194,6 +195,8 @@ void render_midi_cc_list_panel(void) {
                                                                  {slotBtnW, btnH}
                                                     },
                                                     (char *)kSlotLabel[s], colour);
+            snprintf(buff, sizeof(buff), "Slot %s", kSlotLabel[s]);
+            tip_at(gMidiCcList.slotButton[s], buff, "Lists the MIDI controllers assigned in the patch in this slot.");
         }
     }
 

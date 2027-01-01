@@ -569,7 +569,7 @@ static void view_tick(void * self) {
     if (w->evenTick || g2_draw_lamps_on()) {
         (void)sound_engine_meters_dirty();
 
-        if (sound_engine_active() == true) {
+        if ((sound_engine_active() == true) || g2_draw_tip_due()) {
             w->dirty = true;
         }
     }

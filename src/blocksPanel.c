@@ -53,6 +53,7 @@
 #include "blockFile.h"
 #include "blockLibrary.h"
 #include "blocksPanel.h"
+#include "tips.h"
 
 #define PANEL_W              (320.0)
 #define PANEL_TITLE_H        (24.0)
@@ -711,6 +712,14 @@ void render_blocks_panel(void) {
     draw_panel_button(buttonInsert, x, y, "Insert", false, sBlock != NULL);
     draw_panel_button(buttonSave, x + 50.0, y, "Save Selection...", false, gSelection.count > 0);
     draw_panel_button(buttonFolder, x + width - get_text_width("Folder...", TEXT_H, eNoCache) - 5.0, y, "Folder...", false, true);
+    tip_at(sFieldRect[fieldSearch], "Search", "Type part of a name, group, tag or note to list only the blocks that have it.");
+    tip_at(sButtonRect[buttonFavourites], "Favourites", "Lists only the blocks marked with a star.");
+    tip_at(sListRect, "Blocks", "Groups of modules saved for use again. Drag one onto the patch, or double-click it. The star at the right marks a favourite.");
+    tip_at(sFieldRect[fieldTags], "Tags", "Words to find the selected block by. They are saved with it.");
+    tip_at(sFieldRect[fieldNotes], "Notes", "What the selected block is for and how to use it. Saved with it.");
+    tip_at(sButtonRect[buttonInsert], "Insert", "Adds the selected block's modules and cables to the patch.");
+    tip_at(sButtonRect[buttonSave], "Save Selection", "Saves the modules selected in the patch, and the cables between them, as a new block.");
+    tip_at(sButtonRect[buttonFolder], "Folder", "Chooses the folder that the blocks are kept in.");
 }
 
 // ---- the mouse ----

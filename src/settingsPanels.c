@@ -43,6 +43,7 @@ extern "C" {
 #include "patchParamsResources.h"
 #include "perfSettingsResources.h"
 #include "settingsPanels.h"
+#include "tips.h"
 
 #define MAX_NOTE_VISUAL_LINES    1000
 
@@ -182,6 +183,112 @@ static void midi_note_name_str(uint8_t note, char * buf, size_t bufLen) {
     snprintf(buf, bufLen, "%s%d", names[note % 12], octave);
 }
 
+// *INDENT-OFF*
+static const struct { const char * label; const char * help; } kSynthTips[] = {
+    {"Global:",        "A MIDI channel that plays whatever is selected on the keyboard, whichever channels the slots have."},
+    {"SysEx ID:",      "The number this G2 answers to in system exclusive messages, for telling several apart."},
+    {"Local On:",      "Off, the G2's own keyboard and controls no longer play it, and only send MIDI."},
+    {"Mem Protect:",   "On, nothing can be stored over the patches in the G2's memory."},
+    {"Prog Chg Rcv:",  "Lets program changes that arrive over MIDI choose the patch."},
+    {"Prog Chg Snd:",  "Sends a program change over MIDI when a patch is chosen on the G2."},
+    {"Ctrl Rcv:",      "Lets MIDI controllers that arrive move the parameters assigned to them."},
+    {"Ctrl Snd:",      "Sends MIDI controllers when the G2's knobs and wheels are moved."},
+    {"Send Clock:",    "Sends MIDI clock, so that other instruments follow the master clock's tempo."},
+    {"Receive Clock:", "Makes the master clock follow MIDI clock from another instrument."},
+    {"Semi:",          "Tunes the whole instrument up or down in semitones."},
+    {"Cent:",          "Tunes the whole instrument up or down in hundredths of a semitone."},
+    {"Glob Shift:",    "On, the octave setting beside this moves the whole keyboard, rather than each slot having its own."},
+    {"Oct:",           "How many octaves the keyboard is moved while Glob Shift is on."},
+    {"Polarity:",      "Which way round the sustain pedal works. Change it if notes hold while the pedal is up."},
+    {"Gain:",          "Makes the control pedal reach further. Turn it up if the pedal does not get to the top of its range."},
+    {"Patch:",         "The order in which the G2 lists patches on its display."},
+    {"Perf:",          "The order in which the G2 lists performances on its display."},
+    {"Max Voices:",    "The most notes any one patch may play at once here. Lower it if the sound breaks up on this computer. The G2 is not told."},
+};
+
+static const char * const kPatchTips[pPCount] = {
+    [pPSustainPedal]  = "Whether the sustain pedal holds this patch's notes.",
+    [pPOctaveShift]   = "Moves the keyboard up or down by octaves for this patch.",
+    [pPArpRate]       = "How fast the arpeggiator steps, as a note length at the master clock's tempo. T is triplets.",
+    [pPArpDirection]  = "The order in which the held notes are played.",
+    [pPArpOctaves]    = "How many octaves the pattern climbs through before it starts again.",
+    [pPArpEnabled]    = "Plays the notes of a held chord one after another.",
+    [pPVibratoSource] = "What brings in the vibrato: the modulation wheel, or pressing harder on the keys.",
+    [pPVibratoAmount] = "How far the pitch wavers when the vibrato is fully in, in hundredths of a semitone.",
+    [pPVibratoRate]   = "How fast the pitch wavers.",
+    [pPGlideMode]     = "Slides from one note to the next. Normal always slides; Auto slides only when the notes are played legato.",
+    [pPGlideTime]     = "How long the slide from note to note takes.",
+    [pPBendRange]     = "How far the pitch stick bends the patch at its end, in semitones.",
+    [pPBendEnabled]   = "Whether the pitch stick bends this patch.",
+};
+// *INDENT-ON*
+
+static void synth_tip(const char * label, tRectangle rect) {
+    char name[32];
+
+    for (uint32_t i = 0; i < ARRAY_SIZE(kSynthTips); i++) {
+        if (strcmp(kSynthTips[i].label, label) == 0) {
+            snprintf(name, sizeof(name), "%.*s", (int)(strlen(label) - 1u), label);    // without its colon
+            tip_at(rect, name, kSynthTips[i].help);
+        }
+    }
+}
+
+static void patch_settings_tips(void) {
+    static const char *const kName[pPCount] = {
+        [pPSustainPedal]  = "Sustain pedal",
+        [pPOctaveShift]   = "Octave shift",
+        [pPArpRate]       = "Arpeggiator rate",
+        [pPArpDirection]  = "Arpeggiator direction",
+        [pPArpOctaves]    = "Arpeggiator range",
+        [pPArpEnabled]    = "Arpeggiator",
+        [pPVibratoSource] = "Vibrato source",
+        [pPVibratoAmount] = "Vibrato amount",
+        [pPVibratoRate]   = "Vibrato rate",
+        [pPGlideMode]     = "Glide",
+        [pPGlideTime]     = "Glide time",
+        [pPBendRange]     = "Bend range",
+        [pPBendEnabled]   = "Bend",
+    };
+
+    for (uint32_t i = 0; i < pPCount; i++) {
+        tip_at(gPatchParamRects[i], (kName[i] != NULL) ? kName[i] : "", kPatchTips[i]);
+    }
+
+    for (uint32_t s = 0; s < MAX_SLOTS; s++) {
+        char name[8];
+
+        snprintf(name, sizeof(name), "Slot %c", (char)('A' + s));
+        tip_at(gPatchParamSlots[s], name, "Shows the settings of the patch in this slot.");
+    }
+}
+
+static void perf_settings_tips(void) {
+    static const char *const kColumn[kPSSlotToggleCount]     = {"enable", "keyboard", "hold"};
+    static const char *const kColumnHelp[kPSSlotToggleCount] = {
+        "Whether this slot's patch plays in the performance at all.",
+        "Whether the keyboard plays this slot. Turn it off for a patch that runs by itself or is played over MIDI.",
+        "Keeps this slot's notes sounding after the keys are let go."
+    };
+    char                     name[32];
+
+    tip_at(gPerfSettingsPanelRects.masterClock, "Master clock", "The tempo of everything in the performance that is set to follow the master clock.");
+    tip_at(gPerfSettingsPanelRects.masterClockRunning, "Master clock", "Starts and stops the master clock.");
+    tip_at(gPerfSettingsPanelRects.keyboardRange, "Keyboard range", "On, each slot plays only between its lower and upper key, for splits and layers. Off, every slot plays over the whole keyboard.");
+
+    for (uint32_t s = 0; s < MAX_SLOTS; s++) {
+        for (uint32_t c = 0; c < kPSSlotToggleCount; c++) {
+            snprintf(name, sizeof(name), "Slot %c %s", (char)('A' + s), kColumn[c]);
+            tip_at(kPSSlotToggles[c].rects[s], name, kColumnHelp[c]);
+        }
+
+        snprintf(name, sizeof(name), "Slot %c lower key", (char)('A' + s));
+        tip_at(gPerfSettingsPanelRects.rangeLower[s], name, "The lowest key that plays this slot while Kbd Range is on.");
+        snprintf(name, sizeof(name), "Slot %c upper key", (char)('A' + s));
+        tip_at(gPerfSettingsPanelRects.rangeUpper[s], name, "The highest key that plays this slot while Kbd Range is on.");
+    }
+}
+
 static void render_ss_section(double boxX, double boxW, double margin, double * y,
                               double rowH, double btnH,
                               const tSynthSettingItem * items, int count) {
@@ -202,6 +309,7 @@ static void render_ss_section(double boxX, double boxW, double margin, double * 
                                      (tRectangle){{x, *y}, {get_text_width((char *)items[i].widest, btnH, eCache) + 8.0, btnH}},
                                      items[i].get_str(),
                                      items[i].get_colour());
+        synth_tip(items[i].label, *items[i].rect);
     }
 
     *y += rowH;
@@ -244,7 +352,7 @@ static void midi_chan_str(uint8_t val, char * buf, size_t bufLen) {
 void render_patch_settings_panel(void) {
     static const char * slotLabel[4] = {"A", "B", "C", "D"};
     double              boxW         = 600.0;
-    double              boxH         = 453.0;
+    double              boxH         = 497.0;
     double              boxX         = 0.0;
     double              boxY         = 0.0;
     double              margin       = 10.0;
@@ -292,6 +400,7 @@ void render_patch_settings_panel(void) {
             gSettingsPanelRects.synthName = draw_button(mainArea, (tRectangle){{x, y}, {get_text_width(LONGEST_PATCH_NAME, btnH, eCache), btnH}}, displayBuf, (tRgb)RGB_BACKGROUND_GREY);
         }
     }
+    tip_at(gSettingsPanelRects.synthName, "Synth name", "The G2's own name, for telling several apart. Click to type a new one.");
     y   += rowH;
 
     // ── MIDI Channels ──────────────────────────────────────────────
@@ -308,6 +417,8 @@ void render_patch_settings_panel(void) {
         x += get_text_width((char *)"A:", btnH, eCache) + 4.0;
         midi_chan_str(gSynthSettings.midiChanSlot[i], buf, sizeof(buf));
         render_dropdown(x, y, btnH, buf, "Off", &gSettingsPanelRects.midiChan[i]);
+        snprintf(buf, sizeof(buf), "Slot %s channel", slotLabel[i]);
+        tip_at(gSettingsPanelRects.midiChan[i], buf, "The MIDI channel that plays this slot.");
     }
 
     y   += rowH;
@@ -338,6 +449,12 @@ void render_patch_settings_panel(void) {
     render_text(mainArea, (tRectangle){{boxX + margin, y}, {BLANK_SIZE, btnH}}, "Sort Mode");
     y   += secH;
     render_ss_section(boxX, boxW, margin, &y, rowH, btnH, kSSSort, kSSSortCount);
+
+    // ── This computer ──────────────────────────────────────────────
+    set_rgb_colour((tRgb)RGB_GREY_7);
+    render_text(mainArea, (tRectangle){{boxX + margin, y}, {BLANK_SIZE, btnH}}, "Sound Engine on This Computer");
+    y   += secH;
+    render_ss_section(boxX, boxW, margin, &y, rowH, btnH, kSSComputer, kSSComputerCount);
 }
 
 void render_patch_params_panel(void) {
@@ -442,6 +559,7 @@ void render_patch_params_panel(void) {
     render_text(mainArea, (tRectangle){{boxX + margin, y}, {BLANK_SIZE, btnH}}, "Bend");
     y                                += secH;
     render_pp_row(boxX + margin, y, btnH, kPPBend, kPPBendCount);
+    patch_settings_tips();
 
     (void)y;
 }
@@ -575,6 +693,7 @@ void render_perf_settings_panel(void) {
         y += rowH;
     }
 
+    perf_settings_tips();
     (void)buf;
 }
 
@@ -689,6 +808,7 @@ void render_patch_notes_edit(void) {
     gPatchNotesDiscardRect = draw_button(mainArea,
                                          (tRectangle){{btnX, btnY}, {get_text_width((char *)"Discard Edits", btnH, eCache) + 4.0, btnH}},
                                          (char *)"Discard Edits", discardCol);
+    tip_at(gPatchNotesDiscardRect, "Discard Edits", "Closes the notes as they were before they were opened.");
     btnX                  += gPatchNotesDiscardRect.size.w + 12.0;
     set_rgb_colour((tRgb)RGB_WHITE);
     render_text(mainArea, (tRectangle){{btnX, boxY + boxH - hintH + (hintH - STANDARD_TEXT_HEIGHT) / 2.0}, {BLANK_SIZE, STANDARD_TEXT_HEIGHT}},

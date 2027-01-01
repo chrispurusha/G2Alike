@@ -63,6 +63,8 @@ SOURCES+=(
     "$SYNTHLIB_SRC/meterView.c"
     "$SYNTHLIB_SRC/inputState.c"
     "$SYNTHLIB_SRC/knobShade.c"
+    "$SYNTHLIB_SRC/controlHelp.c"
+    "$SYNTHLIB_SRC/tooltip.c"
     "$SYNTHLIB_SRC/menuBar.c"
     "$SYNTHLIB_SRC/renderBackend.c"
     "$SYNTHLIB_SRC/renderBackendGL.c"

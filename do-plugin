@@ -64,6 +64,7 @@ SOURCES=(
     # renderParams.c also contain the canvas CLICK HANDLERS, which is why g2AppStubs.c exists —
     # those handlers never run here but their references still have to resolve.
     "$HERE/src/moduleGraphics.c"
+    "$HERE/src/tips.c"
     "$HERE/src/renderParams.c"
     "$HERE/src/selection.c"
     "$HERE/src/menus.c"

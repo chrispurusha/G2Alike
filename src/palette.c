@@ -42,6 +42,7 @@
 #include "selection.h"
 #include "undo.h"
 #include "graphics.h"
+#include "tips.h"
 
 #define PALETTE_MAX_TILES        (32)      // the largest group is Osc at 19
 #define PALETTE_GROUP_COLS       (8)
@@ -183,19 +184,8 @@ static void draw_tile(tRectangle rect, tModuleType moduleType, bool hovered) {
     uint32_t n    = 0;
     uint32_t i    = 0;
 
-    if (hovered && (dial_style() == eDialStyleShaded)) {   // notes §16 - lit up under the pointer
+    if (hovered) {   // notes §16 - lit up under the pointer
         render_panel_shaded(mainArea, rect, (tRgb){fmin(1.0, body.red + 0.15), fmin(1.0, body.green + 0.15), fmin(1.0, body.blue + 0.15)});
-    } else if (hovered) {
-        set_rgb_colour((tRgb)RGB_BLACK);
-        render_rectangle(mainArea, rect);
-        set_rgb_colour(body);
-        render_rectangle(mainArea, (tRectangle){
-            {
-                rect.coord.x + 1.5, rect.coord.y + 1.5
-            }, {
-                rect.size.w - 3.0, rect.size.h - 3.0
-            }
-        });
     } else {
         set_rgb_colour(body);
         render_rectangle_with_border(mainArea, rect);
@@ -247,6 +237,28 @@ static void draw_tile(tRectangle rect, tModuleType moduleType, bool hovered) {
     }
 }
 
+static void palette_tips(void) {
+    static const char * kHue[]  = {"Red", "Green", "Blue", "Yellow", "Purple", "Cyan"};
+    uint32_t            colours = array_size_module_colour_map();
+    char                name[32];
+
+    for (uint32_t g = 0; g < palGroupCount; g++) {
+        tip_at(gGroupRect[g], palette_group_name((tPaletteGroup)g), "Shows the modules of this group in the row below.");
+    }
+
+    for (uint32_t c = 0; (c < colours) && (c < PALETTE_MAX_SWATCHES); c++) {
+        snprintf(name, sizeof(name), "%s", (gSwatchColour[c] == 0u) ? "Grey" : ((c / MODULE_COLOUR_SHADES) < ARRAY_SIZE(kHue)) ? kHue[c / MODULE_COLOUR_SHADES] : "Colour");
+        tip_at(gSwatchRect[c], name, "The colour that new modules are given. Modules already in the patch keep theirs.");
+    }
+
+    for (uint32_t i = 0; i < gTileCount; i++) {
+        tip_at(gTileRect[i], gModuleProperties[gTile[i]].name, tip_module_about(gTile[i]));
+    }
+
+    tip_at(gArrowLeft, "Back", "Scrolls the row of modules towards its start.");
+    tip_at(gArrowRight, "On", "Scrolls the row of modules towards its end.");
+}
+
 void palette_render(void) {
     double   top   = band_top();
     double   width = get_render_width() / gGlobalGuiScale;
@@ -258,13 +270,8 @@ void palette_render(void) {
         gTileCount = 0;
         return;
     }
-
-    if (dial_style() == eDialStyleShaded) {   // notes §16 - a bar across the window, as the topbar
-        render_bar_shaded(mainArea, (tRectangle){{0.0, top}, {width, PALETTE_BAND_HEIGHT}}, (tRgb)RGB_TOPBAR_GREY);
-    } else {
-        set_rgb_colour((tRgb)RGB_TOPBAR_GREY);
-        render_rectangle_with_border(mainArea, (tRectangle){{0.0, top}, {width, PALETTE_BAND_HEIGHT}});
-    }
+    tip_cover((tRectangle){{0.0, top}, {width, PALETTE_BAND_HEIGHT}});
+    render_bar_shaded(mainArea, (tRectangle){{0.0, top}, {width, PALETTE_BAND_HEIGHT}}, (tRgb)RGB_TOPBAR_GREY);   // notes §16 - a bar across the window, as the topbar
 
     // The G2's sixteen groups as a 2 x 8 grid, the way the manual's toolbar lays them out - a
     // compact block rather than a row, which leaves the whole width below for the tiles, and the
@@ -498,6 +505,7 @@ void palette_render(void) {
         render_module(&ghost);
         module_pane_clip_end();
     }
+    palette_tips();
 }
 
 static int32_t tile_at(tCoord coord) {

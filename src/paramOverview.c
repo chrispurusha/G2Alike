@@ -49,6 +49,7 @@ extern "C" {
 #include "undo.h"
 #include "utilsGraphics.h"
 #include "contextMenu.h"
+#include "tips.h"
 
 tParamOverviewEdit       gParamOverview                 = {0};
 
@@ -326,6 +327,19 @@ void render_param_overview_panel(void) {
                                                           "Assign MIDI", (tRgb)RGB_BACKGROUND_GREY);
         }
     }
+
+    for (uint32_t s = 0; s < MAX_SLOTS; s++) {
+        char name[8];
+
+        snprintf(name, sizeof(name), "Slot %s", kSlotLabel[s]);
+        tip_at(gParamOverview.slotButton[s], name, "Shows the assignments of the patch in this slot.");
+    }
+
+    tip_at(gParamOverview.patchButton, "Patch", "Shows the knob assignments that belong to the patch and are saved with it.");
+    tip_at(gParamOverview.globalButton, "Global", "Shows the knob assignments that belong to the performance. They can reach parameters in all four slots.");
+    tip_at(gParamOverview.midiButton, "View MIDI", "Shows each parameter's MIDI controller number in place of its name.");
+    tip_at(gParamOverview.assignMidiButton, "Assign MIDI", "Gives the parameters on these pages MIDI controller numbers, all at once.");
+    tip_at(gParamOverview.clearMidiButton, "Clear MIDI", "Takes the MIDI controller numbers away from the parameters on these pages.");
     y += rowH + margin;
 
     // ── Column headers: the eight knob positions ───────────────────────
@@ -388,6 +402,14 @@ void render_param_overview_panel(void) {
                 set_rgb_colour((tRgb)RGB_BLACK);
                 render_text(mainArea, (tRectangle){{cx + PO_CELL_PAD, cy + PO_CELL_PAD}, {BLANK_SIZE, textH}}, line);
 
+                {
+                    char         own[48]   = {0};
+                    char         title[96] = {0};
+                    const char * help      = tip_param_help(target.module, target.paramRef, target.paramIndex, own, sizeof(own));
+
+                    snprintf(title, sizeof(title), "%s / %s", text, own);
+                    tip_at(cell, title, (help != NULL) ? help : "Drag it onto another box to move it there.");
+                }
                 cell_detail_text(&target, text, sizeof(text));
                 fit_text(line, sizeof(line), text, cellW - (PO_CELL_PAD * 2.0), textH);
                 set_rgb_colour((tRgb)RGB_GREY_3);

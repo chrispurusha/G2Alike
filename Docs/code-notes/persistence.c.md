@@ -13,8 +13,15 @@ PATHS, NOT NAMES. The menu shows each file's basename because that is what a men
 read like, but what is stored and what is opened is the full path — two patches called "Lead" in
 different folders are different files, and a list keyed on the name would conflate them.
 
-## 2. `save_shaded_knobs()` / `load_knob_style()`
-Controls > Classic Look / Shaded Look. Classic is the flat dial G2Alike has always drawn and stays a permanent
-choice; Shaded is SynthLib's lit knob and shaded button, with a morph range drawn as an orange ring round its skirt (SynthLib
-`utilsGraphics.c` notes §36). Kept as `knobStyle` ("0" or "1") in the APPLICATION's settings file, like the wheel
-speeds, so the application and the plug-in draw the same way; read by `load_saved_settings()`. Shaded unless Classic was chosen (owner, 2026-12-10).
+## 2. `save_look()` / `load_knob_style()`
+Controls > Shaded Look / Shaded Look + Skirts: the dials without a ribbed skirt (the default since 2027-01-01) or with one. Kept
+as `knobStyle` ("1" or "2", a `tDialLook`; an old "0", the flat Classic look removed that day, opens as Shaded) in the
+APPLICATION's settings file, like the wheel speeds, so the application and the plug-in draw the same way; read by
+`load_saved_settings()`.
+
+## 3. `save_tooltips()` / `load_tooltips()`
+Controls > Tooltips and the ? key (tips.c notes §5). `tooltips`, "1" or "0", beside `knobStyle`; missing means on.
+
+## 3a. `save_voice_limit()` / `load_voice_limit()` (2027-01-01)
+
+`maxVoices`, the most voices a patch plays on this computer, 0 for no limit (sound-engine-notes §256). Shared by the application and the plug-in, as the knob style is, and never part of a patch, a project or the G2's settings.

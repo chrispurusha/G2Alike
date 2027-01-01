@@ -43,6 +43,7 @@ extern "C" {
 #include "graphics.h"
 #include "msgQueue.h"
 #include "dataBase.h"
+#include "tips.h"
 
 tMutatorState            gMutator                       = {0};
 
@@ -425,6 +426,55 @@ static void draw_chromosome(tRectangle rect, const uint8_t * genome, tRgb lineCo
 // here so render_mutator_panel can draw it last (on top of everything else in the panel).
 static void draw_drag_ghost(void);
 
+static void mutator_tips(void) {
+    static const char *const kOperatorHelp[4] = {
+        "Makes six children from the Mother, each with some of its parameters moved. Prob sets how many move, and Range how far.",
+        "Makes six children from the box that is selected, with its parameters set at random.",
+        "Makes six children in even steps between the Mother and the Father.",
+        "Makes six children that take each parameter from either the Mother or the Father. Cross sets how the two are mixed."
+    };
+    char                     name[48];
+
+    for (int i = 0; i < 4; i++) {
+        tip_at(gMutator.operatorRect[i], kOperatorLabel[i], kOperatorHelp[i]);
+    }
+
+    tip_at(gMutator.probSliderRect, "Probability", "How likely each parameter is to be changed by Mutate. Low leaves most of the sound alone.");
+    tip_at(gMutator.rangeSliderRect, "Range", "How far Mutate may move a parameter. Low keeps the children close to the Mother.");
+    tip_at(gMutator.linkButtonRect, "Link", "Joins Prob and Range in opposite directions: many small changes at one end, a few large ones at the other.");
+    tip_at(gMutator.crossSliderRect, "Cross", "How readily Cross changes over between the Mother and the Father while it makes a child.");
+
+    for (int i = 0; i < MUTATOR_NUM_BOXES; i++) {
+        bool parent = (i == mutatorFocusMother) || (i == (MUTATOR_NUM_BOXES - 1));
+
+        if (parent) {
+            snprintf(name, sizeof(name), "%s", (i == mutatorFocusMother) ? "Mother" : "Father");
+        } else {
+            snprintf(name, sizeof(name), "Child %d", i);
+        }
+        tip_at(gMutator.boxRect[i], name, parent ? "A sound that the children are made from. Click to hear it; drop another box here to replace it."
+                                                 : "A sound made by the last operation. Click to hear it; drag it to Mother, Father, storage or a variation to keep it.");
+    }
+
+    for (int s = 0; s < MUTATOR_NUM_STORAGE; s++) {
+        snprintf(name, sizeof(name), "Storage %d", s + 1);
+        tip_at(gMutator.storageRect[s], name, gMutator.storageValid[s] ? "A sound kept for later. Click to make it the Mother; right-click to clear it."
+                                                                       : "Empty. Click to keep the selected sound here.");
+    }
+
+    for (int cat = 0; cat < mutatorCatNone; cat++) {
+        snprintf(name, sizeof(name), "%s lock", kCategoryLabel[cat]);
+        tip_at(gMutator.categoryLockRect[cat], name, "While lit, parameters of this kind keep their settings whatever is done here.");
+        snprintf(name, sizeof(name), "%s solo", kCategoryLabel[cat]);
+        tip_at(gMutator.categorySoloRect[cat], name, "While lit, only parameters of this kind, and others soloed, are changed.");
+    }
+
+    for (int v = 0; v < MUTATOR_NUM_REAL_VARIATIONS; v++) {
+        snprintf(name, sizeof(name), "Variation %d", v + 1);
+        tip_at(gMutator.variationRect[v], name, "One of the patch's own variations. Click to make it the Mother; drop a sound here to keep it in the patch.");
+    }
+}
+
 void render_mutator_panel(void) {
     if (!gMutator.active) {
         return;
@@ -637,6 +687,8 @@ void render_mutator_panel(void) {
     }
 
     rowY += varBoxH;
+
+    mutator_tips();
 
     if ((rowY + margin) > (y + panel.size.h)) {
         gMutator.panel.rect.size.h = (rowY + margin) - y;

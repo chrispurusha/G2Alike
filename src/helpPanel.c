@@ -85,6 +85,7 @@ static const tHelpRow kLeftColumn[] = {
     {"Cmd + / -",          "Zoom in / out"                              },
     {"V",                  "Voice Area only, and back to the split"     },
     {"R",                  "Start / stop the master clock"              },
+    {"?",                  "Turn tooltips on and off"                   },
     {"A B C D",            "Select slot, with Controls > Keys A-D"      },
     {NULL,                 "Select Slots (the keys then play no notes)" },
     {"Drag the split bar", "Resize the Voice and FX Areas"              },
